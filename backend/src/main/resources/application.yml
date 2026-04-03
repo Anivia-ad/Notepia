@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: Notes-backend
+
+  # 数据库连接池
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/notes?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      #单个文件大小限制
+      max-file-size: 10MB
+      #请求总大小限制
+      max-request-size: 100MB
+
+# mybatis配置
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+    # 开启驼峰命名映射开关
+    map-underscore-to-camel-case: true

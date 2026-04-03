@@ -1,339 +1,51 @@
-# 校园课程笔记与期末复习资料共享社区 - 项目说明
-
-## 1. 项目简介
-
-本项目是一个面向大学校园学习场景的前后端分离社区系统，主题为“课程笔记与期末复习资料共享”。系统目标是在有限时间内完成一个可运行、可演示、可答辩的最小闭环产品，让学生能够围绕课程沉淀、浏览、分享与讨论 Markdown 学习资料。
-
-项目重点不是做一个复杂的内容平台，而是解决校园资料分散、课程内容难沉淀、优质复习资料难复用的问题。系统同时强调对 Markdown 的友好支持，贴合学生以 Markdown 记录知识点、错题总结、代码笔记和期末复习提纲的真实习惯。
-
-## 2. 业务背景与目标
-
-在校园学习场景中，资料常常分散在聊天记录、网盘、个人电脑和零散文档中，优质内容难以沉淀，也缺少围绕课程的结构化归档方式。许多学生已经习惯使用 Markdown 编写课程总结、实验记录、知识框架和复习资料，但这些内容往往停留在本地，难以被班级或课程共同体复用。
-
-本项目的核心目标包括：
-
-- 支持学生按课程发布、浏览和检索笔记
-- 支持评论互动，形成围绕具体笔记的讨论空间
-- 支持直接编写 Markdown 内容，也支持将本地 `.md` 或 `.markdown` 文件导入为笔记正文
-- 提供轻量级管理员后台，用于内容管理与基础数据展示
-- 在技术实现上保持简洁，突出前后端分离、JWT 鉴权、原生 MyBatis 和基础可视化能力
-
-## 3. 目标用户与使用场景
-
-### 3.1 普通学生
-普通学生是系统的主要用户，可以按课程查看别人分享的笔记，也可以自己发布和维护复习资料。典型使用场景包括：
-
-- 浏览某门课程下的复习资料和课堂笔记
-- 发布自己整理的期末提纲、实验总结或知识框架
-- 将本地已有的 Markdown 资料直接导入系统继续编辑并发布
-- 在别人的笔记下发表评论，参与讨论
-
-### 3.2 管理员
-管理员负责维护平台内容秩序和基础分类结构。典型使用场景包括：
-
-- 查看平台基础统计数据
-- 删除违规、重复或无效笔记
-- 删除不合适评论
-- 管理课程分类信息
-
-## 4. 系统定位与范围
-
-本项目定位为一个教学场景下的轻量级内容共享社区，不以复杂协作平台或通用文件管理系统为目标。
-
-项目范围主要覆盖以下内容：
-
-- 用户登录与基础身份区分
-- 课程分类管理与课程维度浏览
-- 笔记的发布、编辑、删除、查看
-- Markdown 内容展示与编辑
-- 评论互动
-- 管理后台的数据统计与内容管理
-- 本地 Markdown 文件导入为正文
-
-默认不覆盖的复杂能力包括：
-
-- 大型权限系统
-- 对象存储或附件中心
-- 网盘式文件管理
-- 多格式文档上传与转换
-- 复杂消息通知或社交关系系统
-
-## 5. 技术方案概览
-
-### 5.1 后端
-- Java 17+
-- Spring Boot 3（若仓库已有固定版本，则以仓库为准）
-- 原生 MyBatis，复杂查询优先使用 XML 手写 SQL
-- MySQL 8
-- JWT 用于登录态鉴权
-- PageHelper 作为分页方案（若项目已接入）
-
-### 5.2 前端
-- Vue 3 + Vite
-- Vue Router
-- Axios
-- Element Plus
-- ECharts
-- Markdown 编辑器/预览组件（优先沿用仓库已有组件）
-- 浏览器 FileReader 用于读取用户本地 Markdown 文件
-
-### 5.3 架构特点
-本项目采用前后端分离结构。前端负责页面渲染、交互与文件文本读取，后端负责业务处理、数据存储、权限校验和统计接口。管理员后台集成在同一个 Vue 3 工程中，而不是单独拆分新的后台项目。
-
-## 6. 权限与认证设计
-
-系统采用极简 RBAC 模型，仅区分两类角色：
-
-- `0`：普通学生
-- `1`：管理员
-
-用户登录成功后，后端签发 JWT，令牌中至少包含：
-
-- `userId`
-- `role`
-
-前端可基于角色控制后台入口显示与路由访问体验，但真正的权限边界必须由后端保证。所有 `/api/admin/**` 接口都必须执行管理员权限校验，不能只依赖前端路由守卫。
-
-## 7. 核心功能设计
-
-## 7.1 学生端功能
-
-### 登录
-用户通过账号密码登录系统，后端返回 JWT 供后续请求使用。
-
-### 课程浏览
-系统提供课程列表，学生可按课程维度查看相关笔记。
-
-### 笔记列表
-首页或课程页展示笔记列表，支持分页，建议支持按课程筛选。
-
-### 笔记详情
-详情页展示 Markdown 正文、作者、课程、发布时间、浏览量等信息，并提供评论区。
-
-### 笔记发布与编辑
-用户可以手动编写 Markdown 笔记，也可以导入本地 `.md` 或 `.markdown` 文件内容填充编辑器，再完善标题、课程等表单信息后发布。
-
-### 删除自己的笔记
-普通用户仅能删除自己的笔记，不能操作他人内容。
-
-### 评论功能
-用户可以在笔记下查看评论列表并发布评论。
-
-## 7.2 管理端功能
-
-### 数据面板
-后台首页至少展示 4 个基础统计指标，例如：
-
-- 总用户数
-- 总笔记数
-- 总评论数
-- 总浏览量
-
-同时建议至少提供 1 个图表，用于展示内容分布或近 7 天发帖趋势。
-
-### 内容管理
-管理员可查看笔记与评论列表，并执行删除操作。
-
-### 课程分类管理
-可选实现课程的增删改查，便于维护平台分类结构。
-
-## 8. Markdown 导入方案
-
-项目对 Markdown 的支持是业务特色之一。系统应支持用户将本地 `.md` 或 `.markdown` 文件导入到笔记编辑器中，形成完整的发布闭环。
-
-默认推荐方案为：
-
-1. 前端选择或拖拽本地 Markdown 文件
-2. 使用 FileReader 读取文本内容
-3. 将读取到的文本回填到 Markdown 编辑器
-4. 用户继续补充标题、课程等字段
-5. 按普通笔记发布流程提交到后端保存
-
-这种方案实现轻量、交互自然、与现有笔记发布流程兼容，不需要额外引入对象存储、附件中心或复杂文件管理模块。
-
-如无明确需求，系统默认不保存原始 Markdown 文件，只保存导入后的正文内容。若用户后续要求保留导入来源，可在笔记表中增加可选字段，如 `source_type`、`original_filename`。
-
-## 9. 数据模型设计
-
-以下为推荐的最小数据模型。
-
-### 9.1 用户表 `user`
-建议字段：
-
-- `id`
-- `username`
-- `password`
-- `avatar`
-- `role`
-
-### 9.2 课程表 `course`
-建议字段：
-
-- `id`
-- `name`
-- `department`
-
-### 9.3 笔记表 `note`
-建议字段：
-
-- `id`
-- `title`
-- `content`
-- `user_id`
-- `course_id`
-- `view_count`
-- `create_time`
-
-可选扩展字段：
-
-- `source_type`
-- `original_filename`
-
-### 9.4 评论表 `comment`
-建议字段：
-
-- `id`
-- `note_id`
-- `user_id`
-- `content`
-- `create_time`
-
-### 9.5 命名约定
-- 数据库字段使用下划线命名，如 `user_id`、`create_time`
-- Java 实体字段使用驼峰命名
-- MyBatis 建议开启下划线转驼峰映射
-- 联表和统计查询优先放在 XML 中维护
-
-## 10. 关键业务规则
-
-- 查看笔记详情时应更新 `view_count`
-- 普通用户只能编辑和删除自己的笔记
-- 管理员可执行强制删除
-- 评论发布需校验登录状态
-- 导入的 Markdown 内容仍需走原有表单校验，不应绕过标题、课程等必要字段检查
-- 若未实现浏览日志，不必为了更复杂统计单独增加埋点系统，可先采用总量统计和近 7 天内容统计等轻量方式
-
-## 11. 接口设计建议
-
-### 11.1 用户认证
-- `POST /api/user/login`
-
-### 11.2 课程相关
-- `GET /api/course/list`
-
-### 11.3 笔记相关
-- `GET /api/note/list`
-- `GET /api/note/{id}`
-- `POST /api/note/publish`
-- `PUT /api/note/update`
-- `DELETE /api/note/{id}`
-
-### 11.4 评论相关
-- `POST /api/comment/add`
-- `GET /api/comment/list/{noteId}`
-
-### 11.5 管理后台
-- `GET /api/admin/stats`
-- `DELETE /api/admin/note/{id}`
-- `DELETE /api/admin/comment/{id}`
-
-如需课程管理，可扩展：
-
-- `GET /api/admin/course/list`
-- `POST /api/admin/course`
-- `PUT /api/admin/course/{id}`
-- `DELETE /api/admin/course/{id}`
-
-## 12. 前端页面建议
-
-推荐前端至少包含以下页面：
-
-- `/`：首页或笔记大厅
-- `/login`：登录页
-- `/note/:id`：笔记详情页
-- `/publish`：发布或编辑页
-- `/admin`：后台布局页
-- `/admin/dashboard`：统计面板
-- `/admin/notes`：笔记管理
-- `/admin/courses`：课程管理
-
-页面最低要求如下：
-
-### 首页
-- 笔记列表展示
-- 分页
-- 课程筛选
-
-### 笔记详情页
-- Markdown 渲染
-- 作者、课程、发布时间、浏览量展示
-- 评论区
-- 作者可见编辑/删除按钮
-
-### 发布/编辑页
-- 标题输入
-- 课程选择
-- Markdown 编辑器
-- 本地 `.md` / `.markdown` 文件导入
-- 类型校验、空文件校验、大小校验、读取失败提示
-- 导入后仍可继续手动编辑
-
-### 管理后台
-- 使用 Element Plus 完成后台布局
-- 至少 4 个统计卡片
-- 至少 1 个图表
-- 内容管理页使用表格展示并支持删除
-
-## 13. 开发与实现原则
-
-项目实现应坚持以下原则：
-
-- 先阅读现有仓库结构，再做最小必要改动
-- 保持与现有代码风格、命名方式和目录分层一致
-- 优先交付真实可运行功能，不堆大量静态占位页面
-- 管理后台必须并入现有前端工程
-- 优先复用仓库已有的统一响应、异常处理、拦截器和工具类
-- 后端保持经典分层结构，如 `entity / mapper / service / controller`
-- 改动数据库、接口或关键路由时，及时同步文档
-
-## 14. 非目标与限制说明
-
-为保证项目聚焦和答辩可落地，以下内容默认不在范围内：
-
-- 引入 Spring Security、RuoYi、MyBatis-Plus 等重型框架
-- 单独再开一个后台前端工程
-- 建设对象存储、附件中心或复杂文件系统
-- 把 Markdown 支持扩展为任意 Office、PDF、压缩包上传
-- 在没有明确需求时大规模重构目录、命名和架构
-
-## 15. 答辩与展示重点
-
-在 README、项目报告或答辩展示中，建议重点强调以下内容：
-
-- 项目贴合校园资料共享与知识沉淀场景
-- Markdown 对理工科笔记和复习资料的天然适配性
-- 支持本地 Markdown 一键导入，契合学生真实使用习惯
-- 原生 MyBatis 手写 SQL 体现数据库与持久层能力
-- JWT + 极简 RBAC 模型简单直接，便于展示认证与权限思路
-- 前后端分离与后台可视化体现工程完整性
-
-## 16. 验证建议
-
-在项目实现完成后，建议至少做以下验证：
-
-### 后端
-- `./mvnw -q -DskipTests compile`
-- 若无 wrapper，再使用 `mvn -q -DskipTests compile`
-
-### 前端
-根据仓库锁文件选择对应包管理器，优先执行：
-
-- `lint`（若已配置）
-- `build`
-- 与本次改动最相关的功能验证，如 Markdown 导入、类型校验、发布保存闭环
-
-如某些命令受限于环境、依赖或仓库配置无法执行，应在交付说明中明确记录尝试内容、失败原因和剩余风险。
-
-## 17. 结语
-
-本项目适合作为课程设计、毕业设计早期版本或校园类 Web 系统答辩作品。它在业务上聚焦，在技术上简洁，在展示上具备完整闭环。通过“课程分类 + Markdown 笔记 + 评论互动 + 管理后台 + 本地 Markdown 导入”这一组合，可以较好体现一个中小型前后端分离项目的分析、设计与实现能力。
+# Docs Knowledge Base
+
+## Purpose
+Use this directory as the repository system of record for agent-readable project knowledge. `AGENTS.md` is the map; this folder holds the deeper sources of truth.
+
+## When to read
+Read this file first when you need to understand where project facts, scope, lookup material, and execution plans live.
+
+## Source of truth
+This file is the top-level index for repository documentation. Deeper truths live in the linked documents below.
+
+## Last updated with
+`/docs` agent-first restructure based on OpenAI Harness Engineering guidance on 2026-03-26.
+
+## Knowledge Map
+- `architecture/`: stable project structure, current implementation shape, auth boundaries, and data model.
+- `product-specs/`: intended product scope, user-facing behavior, and acceptance boundaries.
+- `references/`: lookup material for APIs, permissions, demo prep, and shared terminology.
+- `exec-plans/`: active plans, completed plans, and tracked tech debt.
+- `generated/`: factual snapshots that can be regenerated from code or schema.
+- `archive/`: legacy documents preserved for history, not primary navigation.
+
+## Find Docs By Task
+- Changing code and need current structure: [architecture/index.md](./architecture/index.md)
+- Deciding what the product should do: [product-specs/index.md](./product-specs/index.md)
+- Updating or consuming backend endpoints: [references/api-contracts.md](./references/api-contracts.md)
+- Checking role or permission behavior: [references/permissions-matrix.md](./references/permissions-matrix.md)
+- Changing tables, indexes, or foreign keys: [references/database-reference.md](./references/database-reference.md)
+- Working on Markdown import: [product-specs/markdown-import.md](./product-specs/markdown-import.md)
+- Working on admin pages or admin APIs: [product-specs/admin-console.md](./product-specs/admin-console.md)
+- Planning new work or continuing an unfinished task: [exec-plans/active/README.md](./exec-plans/active/README.md)
+- Reviewing current schema assumptions: [generated/db-schema.md](./generated/db-schema.md)
+
+## Core Sources Of Truth
+- Architecture index: [architecture/index.md](./architecture/index.md)
+- Product spec index: [product-specs/index.md](./product-specs/index.md)
+- API contracts: [references/api-contracts.md](./references/api-contracts.md)
+- Database reference: [references/database-reference.md](./references/database-reference.md)
+- Permissions matrix: [references/permissions-matrix.md](./references/permissions-matrix.md)
+- Tech debt tracker: [exec-plans/tech-debt-tracker.md](./exec-plans/tech-debt-tracker.md)
+
+## Maintenance Rules
+- Keep current facts and target behavior separated.
+- Prefer small, focused documents over one large overview.
+- Update public contracts and permission references whenever behavior changes.
+- Do not route primary links through `archive/`.
+- Use ASCII filenames for core docs and keep Markdown UTF-8 encoded.
+
+## Archive Policy
+- `archive/` keeps legacy Chinese-named flat documents and historical backup material.
+- Archived files can be consulted for context recovery, but must not override the active docs above.
