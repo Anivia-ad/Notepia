@@ -1,50 +1,50 @@
-# AI Chat
+# AI 对话
 
-## Purpose
-Define the product expectations for note-grounded AI chat, note-based questioning, and mind-map summarization.
+## 目的
+定义面向笔记内容的 AI 对话、基于笔记提问，以及思维导图总结的产品预期。
 
-## When to read
-Read this before implementing AI endpoints, note-chat UI, prompt orchestration, or Markmap-based visual summaries.
+## 何时阅读
+在实现 AI 接口、笔记对话 UI、提示词编排或基于 Markmap 的可视化总结前阅读。
 
-## Source of truth
-Based on the updated project goal for the course-project system on 2026-03-26.
+## 事实来源
+基于 2026-03-26 更新后的课程项目目标整理。
 
-## Last updated with
-AI chat scope added to the project target on 2026-03-26.
+## 最后更新
+AI 对话范围已于 2026-03-26 加入项目目标。
 
-## Product Goal
-Add an AI study assistant to the note-sharing community so users can interact with note content instead of only reading it statically.
+## 产品目标
+为笔记社区加入 AI 学习助手，使用户不只是静态阅读笔记，而是能够围绕笔记内容进行交互。
 
-## In-Scope Capabilities
-- Read Markdown note content already shown or stored in the project
-- Let users ask questions grounded in note content
-- Generate a concise study summary from note content
-- Render mind-map summaries with Markmap.js
+## 范围内能力
+- 读取项目中已经展示或存储的 Markdown 笔记内容
+- 允许用户围绕笔记内容提问
+- 基于笔记内容生成简明学习总结
+- 使用 Markmap.js 渲染思维导图总结
 
-## Required Grounding Rule
-- AI chat must be based on the current note content.
-- The project goal is note-grounded assistance, not a generic open-domain chatbot.
-- If a question cannot be answered from the current note content, the system should prefer saying so rather than hallucinating unsupported detail.
+## 必须遵守的上下文约束
+- AI 对话必须基于当前笔记内容。
+- 项目目标是“基于笔记的学习辅助”，而不是通用开放域聊天机器人。
+- 如果当前笔记内容不足以支撑回答，系统应优先明确说明，而不是幻觉补全。
 
-## Expected User Flows
-1. User opens a note detail page.
-2. User opens an AI chat panel or note chat view.
-3. The system reads the current note Markdown content.
-4. User asks a question about the note.
-5. The system returns a grounded answer based on that note.
+## 预期用户流程
+1. 用户打开笔记详情页。
+2. 用户打开 AI 对话面板或笔记对话视图。
+3. 系统读取当前笔记 Markdown 内容。
+4. 用户围绕该笔记提问。
+5. 系统返回基于该笔记的回答。
 
-Additional summary flow:
-1. User requests a summary or mind map.
-2. The system produces a structured Markdown outline or markmap-compatible content.
-3. The frontend renders the result with Markmap.js.
+补充的总结流程：
+1. 用户发起总结或思维导图请求。
+2. 系统生成结构化 Markdown 大纲或 Markmap 可消费内容。
+3. 前端使用 Markmap.js 完成渲染。
 
-## Technical Direction
-- Backend AI orchestration: Spring AI
-- Mind-map rendering: Markmap.js
-- Frontend stack target remains Vue + TypeScript + Element Plus
+## 技术方向
+- 后端 AI 编排：Spring AI
+- 思维导图渲染：Markmap.js
+- 前端目标栈保持为 Vue + TypeScript + Element Plus
 
-## Acceptance Expectations
-- A user can ask at least one question against a note and receive an answer based on note content.
-- A user can request a mind-map style summary from a note.
-- The mind map is rendered in the frontend, not just returned as raw text.
-- AI features do not replace the normal note reading and publishing workflow.
+## 验收预期
+- 用户至少可以基于某篇笔记发起一次提问，并得到围绕笔记内容的回答。
+- 用户可以请求某篇笔记的思维导图式总结。
+- 思维导图必须在前端渲染，而不是只返回原始文本。
+- AI 功能不能取代正常的笔记阅读和发布流程。

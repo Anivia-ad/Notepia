@@ -1,83 +1,83 @@
-# API Contracts
+# 接口契约
 
-## Purpose
-Provide a lookup-oriented view of current backend endpoints and target API surface without mixing them together.
+## 目的
+以便于查询的方式展示当前后端接口和目标 API 面，而不把两者混写在一起。
 
-## When to read
-Read this when integrating frontend requests, implementing new controllers, or checking whether an endpoint already exists.
+## 何时阅读
+在接入前端请求、实现新控制器或核对某个接口是否已经存在时阅读。
 
-## Source of truth
-Current backend code under `backend/src/main/java` and archived API notes.
+## 事实来源
+当前 `backend/src/main/java` 下的后端代码，以及归档中的接口说明。
 
-## Last updated with
-BCrypt password handling notes added on 2026-04-03.
+## 最后更新
+BCrypt 密码处理说明已于 2026-04-03 加入。
 
-## Response Envelope
-All implemented backend responses currently use `Result`:
+## 响应包裹结构
+当前已实现的后端响应统一使用 `Result`：
 
-| Field | Type | Meaning |
+| 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `code` | number | `1` success, `0` failure |
-| `message` | string | response message |
-| `data` | any | payload |
+| `code` | number | `1` 表示成功，`0` 表示失败 |
+| `message` | string | 响应消息 |
+| `data` | any | 业务载荷 |
 
-## Implemented Endpoints
+## 当前已实现接口
 
-### Course
-| Method | Path | Status | Notes |
+### 课程
+| 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| `GET` | `/api/course` | implemented | Returns all courses via `CourseController.list()` |
+| `GET` | `/api/course` | 已实现 | 通过 `CourseController.list()` 返回全部课程 |
 
-### Implemented Notes
-- No login validation is present on the current course endpoint.
-- No admin enforcement is present in current code.
-- No global exception wrapper beyond explicit `Result` returns was found.
+### 当前实现补充说明
+- 当前课程接口没有登录校验。
+- 当前代码没有后台权限保护。
+- 除显式返回 `Result` 外，没有发现统一异常包装层。
 
-## Target MVP Endpoints
+## 目标 MVP 接口
 
-### Auth
-| Method | Path | Target status |
+### 认证
+| 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `POST` | `/api/user/login` | planned MVP |
+| `POST` | `/api/user/login` | 计划纳入 MVP |
 
-Auth notes:
-- `POST /api/user/login` should accept the request password as input only, then verify it against the BCrypt hash stored in `user.password`.
-- Any future registration or password-reset endpoint must hash the submitted password with BCrypt before persistence.
-- Auth responses must never return the `password` field or its stored hash.
+认证说明：
+- `POST /api/user/login` 只把请求密码作为输入使用，然后与 `user.password` 中保存的 BCrypt 哈希进行比对。
+- 未来若新增注册或重置密码接口，提交密码必须在持久化前通过 BCrypt 哈希。
+- 认证相关响应绝不能返回 `password` 字段或其哈希值。
 
-### Course
-| Method | Path | Target status |
+### 课程
+| 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/course` | implemented and keep |
-| `GET` | `/api/admin/course` | planned P1 |
-| `POST` | `/api/admin/course` | planned P1 |
-| `PUT` | `/api/admin/course/{id}` | planned P1 |
-| `DELETE` | `/api/admin/course/{id}` | planned P1 |
+| `GET` | `/api/course` | 已实现并保留 |
+| `GET` | `/api/admin/course` | 计划纳入 P1 |
+| `POST` | `/api/admin/course` | 计划纳入 P1 |
+| `PUT` | `/api/admin/course/{id}` | 计划纳入 P1 |
+| `DELETE` | `/api/admin/course/{id}` | 计划纳入 P1 |
 
-### Note
-| Method | Path | Target status |
+### 笔记
+| 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/note` | planned MVP |
-| `GET` | `/api/note/{id}` | planned MVP |
-| `POST` | `/api/note` | planned MVP |
-| `PUT` | `/api/note/{id}` | planned MVP |
-| `DELETE` | `/api/note/{id}` | planned MVP |
+| `GET` | `/api/note` | 计划纳入 MVP |
+| `GET` | `/api/note/{id}` | 计划纳入 MVP |
+| `POST` | `/api/note` | 计划纳入 MVP |
+| `PUT` | `/api/note/{id}` | 计划纳入 MVP |
+| `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
 
-### Comment
-| Method | Path | Target status |
+### 评论
+| 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/note/{noteId}/comments` | planned MVP |
-| `POST` | `/api/comment` | planned MVP |
-| `DELETE` | `/api/comment/{id}` | planned extension |
+| `GET` | `/api/note/{noteId}/comments` | 计划纳入 MVP |
+| `POST` | `/api/comment` | 计划纳入 MVP |
+| `DELETE` | `/api/comment/{id}` | 计划中的扩展项 |
 
-### Admin Moderation And Stats
-| Method | Path | Target status |
+### 后台审核与统计
+| 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/admin/stats` | planned MVP |
-| `DELETE` | `/api/admin/note/{id}` | planned MVP |
-| `DELETE` | `/api/admin/comment/{id}` | planned MVP |
+| `GET` | `/api/admin/stats` | 计划纳入 MVP |
+| `DELETE` | `/api/admin/note/{id}` | 计划纳入 MVP |
+| `DELETE` | `/api/admin/comment/{id}` | 计划纳入 MVP |
 
-## Markdown Import Contract
-- Default behavior is frontend-only import.
-- No server-side import endpoint exists in current code.
-- A server endpoint is optional and only justified by explicit user request.
+## Markdown 导入契约
+- 默认行为是纯前端导入。
+- 当前代码中不存在服务端导入接口。
+- 只有用户明确要求时，服务端导入接口才有引入理由。

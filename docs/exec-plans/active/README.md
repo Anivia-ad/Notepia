@@ -15,6 +15,9 @@
 ## 当前状态
 当前已存在执行计划：
 - [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md)
+- [campus-notes-mvp-epics-overview.md](./campus-notes-mvp-epics-overview.md)
+- [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
+- [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。

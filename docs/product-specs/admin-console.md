@@ -1,38 +1,38 @@
-# Admin Console
+# 管理后台
 
-## Purpose
-Define the minimum product expectations for the in-project admin console.
+## 目的
+定义项目内置管理后台的最小产品预期。
 
-## When to read
-Read this before implementing admin routes, admin APIs, moderation tables, or dashboard charts.
+## 何时阅读
+在实现后台路由、后台 API、审核表格或仪表盘图表前阅读。
 
-## Source of truth
-Project constraints and archived frontend/product design notes.
+## 事实来源
+基于项目约束和归档中的前端/产品设计说明整理。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Structural Constraint
-The admin console must live inside the same Vue project as the public frontend.
+## 结构约束
+管理后台必须和公开前端共用同一个 Vue 项目。
 
-## Minimum Admin Scope
-- admin route entry and route protection UX
-- dashboard with at least 4 statistic cards
-- at least 1 chart
-- note moderation list
-- comment moderation action
-- optional course CRUD as P1
+## 后台最小范围
+- 后台入口与路由保护体验
+- 至少 4 个统计卡片的仪表盘
+- 至少 1 个图表
+- 笔记审核列表
+- 评论审核操作
+- 课程 CRUD 可作为 P1 可选项
 
-## Recommended Routes
+## 推荐路由
 - `/admin`
 - `/admin/dashboard`
 - `/admin/notes`
 - `/admin/courses`
 
-## Backend Boundary
-- Every `/api/admin/**` endpoint must be enforced on the backend.
-- Frontend-only hiding of admin UI is insufficient.
+## 后端边界
+- 所有 `/api/admin/**` 接口都必须由后端强制保护。
+- 仅在前端隐藏后台 UI 并不构成安全保护。
 
-## Preferred UI Direction
-- Use Element Plus layout primitives.
-- Use `el-table` for moderation-heavy pages.
+## 推荐 UI 方向
+- 使用 Element Plus 的布局基础组件。
+- 审核密集型页面优先使用 `el-table`。

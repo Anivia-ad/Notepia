@@ -1,57 +1,57 @@
-# Backend Architecture
+# 后端架构
 
-## Purpose
-Capture the current backend implementation shape and the layering rules future backend work should follow.
+## 目的
+记录当前后端实现形态，以及后续后端工作应遵循的分层规则。
 
-## When to read
-Read this before adding controllers, mappers, services, interceptors, exception handlers, or SQL-heavy features.
+## 何时阅读
+在新增控制器、Mapper、Service、拦截器、异常处理器或 SQL 较重的功能前先读这里。
 
-## Source of truth
-Derived from `backend/src/main/java`, `backend/src/main/resources`, and current mapper XML files.
+## 事实来源
+整理自 `backend/src/main/java`、`backend/src/main/resources` 和当前 mapper XML 文件。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Current Backend Stack
+## 当前后端技术栈
 - Java 17+
-- Spring Boot application under `org.backend`
-- MyBatis with XML mappers
-- MySQL datasource configured via environment variables
-- Unified `Result` response wrapper
+- `org.backend` 包下的 Spring Boot 应用
+- 使用 XML Mapper 的 MyBatis
+- 通过环境变量配置的 MySQL 数据源
+- 统一的 `Result` 响应包装
 
-## Target Backend Direction
-- Continue with Java + Spring Boot + MyBatis as the core service stack.
-- Add Spring AI when AI note-chat and summarization flows are implemented.
-- Keep note retrieval, ownership checks, and stats queries in the normal service and MyBatis layers.
-- Use AI orchestration on top of note content, not as a replacement for the existing persistence and API layers.
+## 目标后端方向
+- 持续使用 Java + Spring Boot + MyBatis 作为核心服务栈。
+- 当 AI 笔记问答与总结流程落地时，再引入 Spring AI。
+- 笔记查询、归属校验和统计查询继续放在正常的 Service 与 MyBatis 层中。
+- AI 编排建立在笔记内容之上，而不是取代现有持久化和 API 层。
 
-## Current Package Shape
+## 当前包结构
 - `controller/`
 - `entity/`
 - `mapper/`
 - `service/`
 - `service/impl/`
 
-## Implemented Flow Today
+## 当前已落地流程
 - `GET /api/course`
-- Controller: `CourseController`
-- Service: `CourseService` and `CourseServiceImpl`
-- Mapper: `CourseMapper`
-- SQL: `CourseMapper.xml`
+- Controller：`CourseController`
+- Service：`CourseService` 与 `CourseServiceImpl`
+- Mapper：`CourseMapper`
+- SQL：`CourseMapper.xml`
 
-## Configuration Facts
+## 配置事实
 - MyBatis `map-underscore-to-camel-case: true`
-- Datasource points to MySQL schema `notes`
-- Multipart upload limits are configured, even though no file-upload API is currently implemented
+- 数据源指向 MySQL schema `notes`
+- 尽管当前没有文件上传 API，multipart 上传限制已经配置好
 
-## Expected Layering
-- `entity`: persistence and transport-friendly domain objects
-- `mapper` + XML: database access and complex SQL
-- `service`: business rules, ownership checks, orchestration
-- `controller`: HTTP mapping and response shaping
+## 期望分层
+- `entity`：适合持久化和传输的领域对象
+- `mapper` + XML：数据库访问与复杂 SQL
+- `service`：业务规则、归属校验与流程编排
+- `controller`：HTTP 映射与响应整形
 
-## Rules For Future Work
-- Prefer XML for joins, moderation queries, and stats aggregation.
-- Keep login, admin checks, and ownership checks out of the frontend-only layer.
-- Add exception handling and interceptors as backend infrastructure instead of repeating logic in controllers.
-- Update API docs and generated schema snapshots when public backend behavior changes.
+## 后续工作规则
+- 联表、审核类查询和统计聚合优先写在 XML 中。
+- 登录校验、管理员校验和归属校验不能放到只在前端生效的层里。
+- 异常处理和拦截器应作为后端基础设施引入，不要在控制器里重复同一逻辑。
+- 只要公开后端行为变化，就同步更新 API 文档和生成型 schema 快照。

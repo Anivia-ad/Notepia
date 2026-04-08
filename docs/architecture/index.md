@@ -1,31 +1,31 @@
-# Architecture Index
+# 架构索引
 
-## Purpose
-Provide the entry points for stable project structure and implementation facts.
+## 目的
+为稳定的项目结构信息和当前实现事实提供统一入口。
 
-## When to read
-Read this before changing backend layering, frontend placement, auth boundaries, or schema assumptions.
+## 何时阅读
+在修改后端分层、前端组织方式、认证边界或 schema 假设之前先读这里。
 
-## Source of truth
-This is the navigation index for architecture documents. Concrete facts are in the linked files.
+## 事实来源
+本文件是架构文档的导航索引，具体事实写在链接的子文档中。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Read Order
+## 推荐阅读顺序
 1. [system-overview.md](./system-overview.md)
 2. [backend.md](./backend.md)
 3. [frontend.md](./frontend.md)
 4. [auth-and-rbac.md](./auth-and-rbac.md)
 5. [data-model.md](./data-model.md)
 
-## What Lives Here
-- System boundaries and current repository shape
-- Backend implementation facts and layering expectations
-- Frontend reality and target integration constraints
-- Auth and RBAC invariants
-- Data model targets vs current code reality
+## 本目录承载内容
+- 系统边界与当前仓库形态
+- 后端实现事实与分层约束
+- 前端现状与目标集成限制
+- 认证与 RBAC 不变量
+- 数据模型目标与当前代码现实的差距
 
-## Guardrails
-- Keep this section factual. Do not store temporary task notes here.
-- When architecture facts change, update the specific child document rather than expanding this index.
+## 护栏
+- 这里只记录事实，不放临时任务笔记。
+- 当架构事实发生变化时，优先更新对应子文档，而不是无限扩展本索引。

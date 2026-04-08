@@ -1,58 +1,58 @@
-# Database Reference
+# 数据库参考
 
-## Purpose
-Provide a lookup-friendly database guide derived from the checked-in SQL schema, including table responsibilities, key constraints, and deletion behavior.
+## 目的
+基于当前提交的 SQL schema，提供一份便于查询的数据库指南，包括各表职责、关键约束和删除行为。
 
-## When to read
-Read this before changing `DB_SECHEME.sql`, adding mappers, writing joins, or implementing features that depend on ownership, moderation, or course-scoped browsing.
+## 何时阅读
+在修改 `DB_SECHEME.sql`、新增 mapper、编写联表查询，或实现依赖归属、审核、课程维度浏览的功能前阅读。
 
-## Source of truth
-Primary source: [DB_SECHEME.sql](./DB_SECHEME.sql). Secondary sources: `application.yml` and current Java entities.
+## 事实来源
+主来源：[DB_SECHEME.sql](./DB_SECHEME.sql)。次级来源：`application.yml` 与当前 Java 实体。
 
-## Last updated with
-Database reference synced to `DB_SECHEME.sql` on 2026-04-03.
+## 最后更新
+数据库参考已于 2026-04-03 与 `DB_SECHEME.sql` 同步。
 
-## Schema Bootstrap File
-- Checked-in schema file: [DB_SECHEME.sql](./DB_SECHEME.sql)
-- Database engine assumptions: MySQL 8, InnoDB, `utf8mb4`, `utf8mb4_0900_ai_ci`
-- Datasource schema name in backend config: `notes`
+## Schema 引导文件
+- 已提交 schema 文件：[DB_SECHEME.sql](./DB_SECHEME.sql)
+- 数据库引擎假设：MySQL 8、InnoDB、`utf8mb4`、`utf8mb4_0900_ai_ci`
+- 后端配置中的数据源 schema 名称：`notes`
 
-## Table Responsibilities
-- `user`: accounts, BCrypt password hashes, avatars, and coarse-grained role assignment
-- `course`: course taxonomy used to group notes
-- `note`: Markdown notes linked to both author and course, with stored total views
-- `comment`: note discussion linked to both note and author
+## 各表职责
+- `user`：账号、BCrypt 密码哈希、头像与粗粒度角色
+- `course`：用于归类笔记的课程维度
+- `note`：同时关联作者与课程的 Markdown 笔记，并保存总浏览量
+- `comment`：同时关联笔记与作者的讨论内容
 
-## Password Storage Policy
-- The schema keeps the column name `user.password`, but the stored value must be a BCrypt hash string.
-- Plaintext passwords are request-only values and must not be persisted, echoed in responses, or written to logs.
-- The current `VARCHAR(100)` definition is sufficient for standard BCrypt output length.
+## 密码存储策略
+- schema 保持字段名 `user.password`，但实际存储值必须是 BCrypt 哈希字符串。
+- 明文密码只允许出现在请求边界，不能被持久化、写入响应或记录进日志。
+- 当前 `VARCHAR(100)` 足以容纳标准 BCrypt 输出。
 
-## Key And Timestamp Conventions
-- All primary keys and current foreign key columns use `INT UNSIGNED`.
-- `create_time` and `update_time` are required `DATETIME` columns with no schema-level default values.
-- Insert and update flows must populate timestamps in application code or mapper input objects.
+## 主键与时间字段约定
+- 所有主键和当前外键列均使用 `INT UNSIGNED`。
+- `create_time` 和 `update_time` 是必填 `DATETIME`，schema 本身没有默认值。
+- 插入和更新流程必须在应用代码或 mapper 入参中显式填充时间。
 
-## Relationship Graph
+## 关系图
 - `note.user_id -> user.id`
 - `note.course_id -> course.id`
 - `comment.note_id -> note.id`
 - `comment.user_id -> user.id`
 
-## Deletion Semantics
-- Deleting a `user` is effectively restricted because child foreign keys do not declare delete cascades.
-- Deleting a `course` is effectively restricted because `note.course_id` does not declare delete cascades.
-- Deleting a `note` cascades to `comment`.
-- Updating parent ids cascades through declared foreign keys.
+## 删除语义
+- 删除 `user` 基本受限，因为子外键没有声明级联删除。
+- 删除 `course` 基本受限，因为 `note.course_id` 没有声明级联删除。
+- 删除 `note` 会级联删除 `comment`。
+- 更新父表 id 时会按外键声明进行级联更新。
 
-## Index Strategy
-- `user.role` is indexed for role-based filtering or admin-oriented queries.
-- `course(name, department)` is uniquely constrained to avoid duplicate course rows in the same department.
-- `note` is indexed by `(course_id, create_time)`, `(user_id, create_time)`, and `create_time` for common listing patterns.
-- `comment` is indexed by `(note_id, create_time)` and `(user_id, create_time)`.
+## 索引策略
+- `user.role` 已建索引，便于角色过滤与后台查询。
+- `course(name, department)` 使用唯一约束，避免同院系下重复课程。
+- `note` 在 `(course_id, create_time)`、`(user_id, create_time)` 和 `create_time` 上建索引，以支撑常见列表场景。
+- `comment` 在 `(note_id, create_time)` 与 `(user_id, create_time)` 上建索引。
 
-## Agent Notes
-- Prefer treating `DB_SECHEME.sql` as the canonical database design until migration tooling exists.
-- If Java entities disagree with SQL, document the mismatch and resolve deliberately rather than silently copying one side.
-- If auth is implemented, perform password hashing and verification in the service layer with `BCryptPasswordEncoder` rather than SQL functions or manual MD5 handling.
-- If public API behavior depends on delete rules or ownership semantics, cross-check this file with [permissions-matrix.md](./permissions-matrix.md) and [api-contracts.md](./api-contracts.md).
+## Agent 备注
+- 在引入迁移工具前，优先把 `DB_SECHEME.sql` 视为数据库设计的规范来源。
+- 如果 Java 实体与 SQL 不一致，应显式记录并有计划地修正，不要静默偏向任一侧。
+- 一旦实现认证，密码哈希和校验必须在 Service 层通过 `BCryptPasswordEncoder` 完成，而不是使用 SQL 函数或手工 MD5。
+- 如果公开 API 行为依赖删除规则或归属语义，请与 [permissions-matrix.md](./permissions-matrix.md) 和 [api-contracts.md](./api-contracts.md) 一起交叉核对。

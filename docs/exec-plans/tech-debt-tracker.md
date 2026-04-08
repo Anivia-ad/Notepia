@@ -1,26 +1,26 @@
-# Tech Debt Tracker
+# 技术债跟踪
 
-## Purpose
-Track repository gaps that matter to future implementation work.
+## 目的
+跟踪会影响后续实现的重要仓库缺口。
 
-## When to read
-Read this before planning large features or when trying to understand why docs and target scope exceed current implementation.
+## 何时阅读
+在规划较大功能，或试图理解“为什么文档目标明显超前于当前实现”时阅读。
 
-## Source of truth
-Derived from repository inspection during the docs restructure on 2026-03-26.
+## 事实来源
+基于 2026-03-26 文档重构期间的仓库检查结果整理。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Open Debt
-| Area | Debt | Impact |
+## 未解决债项
+| 领域 | 债项 | 影响 |
 | --- | --- | --- |
-| Backend auth | No login, JWT, or admin interception exists yet | Blocks protected note/comment/admin flows |
-| Backend domain coverage | Only course listing API is implemented | MVP is not closed-loop yet |
-| Entity alignment | `User` and `Note` fields do not fully match target product model | Future auth and note features will need model cleanup |
-| Frontend app | Frontend source now exists, but it is still a starter scaffold rather than the target campus-notes UI | Product routes, admin UI, and Markdown workflows are not yet implemented |
-| AI integration | No Spring AI integration, note-grounded chat flow, or Markmap rendering exists yet | The updated course-project target is not implemented |
-| Error handling | No unified exception advice was found | Error behavior may be inconsistent once endpoints grow |
+| 后端认证 | 还没有登录、JWT 或管理员拦截能力 | 阻塞受保护的笔记、评论和后台流程 |
+| 后端领域覆盖 | 当前只实现了课程列表接口 | MVP 仍未形成完整闭环 |
+| 实体对齐 | `User` 与 `Note` 字段尚未完全对齐目标产品模型 | 后续认证与笔记功能需要先清理模型 |
+| 前端应用 | 前端代码虽已存在，但仍是起步脚手架，不是目标校园笔记 UI | 产品路由、后台 UI 和 Markdown 流程都尚未落地 |
+| AI 集成 | 还没有 Spring AI、基于笔记的对话流或 Markmap 渲染 | 更新后的课程项目目标尚未实现 |
+| 异常处理 | 未发现统一异常处理 advice | 一旦接口增长，错误行为可能不一致 |
 
-## Tracking Rule
-When a debt item is resolved or materially changes, update this file in the same change.
+## 跟踪规则
+当某项技术债被解决或发生实质变化时，应在同一次变更中同步更新本文件。

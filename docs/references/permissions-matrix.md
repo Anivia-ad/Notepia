@@ -1,42 +1,42 @@
-# Permissions Matrix
+# 权限矩阵
 
-## Purpose
-Provide a fast lookup for who can do what, and where that permission must be enforced.
+## 目的
+快速查询“谁可以做什么”以及“该权限必须在哪一层强制生效”。
 
-## When to read
-Read this before implementing mutations, moderation actions, route guards, or admin UI visibility.
+## 何时阅读
+在实现修改类操作、审核操作、路由守卫或后台 UI 可见性之前阅读。
 
-## Source of truth
-Project constraints plus archived permission notes; current code does not yet implement most of this matrix.
+## 事实来源
+基于项目约束和归档权限说明整理；当前代码尚未实现其中大部分矩阵内容。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Role Model
-- anonymous visitor
-- student: `role = 0`
-- admin: `role = 1`
+## 角色模型
+- 匿名访客
+- 学生：`role = 0`
+- 管理员：`role = 1`
 
-## Permission Matrix
+## 权限矩阵
 
-| Capability | Anonymous | Student | Admin | Enforcement layer |
+| 能力 | 匿名 | 学生 | 管理员 | 强制层 |
 | --- | --- | --- | --- | --- |
-| Browse course list | yes | yes | yes | backend API |
-| Browse note list/detail | yes | yes | yes | backend API |
-| View comments | yes | yes | yes | backend API |
-| Login | yes | no | no | backend API |
-| Publish note | no | yes | yes | backend login check |
-| Edit own note | no | yes | yes | backend service ownership check |
-| Delete own note | no | yes | yes | backend service ownership check |
-| Publish comment | no | yes | yes | backend login check |
-| Delete own comment | no | yes | yes | backend service ownership check |
-| Enter admin UI | no | no | yes | frontend guard plus backend APIs |
-| Delete any note | no | no | yes | backend `/api/admin/**` |
-| Delete any comment | no | no | yes | backend `/api/admin/**` |
-| View admin stats | no | no | yes | backend `/api/admin/**` |
-| Manage courses in admin | no | no | yes | backend `/api/admin/**` |
+| 浏览课程列表 | yes | yes | yes | 后端 API |
+| 浏览笔记列表/详情 | yes | yes | yes | 后端 API |
+| 查看评论 | yes | yes | yes | 后端 API |
+| 登录 | yes | no | no | 后端 API |
+| 发布笔记 | no | yes | yes | 后端登录校验 |
+| 编辑自己的笔记 | no | yes | yes | 后端 Service 归属校验 |
+| 删除自己的笔记 | no | yes | yes | 后端 Service 归属校验 |
+| 发表评论 | no | yes | yes | 后端登录校验 |
+| 删除自己的评论 | no | yes | yes | 后端 Service 归属校验 |
+| 进入后台 UI | no | no | yes | 前端守卫 + 后端 API |
+| 删除任意笔记 | no | no | yes | 后端 `/api/admin/**` |
+| 删除任意评论 | no | no | yes | 后端 `/api/admin/**` |
+| 查看后台统计 | no | no | yes | 后端 `/api/admin/**` |
+| 在后台管理课程 | no | no | yes | 后端 `/api/admin/**` |
 
-## Important Notes
-- Frontend route guards improve UX only.
-- Real security boundaries live on the backend.
-- Ownership checks belong in service logic, not only in UI hiding.
+## 重要说明
+- 前端路由守卫只能改善体验。
+- 真正的安全边界在后端。
+- 资源归属校验应放在 Service 逻辑里，而不能只靠 UI 隐藏。

@@ -1,101 +1,101 @@
-# DB Schema Snapshot
+# 数据库 Schema 快照
 
-## Purpose
-Provide a compact factual snapshot of current entity and schema expectations for quick agent lookup.
+## 目的
+提供一份紧凑的当前实体与 schema 预期快照，便于 agent 快速查询。
 
-## When to read
-Read this before touching entities, SQL, or database-related docs.
+## 何时阅读
+在修改实体、SQL 或其他数据库相关文档之前阅读。
 
-## Source of truth
-Derived from [DB_SECHEME.sql](../references/DB_SECHEME.sql), `backend/src/main/java/org/backend/entity/*`, `application.yml`, and current mapper XML.
+## 事实来源
+由 [DB_SECHEME.sql](../references/DB_SECHEME.sql)、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
-## Last updated with
-Updated from `DB_SECHEME.sql` and backend code on 2026-04-03.
+## 最后更新
+已于 2026-04-03 基于 `DB_SECHEME.sql` 与后端代码更新。
 
-## Current Data Source Facts
-- database: MySQL
-- schema name in datasource URL: `notes`
-- camel-case mapping: enabled
-- schema bootstrap file: `docs/references/DB_SECHEME.sql`
-- password storage policy: `user.password` stores BCrypt hashes only
-- timestamp defaults: `create_time` and `update_time` have no database defaults
+## 当前数据源事实
+- 数据库：MySQL
+- 数据源 URL 中的 schema 名：`notes`
+- 驼峰映射：已开启
+- schema 引导文件：`docs/references/DB_SECHEME.sql`
+- 密码存储策略：`user.password` 只存 BCrypt 哈希
+- 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
 
-## SQL Table Snapshot
+## SQL 表快照
 
 ### `user`
-| Column | Type | Null | Default | Notes |
+| 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | `INT UNSIGNED` | no | auto increment | primary key |
-| `username` | `VARCHAR(50)` | no | none | unique |
-| `password` | `VARCHAR(100)` | no | none | BCrypt password hash only; do not store plaintext or MD5 |
-| `avatar` | `VARCHAR(255)` | yes | `NULL` | avatar URL |
-| `role` | `TINYINT UNSIGNED` | no | `0` | `0=regular user/student`, `1=admin` |
-| `create_time` | `DATETIME` | no | none | application must set value |
-| `update_time` | `DATETIME` | no | none | application must set value |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
+| `username` | `VARCHAR(50)` | no | none | 唯一 |
+| `password` | `VARCHAR(100)` | no | none | 只允许保存 BCrypt 密码哈希；不能存明文或 MD5 |
+| `avatar` | `VARCHAR(255)` | yes | `NULL` | 头像 URL |
+| `role` | `TINYINT UNSIGNED` | no | `0` | `0=普通用户/学生`，`1=管理员` |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
 
-Indexes:
-- primary key: `id`
-- unique: `uk_user_username(username)`
-- secondary: `idx_user_role(role)`
+索引：
+- 主键：`id`
+- 唯一：`uk_user_username(username)`
+- 普通索引：`idx_user_role(role)`
 
 ### `course`
-| Column | Type | Null | Default | Notes |
+| 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | `INT UNSIGNED` | no | auto increment | primary key |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
 | `name` | `VARCHAR(100)` | no | none | |
 | `department` | `VARCHAR(100)` | no | none | |
-| `create_time` | `DATETIME` | no | none | application must set value |
-| `update_time` | `DATETIME` | no | none | application must set value |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
 
-Indexes:
-- primary key: `id`
-- unique: `uk_course_name_department(name, department)`
+索引：
+- 主键：`id`
+- 唯一：`uk_course_name_department(name, department)`
 
 ### `note`
-| Column | Type | Null | Default | Notes |
+| 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | `INT UNSIGNED` | no | auto increment | primary key |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
 | `title` | `VARCHAR(200)` | no | none | |
-| `content` | `LONGTEXT` | no | none | Markdown body |
-| `user_id` | `INT UNSIGNED` | no | none | author id |
-| `course_id` | `INT UNSIGNED` | no | none | course id |
-| `view_count` | `INT UNSIGNED` | no | `0` | total views |
-| `create_time` | `DATETIME` | no | none | application must set value |
-| `update_time` | `DATETIME` | no | none | application must set value |
+| `content` | `LONGTEXT` | no | none | Markdown 正文 |
+| `user_id` | `INT UNSIGNED` | no | none | 作者 id |
+| `course_id` | `INT UNSIGNED` | no | none | 课程 id |
+| `view_count` | `INT UNSIGNED` | no | `0` | 总浏览量 |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
 
-Indexes:
-- primary key: `id`
-- secondary: `idx_note_course_time(course_id, create_time)`
-- secondary: `idx_note_user_time(user_id, create_time)`
-- secondary: `idx_note_create_time(create_time)`
+索引：
+- 主键：`id`
+- 普通索引：`idx_note_course_time(course_id, create_time)`
+- 普通索引：`idx_note_user_time(user_id, create_time)`
+- 普通索引：`idx_note_create_time(create_time)`
 
-Foreign keys:
-- `fk_note_user`: `user_id -> user.id`, `ON UPDATE CASCADE`, delete rule not explicitly declared in SQL
-- `fk_note_course`: `course_id -> course.id`, `ON UPDATE CASCADE`, delete rule not explicitly declared in SQL
+外键：
+- `fk_note_user`：`user_id -> user.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
+- `fk_note_course`：`course_id -> course.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
 
 ### `comment`
-| Column | Type | Null | Default | Notes |
+| 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | `INT UNSIGNED` | no | auto increment | primary key |
-| `note_id` | `INT UNSIGNED` | no | none | note id |
-| `user_id` | `INT UNSIGNED` | no | none | comment author id |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
+| `note_id` | `INT UNSIGNED` | no | none | 笔记 id |
+| `user_id` | `INT UNSIGNED` | no | none | 评论作者 id |
 | `content` | `TEXT` | no | none | |
-| `create_time` | `DATETIME` | no | none | application must set value |
-| `update_time` | `DATETIME` | no | none | application must set value |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
 
-Indexes:
-- primary key: `id`
-- secondary: `idx_comment_note_time(note_id, create_time)`
-- secondary: `idx_comment_user_time(user_id, create_time)`
+索引：
+- 主键：`id`
+- 普通索引：`idx_comment_note_time(note_id, create_time)`
+- 普通索引：`idx_comment_user_time(user_id, create_time)`
 
-Foreign keys:
-- `fk_comment_note`: `note_id -> note.id`, `ON DELETE CASCADE`, `ON UPDATE CASCADE`
-- `fk_comment_user`: `user_id -> user.id`, `ON UPDATE CASCADE`, delete rule not explicitly declared in SQL
+外键：
+- `fk_comment_note`：`note_id -> note.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
+- `fk_comment_user`：`user_id -> user.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
 
-## Entity Snapshot
+## 实体快照
 
 ### `Course`
-| Field | Type |
+| 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
 | `name` | `String` |
@@ -104,7 +104,7 @@ Foreign keys:
 | `updateTime` | `LocalDateTime` |
 
 ### `Note`
-| Field | Type |
+| 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
 | `title` | `String` |
@@ -114,7 +114,7 @@ Foreign keys:
 | `updateTime` | `LocalDateTime` |
 
 ### `Comment`
-| Field | Type |
+| 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
 | `noteId` | `Integer` |
@@ -124,7 +124,7 @@ Foreign keys:
 | `updateTime` | `LocalDateTime` |
 
 ### `User`
-| Field | Type |
+| 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
 | `username` | `String` |
@@ -134,14 +134,14 @@ Foreign keys:
 | `creaTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
-## Mapper Snapshot
+## Mapper 快照
 - `CourseMapper.findAll`
-  - SQL: `select id, name, department, create_time, update_time from course`
+  - SQL：`select id, name, department, create_time, update_time from course`
 
-## SQL vs Code Mismatches
-- SQL `user.role` exists, but Java `User` still uses `isAdmin`.
-- Java `User` contains `creaTime`, while SQL uses `create_time`.
-- Auth code is not implemented yet, but `user.password` is now documented as BCrypt hash storage rather than plaintext.
-- SQL timestamps have no defaults, so backend writes must set `create_time` and `update_time` explicitly.
-- SQL `note` includes `course_id` and `view_count`, but Java `Note` does not.
-- SQL `note.user_id` is numeric, while Java `Note.userId` is currently `String`.
+## SQL 与代码不一致点
+- SQL 中已有 `user.role`，但 Java `User` 仍使用 `isAdmin`。
+- Java `User` 使用 `creaTime`，而 SQL 使用 `create_time`。
+- 认证代码尚未实现，但文档已明确 `user.password` 保存 BCrypt 哈希，而不是明文。
+- SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
+- SQL `note` 已包含 `course_id` 和 `view_count`，但 Java `Note` 尚未体现。
+- SQL `note.user_id` 是数值型，而 Java `Note.userId` 当前仍是 `String`。

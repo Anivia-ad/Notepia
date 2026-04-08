@@ -1,52 +1,52 @@
-# Auth And RBAC
+# 认证与 RBAC
 
-## Purpose
-Define authentication and authorization boundaries for the project, clearly separating current reality from target behavior.
+## 目的
+定义项目的认证与授权边界，并清晰区分“当前现实”和“目标行为”。
 
-## When to read
-Read this before implementing login, JWT handling, route guards, interceptors, admin APIs, or ownership checks.
+## 何时阅读
+在实现登录、JWT、路由守卫、拦截器、后台 API 或归属校验之前先读这里。
 
-## Source of truth
-Project invariants from `AGENTS.md`, archived permission notes, and repository inspection as of 2026-03-26.
+## 事实来源
+基于 `AGENTS.md` 中的项目不变量、归档权限说明，以及截至 2026-03-26 的仓库检查结果。
 
-## Last updated with
-BCrypt password storage policy update on 2026-04-03.
+## 最后更新
+BCrypt 密码存储策略已于 2026-04-03 更新。
 
-## Current Reality
-- No JWT generation or parsing code is implemented in the checked-in backend.
-- No login controller, login interceptor, or admin interceptor is present in the current backend code.
-- No frontend auth code is checked in.
+## 当前现实
+- 已提交后端代码中还没有 JWT 生成或解析逻辑。
+- 当前后端代码中没有登录控制器、登录拦截器或后台拦截器。
+- 仓库中也没有提交任何前端认证代码。
 
-## Target Auth Model
-- Login endpoint: `POST /api/user/login`
-- JWT must include:
+## 目标认证模型
+- 登录接口：`POST /api/user/login`
+- JWT 必须包含：
   - `userId`
   - `role`
-- Roles are fixed:
+- 角色固定为：
   - `0 = student`
   - `1 = admin`
 
-## Password Handling Rules
-- Request passwords may appear as plaintext only at the API boundary and only for immediate verification or hashing.
-- Database column `user.password` must store a BCrypt hash string, not plaintext, MD5, or reversible encrypted content.
-- Password hashes must never be returned in API responses, logs, or admin statistics payloads.
+## 密码处理规则
+- 请求密码只允许在接口边界以明文出现，并且仅用于即时校验或哈希。
+- 数据库字段 `user.password` 必须保存 BCrypt 哈希字符串，不能保存明文、MD5 或可逆加密内容。
+- 密码哈希绝不能出现在 API 响应、日志或后台统计载荷中。
 
-## Authorization Rules
-- Public browsing endpoints may be anonymous.
-- Publishing, editing, deleting, and commenting require login.
-- `/api/admin/**` must be enforced on the backend.
-- Ownership-sensitive actions must validate author ownership in the service layer.
-- Frontend admin visibility and route guards are UX helpers only.
+## 授权规则
+- 公开浏览类接口可以匿名访问。
+- 发布、编辑、删除和评论都要求登录。
+- `/api/admin/**` 必须由后端强制保护。
+- 涉及资源归属的操作必须在 Service 层校验作者身份。
+- 前端的后台入口显示和路由守卫只是体验辅助。
 
-## Ownership Rules
-- Students may edit or delete only their own notes and comments.
-- Admins may moderate and delete across the system.
+## 归属规则
+- 学生只能编辑或删除自己的笔记与评论。
+- 管理员可以在全系统范围内审核和删除内容。
 
-## Implementation Guidance
-- Use Spring Validation on auth DTOs for password presence and format checks.
-- Use `PasswordEncoder` with `BCryptPasswordEncoder` in the backend service layer for password hashing and verification.
-- Use `passwordEncoder.encode(rawPassword)` before insert or password reset persistence.
-- Use `passwordEncoder.matches(rawPassword, storedHash)` during login verification.
-- Put JWT parsing and user context extraction into backend infrastructure.
-- Put admin checks in a dedicated backend guard/interceptor for `/api/admin/**`.
-- Put ownership checks in service methods handling note/comment mutations.
+## 实现指导
+- 认证 DTO 的密码存在性和格式校验应使用 Spring Validation。
+- 后端 Service 层使用 `PasswordEncoder` 与 `BCryptPasswordEncoder` 进行密码哈希和校验。
+- 新增用户或重置密码持久化前使用 `passwordEncoder.encode(rawPassword)`。
+- 登录校验时使用 `passwordEncoder.matches(rawPassword, storedHash)`。
+- JWT 解析和用户上下文提取应放到后端基础设施层。
+- `/api/admin/**` 的管理员校验应放在专门的后端守卫或拦截器里。
+- 笔记和评论修改相关的归属校验应写在对应 Service 方法中。

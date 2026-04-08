@@ -1,55 +1,55 @@
-# Campus Notes MVP
+# 校园笔记系统 MVP
 
-## Purpose
-Define the target user value, in-scope capabilities, and acceptance boundaries for the core product.
+## 目的
+定义核心产品的目标用户价值、范围内能力和验收边界。
 
-## When to read
-Read this when deciding what the project must deliver versus what should remain out of scope.
+## 何时阅读
+在判断项目“必须交付什么”与“哪些内容应继续保持在范围外”时阅读。
 
-## Source of truth
-Adapted from the original project overview and current repository constraints.
+## 事实来源
+由原始项目概述与当前仓库约束整理而成。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Product Goal
-Deliver a course-project system where students can organize, browse, discuss, and reuse course-scoped Markdown notes and final review materials, and use AI to study from those notes.
+## 产品目标
+交付一个课程项目系统，让学生能够围绕课程维度的 Markdown 笔记和期末复习资料进行整理、浏览、讨论与复用，并使用 AI 基于这些笔记开展学习。
 
-## Core User Value
-- Reduce fragmented study materials.
-- Let notes accumulate by course rather than getting lost in chat logs or local folders.
-- Support real Markdown study habits for technical subjects.
-- Let users ask questions directly against note content.
-- Let users derive compact mind-map summaries from long Markdown notes.
+## 核心用户价值
+- 降低学习资料碎片化。
+- 让笔记按课程持续沉淀，而不是散落在聊天记录或本地文件夹中。
+- 支持技术类课程常见的 Markdown 学习习惯。
+- 支持用户直接围绕笔记内容提问。
+- 支持从长篇 Markdown 笔记中提炼紧凑的思维导图式总结。
 
-## P0 MVP Loop
-- login and JWT issuance
-- course list
-- note list with pagination
-- note detail
-- publish note
-- edit own note
-- delete own note
-- comment list and publish comment
-- Markdown file import into the editor
-- AI chat based on note content
-- mind-map summary generation based on note content
-- admin entry control
-- admin stats dashboard
-- admin delete note/comment
+## P0 MVP 闭环
+- 登录与 JWT 签发
+- 课程列表
+- 带分页的笔记列表
+- 笔记详情
+- 发布笔记
+- 编辑自己的笔记
+- 删除自己的笔记
+- 评论列表与发表评论
+- 将 Markdown 文件导入编辑器
+- 基于笔记内容的 AI 对话
+- 基于笔记内容的思维导图总结生成
+- 后台入口控制
+- 后台统计仪表盘
+- 管理员删除笔记/评论
 
-## P1 Enhancements
-- ECharts-based charts
-- course CRUD in admin
-- global exception handling
-- README and demo material polish
-- drag-and-drop Markdown import
-- stronger prompt grounding and answer UX for note chat
+## P1 增强项
+- 基于 ECharts 的图表
+- 后台课程 CRUD
+- 全局异常处理
+- README 与演示材料打磨
+- 拖拽式 Markdown 导入
+- 更强的提示词约束和更好的笔记对话体验
 
-## Out Of Scope By Default
-- heavy permission systems
-- standalone admin frontend
-- object storage or attachment center
-- generic file-management features
-- office/pdf/zip upload expansion
-- generic ungrounded chatbot behavior unrelated to note content
+## 默认范围外
+- 重型权限系统
+- 独立后台前端
+- 对象存储或附件中心
+- 通用文件管理能力
+- Office/PDF/ZIP 扩展上传
+- 与笔记内容无关的开放域通用聊天机器人

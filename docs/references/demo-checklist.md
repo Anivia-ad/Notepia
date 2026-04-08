@@ -1,28 +1,28 @@
-# Demo Checklist
+# 演示检查清单
 
-## Purpose
-Provide a short checklist for verifying and presenting the product in a demo or defense setting.
+## 目的
+提供一份简短清单，用于在演示或答辩场景中核对和展示产品。
 
-## When to read
-Read this before a walkthrough, acceptance demo, or README/demo-script update.
+## 何时阅读
+在演示走查、验收汇报或更新 README/演示脚本前阅读。
 
-## Source of truth
-Derived from project goals and MVP scope expectations.
+## 事实来源
+由项目目标与 MVP 范围预期整理而成。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Demo Story
-- Explain the campus study-material sharing problem.
-- Show course-oriented note browsing.
-- Show Markdown-friendly content display.
-- Show publish or edit flow with Markdown import.
-- Show comments or moderation flow.
-- Show admin dashboard and moderation entry if implemented.
+## 演示故事线
+- 说明校园学习资料共享的问题背景。
+- 展示按课程组织的笔记浏览方式。
+- 展示对 Markdown 友好的内容显示。
+- 展示带 Markdown 导入的发布或编辑流程。
+- 展示评论流程或后台审核流程。
+- 如果已实现，展示后台仪表盘与审核入口。
 
-## Checklist
-- User can explain why Markdown matters for technical study notes.
-- At least one course list flow is available.
-- At least one note-centric workflow is runnable or clearly staged.
-- Permissions are explained as JWT + minimal RBAC + backend enforcement.
-- Documentation matches current code reality.
+## 检查清单
+- 能讲清楚为什么 Markdown 适合理工科学习笔记。
+- 至少有一条课程列表流程可演示。
+- 至少有一条围绕笔记展开的核心流程可运行或可清晰演示。
+- 权限模型能解释为 JWT + 极简 RBAC + 后端强制校验。
+- 文档内容与当前代码现实保持一致。

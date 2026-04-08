@@ -1,16 +1,16 @@
-# Completed Plans
+# 已完成计划
 
-## Purpose
-Store finished execution plans for historical traceability.
+## 目的
+保存已经完成的执行计划，便于后续历史追踪。
 
-## When to read
-Read this when you need prior implementation context or to understand why a completed change was structured a certain way.
+## 何时阅读
+当你需要回顾过去的实现上下文，或理解某个已完成改动为何采用当前结构时阅读。
 
-## Source of truth
-This directory stores historical plans once active work is done.
+## 事实来源
+本目录在任务完成后保存历史计划文件。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Current Status
-No completed execution plans are checked in yet.
+## 当前状态
+当前尚未提交任何已完成的执行计划。

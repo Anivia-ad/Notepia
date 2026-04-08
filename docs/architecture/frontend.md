@@ -1,42 +1,42 @@
-# Frontend Architecture
+# 前端架构
 
-## Purpose
-Describe the frontend reality in the repo and the structural constraints future frontend work must respect.
+## 目的
+描述仓库中的前端现实，以及未来前端改造必须遵守的结构约束。
 
-## When to read
-Read this before adding pages, routes, admin layouts, Markdown editor flows, or frontend permission UX.
+## 何时阅读
+在新增页面、路由、后台布局、Markdown 编辑流程或前端权限体验之前先读这里。
 
-## Source of truth
-Derived from repository inspection plus the project constraints in `AGENTS.md`.
+## 事实来源
+基于仓库检查结果以及 `AGENTS.md` 中定义的项目约束整理。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Current Reality
-- The `frontend/` workspace now contains a checked-in Vue 3 + Vite + TypeScript app.
-- `main.ts` mounts `App.vue` and registers Pinia plus Vue Router.
-- The project uses `pnpm` and includes scripts for `dev`, `build`, `type-check`, `lint`, and `format`.
-- The current source tree is still close to the default starter layout:
+## 当前现实
+- `frontend/` 目录中已经存在一个提交入库的 Vue 3 + Vite + TypeScript 应用。
+- `main.ts` 负责挂载 `App.vue`，并注册 Pinia 与 Vue Router。
+- 项目使用 `pnpm`，包含 `dev`、`build`、`type-check`、`lint` 和 `format` 等脚本。
+- 当前源码结构仍接近默认模板：
   - `src/App.vue`
   - `src/router/index.ts`
   - `src/views/HomeView.vue`
   - `src/views/AboutView.vue`
-  - starter components under `src/components/`
-  - example store under `src/stores/counter.ts`
+  - `src/components/` 下的起步组件
+  - `src/stores/counter.ts` 示例 store
 
-## Structural Constraints
-- Use a single Vue 3 project for both public pages and admin pages.
-- Do not create a standalone admin frontend.
-- Frontend route guards may improve UX, but cannot replace backend authorization.
-- Markdown import should read `.md` or `.markdown` locally and populate the editor before normal submission.
-- Frontend target stack is Vue + TypeScript + Element Plus.
-- Markmap.js should be used when note summaries need to be rendered as mind maps.
+## 结构约束
+- 公开页面和后台页面都必须使用同一个 Vue 3 项目。
+- 不要再单独创建后台前端工程。
+- 前端路由守卫只能提升体验，不能替代后端鉴权。
+- Markdown 导入应在本地读取 `.md` 或 `.markdown` 后先写回编辑器，再走正常提交流程。
+- 前端目标技术栈是 Vue + TypeScript + Element Plus。
+- 需要思维导图时，应使用 Markmap.js 渲染笔记总结。
 
-## Current Route Surface
+## 当前路由面
 - `/`
 - `/about`
 
-## Target Route Surface
+## 目标路由面
 - `/`
 - `/login`
 - `/note/:id`
@@ -47,7 +47,7 @@ Derived from repository inspection plus the project constraints in `AGENTS.md`.
 - `/admin/notes`
 - `/admin/courses`
 
-## Gap To Product Target
-- No note list, note detail, login, publish, or admin routes are implemented yet.
-- No Axios, Element Plus, ECharts, Markdown editor, Spring-AI-facing chat UI, or Markmap integration is present in the checked-in source.
-- The frontend exists, but it has not yet been reshaped into the campus-notes product flow.
+## 与产品目标的差距
+- 当前还没有笔记列表、笔记详情、登录、发布或后台路由。
+- 已提交源码中还没有 Axios、Element Plus、ECharts、Markdown 编辑器、面向 Spring AI 的对话 UI 或 Markmap 集成。
+- 前端已经存在，但还没有被重塑成校园笔记产品流程。

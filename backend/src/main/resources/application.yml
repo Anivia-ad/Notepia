@@ -22,3 +22,7 @@ mybatis:
 
     # 开启驼峰命名映射开关
     map-underscore-to-camel-case: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400000

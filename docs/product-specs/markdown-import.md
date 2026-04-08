@@ -1,34 +1,34 @@
-# Markdown Import
+# Markdown 导入
 
-## Purpose
-Define the expected Markdown import experience and the default implementation boundary.
+## 目的
+定义预期的 Markdown 导入体验，以及默认实现边界。
 
-## When to read
-Read this before implementing note publishing/editing flows or any file import behavior.
+## 何时阅读
+在实现笔记发布/编辑流程或任何文件导入行为前阅读。
 
-## Source of truth
-Project constraints plus archived project overview and API notes.
+## 事实来源
+基于项目约束以及归档中的项目概述和接口说明整理。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Default Flow
-1. User selects or drags a local `.md` or `.markdown` file.
-2. Frontend uses `FileReader` to read plain text.
-3. The text is inserted into the Markdown editor.
-4. User continues editing title, course, and content.
-5. Submission goes through the normal note publish or update API.
+## 默认流程
+1. 用户选择或拖入本地 `.md` 或 `.markdown` 文件。
+2. 前端使用 `FileReader` 读取纯文本。
+3. 将文本内容写入 Markdown 编辑器。
+4. 用户继续编辑标题、课程和正文。
+5. 最终提交仍走正常的笔记发布或更新接口。
 
-## Required Validation
-- extension validation for `.md` and `.markdown`
-- empty file handling
-- size-limit handling when the UI supports it
-- read failure handling
+## 必要校验
+- `.md` 和 `.markdown` 扩展名校验
+- 空文件处理
+- 如果 UI 支持，则增加大小限制处理
+- 读取失败处理
 
-## Product Boundary
-- Import is content ingestion into the editor, not attachment upload.
-- Do not add object storage, attachment tables, or file-center features by default.
-- Do not bypass normal form validation after import.
+## 产品边界
+- 导入是把内容吸收到编辑器里，不是附件上传。
+- 默认不要加入对象存储、附件表或文件中心能力。
+- 导入之后也不能跳过正常表单校验。
 
-## Optional Extension
-Only if the user explicitly requests server-side parsing, a `POST /api/note/import` endpoint may be introduced with extension, size, empty-file, and read-failure validation.
+## 可选扩展
+只有在用户明确要求服务端解析时，才可以新增 `POST /api/note/import` 接口，并补充扩展名、大小、空文件和读取失败校验。

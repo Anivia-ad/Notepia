@@ -1,44 +1,44 @@
-# System Overview
+# 系统总览
 
-## Purpose
-Describe the project’s top-level shape, current implementation status, and non-negotiable architectural constraints.
+## 目的
+描述项目的顶层形态、当前实现状态，以及必须保持的架构硬约束。
 
-## When to read
-Read this when you need a fast understanding of what the system is, what exists today, and what boundaries must be preserved.
+## 何时阅读
+当你需要快速理解系统是什么、当前已经有什么、哪些边界不能被打破时，先读本文件。
 
-## Source of truth
-Based on the checked-in repository structure, `AGENTS.md`, and current backend code as of 2026-03-26.
+## 事实来源
+基于仓库已提交的目录结构、`AGENTS.md` 以及截至 2026-03-26 的当前后端代码。
 
-## Last updated with
-`/docs` agent-first restructure on 2026-03-26.
+## 最后更新
+`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
 
-## Product Shape
-This project targets a course-project system centered on course-scoped Markdown notes, exam review materials, and AI-assisted study workflows. The intended closed loop is:
-- browse notes by course
-- read note details and comments
-- publish and edit Markdown notes
-- import local Markdown into the editor
-- ask AI questions grounded in note content
-- generate mind-map style summaries from note content
-- provide a lightweight admin console for moderation and stats
+## 产品形态
+本项目目标是一个围绕课程维度 Markdown 笔记、期末复习资料和 AI 辅助学习流程构建的课程项目系统。目标闭环如下：
+- 按课程浏览笔记
+- 阅读笔记详情和评论
+- 发布并编辑 Markdown 笔记
+- 将本地 Markdown 导入编辑器
+- 基于笔记内容向 AI 提问
+- 基于笔记内容生成思维导图式总结
+- 提供轻量管理后台用于审核和统计
 
-## Repository Shape
-- `backend/`: Spring Boot + MyBatis service
-- `frontend/`: Vue 3 + Vite + TypeScript project
-- `docs/`: repository knowledge base
+## 仓库形态
+- `backend/`：Spring Boot + MyBatis 服务
+- `frontend/`：Vue 3 + Vite + TypeScript 项目
+- `docs/`：仓库知识库
 
-## Current Implementation Reality
-- The backend contains one real controller chain: `CourseController -> CourseService -> CourseMapper`.
-- The only implemented HTTP endpoint found in code is `GET /api/course`.
-- Core entities already exist for `Course`, `Note`, `Comment`, `User`, and `Result`.
-- The frontend now exists as a real application scaffold with `main.ts`, `App.vue`, Vue Router, and Pinia wired in.
-- The current frontend routes are still starter routes (`/` and `/about`) rather than project-specific note/community routes.
-- Auth, JWT parsing, admin interceptors, note APIs, comment APIs, and admin APIs are not implemented in current checked-in code.
+## 当前实现现实
+- 后端目前只有一条真实控制器调用链：`CourseController -> CourseService -> CourseMapper`。
+- 代码中当前唯一已实现的 HTTP 接口是 `GET /api/course`。
+- `Course`、`Note`、`Comment`、`User` 和 `Result` 等核心实体已经存在。
+- 前端已具备真实应用脚手架，接入了 `main.ts`、`App.vue`、Vue Router 和 Pinia。
+- 当前前端路由仍然是起步模板路由（`/` 与 `/about`），还不是项目化的笔记社区路由。
+- 当前已提交代码中还没有认证、JWT 解析、后台拦截器、笔记 API、评论 API 或后台 API。
 
-## Hard Boundaries
-- Frontend and backend remain separated.
-- Admin pages must live inside the same Vue project, not a separate frontend.
-- Heavy framework substitutions are out of scope unless explicitly requested.
-- `/api/admin/**` must be protected on the backend once admin endpoints exist.
-- Markdown import should remain lightweight and editor-centered by default.
-- AI chat should be grounded in note Markdown content rather than treated as a generic open-domain chatbot.
+## 硬边界
+- 前后端必须保持分离。
+- 后台页面必须放在同一个 Vue 项目里，不能拆成独立后台前端。
+- 除非用户明确要求，否则不引入重型框架替换现有方案。
+- 一旦后台接口存在，`/api/admin/**` 必须由后端保护。
+- Markdown 导入默认保持轻量、围绕编辑器展开。
+- AI 对话必须基于笔记 Markdown 内容，而不是变成通用开放域聊天机器人。
