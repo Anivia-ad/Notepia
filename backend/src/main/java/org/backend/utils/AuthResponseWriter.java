@@ -1,5 +1,9 @@
 package org.backend.utils;
 
+/**
+ * 认证失败响应写出工具，统一生成鉴权错误返回体。
+ */
+
 import cn.hutool.json.JSONUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import org.backend.entity.Result;

@@ -1,5 +1,9 @@
 package org.backend;
 
+/**
+ * BCrypt 测试类，用于验证密码加密与匹配逻辑。
+ */
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

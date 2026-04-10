@@ -1,5 +1,9 @@
 package org.backend.entity;
 
+/**
+ * 用户实体，映射系统用户基础资料与角色信息。
+ */
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

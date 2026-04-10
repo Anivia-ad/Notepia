@@ -3,7 +3,7 @@ package org.backend.utils;
 import org.backend.entity.CurrentUser;
 
 /**
- * 在一次请求的处理过程中，统一保存和读取“当前登录用户信息
+ * 在一次请求的处理过程中，统一保存和读取当前登录用户信息。
  */
 public final class UserContextHolder {
     private static final ThreadLocal<CurrentUser> HOLDER = new ThreadLocal<>();

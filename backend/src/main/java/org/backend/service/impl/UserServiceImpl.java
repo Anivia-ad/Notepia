@@ -1,5 +1,9 @@
 package org.backend.service.impl;
 
+/**
+ * 用户业务服务实现，处理登录校验与令牌生成。
+ */
+
 import org.backend.dto.LoginRequest;
 import org.backend.vo.LoginResponse;
 import org.backend.entity.User;

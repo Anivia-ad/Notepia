@@ -1,5 +1,9 @@
 package org.backend.interceptor;
 
+/**
+ * 登录校验拦截器，负责识别请求中的登录态并写入当前用户上下文。
+ */
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+/**
+ * 后端统一保护 /api/admin/**，把“只有管理员能访问后台接口”这条规则真正落地
+ */
 @Slf4j
 @Component
 public class LoginInterceptor implements HandlerInterceptor {
@@ -65,6 +72,10 @@ public class LoginInterceptor implements HandlerInterceptor {
     }
 
     private boolean shouldCheckLogin(String requestURI, String method) {
+        if (requestURI.startsWith("/api/admin/")) {
+            return true;
+        }
+
         if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method)) {
             return requestURI.startsWith("/api/note") || requestURI.startsWith("/api/comment");
         }

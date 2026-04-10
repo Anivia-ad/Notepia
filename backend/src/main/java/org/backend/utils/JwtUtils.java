@@ -1,5 +1,9 @@
 package org.backend.utils;
 
+/**
+ * JWT 工具类，负责生成与解析 JWT 令牌。
+ */
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

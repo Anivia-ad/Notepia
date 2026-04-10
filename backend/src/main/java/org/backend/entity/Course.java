@@ -1,5 +1,9 @@
 package org.backend.entity;
 
+/**
+ * 课程实体，映射课程基础信息。
+ */
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

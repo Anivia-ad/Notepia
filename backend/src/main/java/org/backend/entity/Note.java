@@ -1,5 +1,9 @@
 package org.backend.entity;
 
+/**
+ * 笔记实体，映射笔记内容与关联元数据。
+ */
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

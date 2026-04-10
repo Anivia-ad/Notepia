@@ -1,5 +1,9 @@
 package org.backend.vo;
 
+/**
+ * 登录成功响应对象，返回令牌与用户基础信息。
+ */
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

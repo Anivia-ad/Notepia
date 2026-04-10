@@ -1,5 +1,9 @@
 package org.backend.controller;
 
+/**
+ * 课程接口控制器，提供课程列表查询能力。
+ */
+
 import lombok.extern.slf4j.Slf4j;
 import org.backend.entity.Course;
 import org.backend.entity.Result;

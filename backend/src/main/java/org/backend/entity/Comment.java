@@ -1,5 +1,9 @@
 package org.backend.entity;
 
+/**
+ * 评论实体，映射笔记评论内容与关联关系。
+ */
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

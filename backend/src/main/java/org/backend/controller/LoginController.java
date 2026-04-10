@@ -1,5 +1,9 @@
 package org.backend.controller;
 
+/**
+ * 登录接口控制器，处理用户登录请求。
+ */
+
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.LoginRequest;
