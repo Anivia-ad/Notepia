@@ -1,1 +1,9 @@
 /.idea/
+
+# Local AI tools / agent workdirs
+/.agents/
+/.claude/
+/.serena/
+/_bmad/
+/_bmad-output/
+/AGENTS.md
