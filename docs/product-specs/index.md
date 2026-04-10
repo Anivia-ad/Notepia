@@ -27,3 +27,4 @@
 
 ## 规划配套文档
 - 正式产品需求文档：[campus-notes-prd.md](./campus-notes-prd.md)
+- 提交版产品需求文档：[campus-notes-prd-submission.md](./campus-notes-prd-submission.md)

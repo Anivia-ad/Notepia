@@ -43,4 +43,33 @@ public class JwtUtils {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
+    public Integer getUserId(String token) {
+        Claims claims = parseJWT(token);
+        Object userId = claims.get("userId");
+        if (userId == null) {
+            return null;
+        }
+
+        if (userId instanceof Integer) {
+            return (Integer) userId;
+        }
+        if (userId instanceof Number) {
+            return ((Number) userId).intValue();
+        }
+
+        return Integer.valueOf(userId.toString());
+    }
+
+    public Integer getRole(String token) {
+        Claims claims = parseJWT(token);
+        Object role = claims.get("role");
+        return switch (role) {
+            case null -> null;
+            case Integer i -> i;
+            case Number number -> number.intValue();
+            default -> throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
+        };
+    }
+
 }

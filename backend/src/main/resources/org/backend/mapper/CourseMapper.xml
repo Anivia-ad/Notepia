@@ -8,4 +8,6 @@
         select id, name, department, create_time, update_time
         from course;
     </select>
+
+
 </mapper>

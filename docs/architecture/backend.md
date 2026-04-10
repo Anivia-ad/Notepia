@@ -1,57 +1,138 @@
-# 后端架构
+﻿# 后端架构
 
 ## 目的
-记录当前后端实现形态，以及后续后端工作应遵循的分层规则。
+
+记录当前后端实现形态，以及后续后端工作应遵循的分层规则与当前代码现实。
 
 ## 何时阅读
-在新增控制器、Mapper、Service、拦截器、异常处理器或 SQL 较重的功能前先读这里。
+
+在新增控制器、Mapper、Service、拦截器、异常处理器或复杂 SQL 功能前阅读。
 
 ## 事实来源
-整理自 `backend/src/main/java`、`backend/src/main/resources` 和当前 mapper XML 文件。
+
+整理自 `backend/src/main/java`、`backend/src/main/resources` 以及当前 Mapper XML 文件。
 
 ## 最后更新
-`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
+
+已根据当前代码实现进度更新到 2026-04-10。
 
 ## 当前后端技术栈
+
 - Java 17+
 - `org.backend` 包下的 Spring Boot 应用
-- 使用 XML Mapper 的 MyBatis
-- 通过环境变量配置的 MySQL 数据源
-- 统一的 `Result` 响应包装
+- MyBatis
+- MySQL
+- JWT 工具与登录拦截基础设施
+- 统一 `Result` 响应包装
 
-## 目标后端方向
-- 持续使用 Java + Spring Boot + MyBatis 作为核心服务栈。
-- 当 AI 笔记问答与总结流程落地时，再引入 Spring AI。
-- 笔记查询、归属校验和统计查询继续放在正常的 Service 与 MyBatis 层中。
-- AI 编排建立在笔记内容之上，而不是取代现有持久化和 API 层。
+## 当前已落地模块
 
-## 当前包结构
-- `controller/`
-- `entity/`
-- `mapper/`
-- `service/`
-- `service/impl/`
+### 控制器
+
+当前已存在以下控制器：
+
+- `CourseController`
+- `LoginController`
+- `AuthTestController`
+- `UserController`（当前为空壳）
+
+### Service
+
+当前已存在以下服务层结构：
+
+- `CourseService` / `CourseServiceImpl`
+- `UserService` / `UserServiceImpl`
+
+### Mapper
+
+当前已存在：
+
+- `CourseMapper`
+- `UserMapper`
+- 对应 XML：
+  - `CourseMapper.xml`
+  - `UserMapper.xml`
+
+### 认证基础设施
+
+当前已存在：
+
+- `LoginInterceptor`
+- `JwtUtils`
+- `AuthTokenResolver`
+- `UserContextHolder`
+- `CurrentUser`
+- `PasswordConfig`
 
 ## 当前已落地流程
+
+### 课程查询流程
+
 - `GET /api/course`
 - Controller：`CourseController`
-- Service：`CourseService` 与 `CourseServiceImpl`
+- Service：`CourseServiceImpl`
 - Mapper：`CourseMapper`
 - SQL：`CourseMapper.xml`
 
+### 登录流程
+
+- `POST /api/user/login`
+- Controller：`LoginController`
+- DTO：`LoginRequest`
+- Service：`UserServiceImpl`
+- 返回：`LoginResponse`
+- 密码：BCrypt 校验
+
+### 登录态验证流程
+
+- 写操作命中 `LoginInterceptor`
+- `AuthTokenResolver` 从请求解析 Token
+- `JwtUtils` 解析 `userId` 与 `role`
+- `UserContextHolder` 保存当前用户上下文
+- 请求结束后清理上下文
+
+## 当前分层现实
+
+- `controller`：已承载 HTTP 映射
+- `service` / `service.impl`：已承载课程和登录相关业务逻辑
+- `mapper` + XML：已承载数据库访问
+- `entity` / `dto` / `vo`：已开始区分实体、请求 DTO 和返回对象
+- `interceptor` / `utils`：已承载认证与通用能力
+
 ## 配置事实
-- MyBatis `map-underscore-to-camel-case: true`
-- 数据源指向 MySQL schema `notes`
-- 尽管当前没有文件上传 API，multipart 上传限制已经配置好
 
-## 期望分层
-- `entity`：适合持久化和传输的领域对象
-- `mapper` + XML：数据库访问与复杂 SQL
-- `service`：业务规则、归属校验与流程编排
-- `controller`：HTTP 映射与响应整形
+`application.yml` 当前体现出以下事实：
 
-## 后续工作规则
-- 联表、审核类查询和统计聚合优先写在 XML 中。
-- 登录校验、管理员校验和归属校验不能放到只在前端生效的层里。
-- 异常处理和拦截器应作为后端基础设施引入，不要在控制器里重复同一逻辑。
-- 只要公开后端行为变化，就同步更新 API 文档和生成型 schema 快照。
+- 数据源连接到 MySQL `notes` schema
+- 已开启 `useUnicode=true` 和 `characterEncoding=utf-8`
+- 已开启 MyBatis 驼峰映射
+- 已配置 JWT `secret` 和 `expiration`
+- 已配置 multipart 上传大小限制，虽然当前尚无正式上传接口
+
+## 当前后端缺口
+
+相对 PRD / MVP 目标，当前后端仍缺少：
+
+- 笔记分页列表与详情接口
+- 笔记发布、编辑、删除接口
+- 评论正式查询与发布接口
+- 管理员治理接口
+- `/api/admin/**` 统一管理员保护
+- AI 问答 / 总结 / 思维导图接口
+- 全局异常处理
+
+## 当前约束与规则
+
+- 继续使用 Java + Spring Boot + MyBatis
+- 复杂联表和统计优先使用 MyBatis XML
+- 登录校验与权限边界放在后端，不依赖前端隐藏
+- 资源归属校验应落在 Service 层
+- 管理员保护应逐步独立于普通登录校验，形成 `/api/admin/**` 统一守卫
+
+## 建议的后续演进顺序
+
+1. 稳定登录与 JWT 基础设施
+2. 落地笔记和评论正式业务接口
+3. 建立管理员治理接口与后台统计
+4. 引入 AI 编排能力
+5. 完善异常处理和文档同步

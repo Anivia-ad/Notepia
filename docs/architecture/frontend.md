@@ -1,53 +1,119 @@
-# 前端架构
+﻿# 前端架构
 
 ## 目的
-描述仓库中的前端现实，以及未来前端改造必须遵守的结构约束。
+
+描述仓库中的前端现实，以及后续前端改造必须遵守的结构约束。
 
 ## 何时阅读
-在新增页面、路由、后台布局、Markdown 编辑流程或前端权限体验之前先读这里。
+
+在新增页面、路由、后台布局、Markdown 编辑流程或前端权限体验前阅读。
 
 ## 事实来源
-基于仓库检查结果以及 `AGENTS.md` 中定义的项目约束整理。
+
+基于 `frontend/` 当前源码、路由、依赖文件和演示页面整理。
 
 ## 最后更新
-`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
+
+已根据当前代码实现进度更新到 2026-04-10。
 
 ## 当前现实
-- `frontend/` 目录中已经存在一个提交入库的 Vue 3 + Vite + TypeScript 应用。
-- `main.ts` 负责挂载 `App.vue`，并注册 Pinia 与 Vue Router。
-- 项目使用 `pnpm`，包含 `dev`、`build`、`type-check`、`lint` 和 `format` 等脚本。
-- 当前源码结构仍接近默认模板：
-  - `src/App.vue`
-  - `src/router/index.ts`
-  - `src/views/HomeView.vue`
-  - `src/views/AboutView.vue`
-  - `src/components/` 下的起步组件
-  - `src/stores/counter.ts` 示例 store
 
-## 结构约束
-- 公开页面和后台页面都必须使用同一个 Vue 3 项目。
-- 不要再单独创建后台前端工程。
-- 前端路由守卫只能提升体验，不能替代后端鉴权。
-- Markdown 导入应在本地读取 `.md` 或 `.markdown` 后先写回编辑器，再走正常提交流程。
-- 前端目标技术栈是 Vue + TypeScript + Element Plus。
-- 需要思维导图时，应使用 Markmap.js 渲染笔记总结。
+- `frontend/` 目录中已有 Vue 3 + Vite + TypeScript 应用。
+- `main.ts` 负责挂载 `App.vue`，并注册 Pinia 与 Vue Router。
+- 当前前端仍保留 Vue starter 的主结构。
+- 当前正式路由只有：
+  - `/`
+  - `/about`
+- 当前正式页面主要还是：
+  - `HomeView.vue`
+  - `AboutView.vue`
+- 当前存在示例 store：`src/stores/counter.ts`
+- 当前还未进入真正的校园笔记业务页面阶段。
+
+## 当前已存在的辅助资产
+
+除了 `src/` 正式应用代码外，还存在：
+
+- `frontend/demo/login.html`
+- `frontend/demo/index.html`
+- `frontend/demo/detail.html`
+- `frontend/demo/admin.html`
+- `frontend/demo/publish.html`
+- `frontend/demo/profile.html`
+- `frontend/demo/style.css`
+
+这些更像演示静态稿 / 原型资产，不代表正式 Vue 页面已经落地。
+
+## 当前前端约束
+
+- 公共页面和后台页面都必须保留在同一个 Vue 项目中。
+- 不要创建独立后台前端工程。
+- 前端路由守卫只负责体验，不替代后端鉴权。
+- Markdown 导入继续保持前端读取并回填编辑器。
+- 目标技术栈仍然是 Vue + TypeScript + Element Plus。
+
+## 当前与目标的差距
+
+当前还没有正式落地：
+
+- 登录页
+- 课程列表业务页
+- 笔记列表页
+- 笔记详情页
+- 笔记发布 / 编辑页
+- 管理后台路由与布局
+- AI 对话 UI
+- Markmap 思维导图渲染页面
 
 ## 当前路由面
+
 - `/`
 - `/about`
 
 ## 目标路由面
-- `/`
+
 - `/login`
+- `/courses` 或首页课程页
+- `/notes`
 - `/note/:id`
-- `/publish`
-- `/note/:id/chat`
+- `/note/publish`
+- `/note/edit/:id`
 - `/admin`
 - `/admin/dashboard`
 - `/admin/notes`
-- `/admin/courses`
+- `/admin/comments`
+- `/admin/courses`（P1）
 
-## 与产品目标的差距
-- 当前还没有笔记列表、笔记详情、登录、发布或后台路由。
-- 已提交源码中还没有 Axios、Element Plus、ECharts、Markdown 编辑器、面向 Spring AI 的对话 UI 或 Markmap 集成。
-- 前端已经存在，但还没有被重塑成校园笔记产品流程。
+## 建议前端演进结构
+
+建议后续逐步收敛到：
+
+- `views/public/*`
+- `views/admin/*`
+- `components/*`
+- `stores/*`
+- `router/*`
+- `api/*`
+- `types/*`
+- `utils/*`
+
+## 依赖与实现方向
+
+当前项目未来需要逐步引入或落地：
+
+- Element Plus
+- Axios 或统一请求层
+- Markdown 渲染能力
+- Markdown 编辑器
+- Markmap.js
+- ECharts
+
+## 文档结论
+
+当前前端“工程已经存在”，但“业务实现仍非常早期”。
+
+因此更新 `/docs` 时应明确区分：
+
+- 已有正式 Vue 工程
+- 仅有少量 starter 页面
+- 部分 demo 原型页存在但尚未融入正式业务路由

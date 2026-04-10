@@ -1,7 +1,7 @@
 package org.backend.service.impl;
 
 import org.backend.dto.LoginRequest;
-import org.backend.dto.LoginResponse;
+import org.backend.vo.LoginResponse;
 import org.backend.entity.User;
 import org.backend.mapper.UserMapper;
 import org.backend.service.UserService;
@@ -20,9 +20,17 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
     @Autowired
     private JwtUtils jwtUtils;
 
+
+    /**
+     * 用户登录
+     *
+     * @param request
+     * @return LoginResponse
+     */
     @Override
     public LoginResponse login(LoginRequest request) {
         User user = userMapper.findByUsername(request.getUsername());

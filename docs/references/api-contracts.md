@@ -1,19 +1,24 @@
-# 接口契约
+﻿# 接口契约
 
 ## 目的
-以便于查询的方式展示当前后端接口和目标 API 面，而不把两者混写在一起。
+
+以便于查询的方式展示当前后端已实现接口与目标 MVP / P1 接口，明确“当前事实”和“目标规划”的区别。
 
 ## 何时阅读
+
 在接入前端请求、实现新控制器或核对某个接口是否已经存在时阅读。
 
 ## 事实来源
-当前 `backend/src/main/java` 下的后端代码，以及归档中的接口说明。
+
+当前 `backend/src/main/java` 与 `backend/src/main/resources` 中的控制器、拦截器、服务和 Mapper 实现。
 
 ## 最后更新
-BCrypt 密码处理说明已于 2026-04-03 加入。
+
+已根据当前代码实现进度更新到 2026-04-10。
 
 ## 响应包裹结构
-当前已实现的后端响应统一使用 `Result`：
+
+当前后端统一使用 `Result` 作为响应包装：
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
@@ -23,29 +28,62 @@ BCrypt 密码处理说明已于 2026-04-03 加入。
 
 ## 当前已实现接口
 
-### 课程
+### 认证
+
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| `GET` | `/api/course` | 已实现 | 通过 `CourseController.list()` 返回全部课程 |
+| `POST` | `/api/user/login` | 已实现 | 通过 `LoginController.login()` 接收用户名密码并返回登录结果 |
 
-### 当前实现补充说明
-- 当前课程接口没有登录校验。
-- 当前代码没有后台权限保护。
-- 除显式返回 `Result` 外，没有发现统一异常包装层。
+认证补充说明：
+- 登录请求使用 `LoginRequest` DTO。
+- 登录逻辑由 `UserService.login()` / `UserServiceImpl.login()` 执行。
+- 登录成功返回 `LoginResponse`，用于承载登录结果。
+- 密码校验使用 BCrypt。
+- JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
+
+### 课程
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `GET` | `/api/course` | 已实现 | 通过 `CourseController.list()` 返回课程列表 |
+
+### 认证测试 / 登录态验证
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `POST` | `/api/comment/test` | 已实现（测试用途） | 通过 `AuthTestController.test()` 返回当前登录用户 ID，用于验证登录拦截与上下文解析 |
+
+## 当前鉴权实现现状
+
+- `LoginInterceptor` 已存在。
+- 当前会对以下写操作进行登录校验：
+  - `POST /api/note**`
+  - `PUT /api/note**`
+  - `DELETE /api/note**`
+  - `POST /api/comment**`
+  - `PUT /api/comment**`
+  - `DELETE /api/comment**`
+- Token 通过 `AuthTokenResolver` 解析。
+- 当前用户信息通过 `UserContextHolder` 存入上下文。
+- 未登录或 Token 无效时返回 `401`，响应内容为 UTF-8 JSON。
+
+## 当前实现补充说明
+
+- 当前后端不再只是“只有课程接口”，登录接口也已经实现。
+- 当前已具备基础 JWT / 登录拦截能力，但尚未形成完整的 `/api/admin/**` 管理权限体系。
+- 当前代码中尚未看到完整的笔记 CRUD、评论正式接口、后台统计接口与 AI 接口实现。
+- 当前未发现统一全局异常处理层。
 
 ## 目标 MVP 接口
 
 ### 认证
+
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `POST` | `/api/user/login` | 计划纳入 MVP |
-
-认证说明：
-- `POST /api/user/login` 只把请求密码作为输入使用，然后与 `user.password` 中保存的 BCrypt 哈希进行比对。
-- 未来若新增注册或重置密码接口，提交密码必须在持久化前通过 BCrypt 哈希。
-- 认证相关响应绝不能返回 `password` 字段或其哈希值。
+| `POST` | `/api/user/login` | 已实现，需继续稳定与联调 |
 
 ### 课程
+
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/course` | 已实现并保留 |
@@ -55,6 +93,7 @@ BCrypt 密码处理说明已于 2026-04-03 加入。
 | `DELETE` | `/api/admin/course/{id}` | 计划纳入 P1 |
 
 ### 笔记
+
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/note` | 计划纳入 MVP |
@@ -64,20 +103,31 @@ BCrypt 密码处理说明已于 2026-04-03 加入。
 | `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
 
 ### 评论
+
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/note/{noteId}/comments` | 计划纳入 MVP |
 | `POST` | `/api/comment` | 计划纳入 MVP |
-| `DELETE` | `/api/comment/{id}` | 计划中的扩展项 |
+| `DELETE` | `/api/admin/comment/{id}` | 计划纳入 MVP |
 
-### 后台审核与统计
+### 后台治理与统计
+
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/admin/stats` | 计划纳入 MVP |
 | `DELETE` | `/api/admin/note/{id}` | 计划纳入 MVP |
 | `DELETE` | `/api/admin/comment/{id}` | 计划纳入 MVP |
 
+### AI
+
+| 方法 | 路径 | 目标状态 |
+| --- | --- | --- |
+| `POST` | `/api/note/{id}/ai/chat` | 计划纳入 MVP |
+| `POST` | `/api/note/{id}/ai/summary` | 计划纳入 MVP |
+| `POST` | `/api/note/{id}/ai/mindmap` | 计划纳入 MVP |
+
 ## Markdown 导入契约
-- 默认行为是纯前端导入。
-- 当前代码中不存在服务端导入接口。
-- 只有用户明确要求时，服务端导入接口才有引入理由。
+
+- 默认行为仍为纯前端导入。
+- 当前后端代码中不存在服务端 Markdown 导入接口。
+- 除非明确需要服务端解析，否则继续保持 `FileReader -> 编辑器回填 -> 正常发布流程`。

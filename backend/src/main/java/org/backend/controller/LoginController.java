@@ -3,7 +3,7 @@ package org.backend.controller;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.LoginRequest;
-import org.backend.dto.LoginResponse;
+import org.backend.vo.LoginResponse;
 import org.backend.entity.Result;
 import org.backend.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
