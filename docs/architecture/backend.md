@@ -18,7 +18,7 @@
 
 ## 当前后端技术栈
 
-- Java 17+
+- Java 21+
 - `org.backend` 包下的 Spring Boot 应用
 - MyBatis
 - MySQL

@@ -1,11 +1,10 @@
 package org.backend.interceptor;
 
-import cn.hutool.json.JSONUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.entity.CurrentUser;
-import org.backend.entity.Result;
+import org.backend.utils.AuthResponseWriter;
 import org.backend.utils.AuthTokenResolver;
 import org.backend.utils.JwtUtils;
 import org.backend.utils.UserContextHolder;
@@ -13,8 +12,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
-
-import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Component
@@ -31,14 +28,14 @@ public class LoginInterceptor implements HandlerInterceptor {
         String method = request.getMethod();
 
         if (!shouldCheckLogin(requestURI, method)) {
-            log.info("公开接口，放行: {} {}", method, requestURI);
+            log.info("公开接口，放行 {} {}", method, requestURI);
             return true;
         }
 
         String token = authTokenResolver.resolveToken(request);
         if (token == null) {
             log.info("未携带有效 Bearer Token，返回 401");
-            writeUnauthorized(response, "未登录");
+            AuthResponseWriter.writeUnauthorized(response, "未登录");
             return false;
         }
 
@@ -48,16 +45,16 @@ public class LoginInterceptor implements HandlerInterceptor {
 
             if (userId == null || role == null) {
                 log.info("JWT claims 缺少 userId 或 role，返回 401");
-                writeUnauthorized(response, "登录状态无效或已过期");
+                AuthResponseWriter.writeUnauthorized(response, "登录状态无效或已过期");
                 return false;
             }
 
             UserContextHolder.set(new CurrentUser(userId, role));
-            log.info("登录校验通过，放行: userId={}, role={}", userId, role);
+            log.info("登录校验通过，放行 userId={}, role={}", userId, role);
             return true;
         } catch (Exception e) {
-            log.info("JWT 校验失败，返回 401");
-            writeUnauthorized(response, "登录状态无效或已过期");
+            log.info("JWT 校验失败，返回 401", e);
+            AuthResponseWriter.writeUnauthorized(response, "登录状态无效或已过期");
             return false;
         }
     }
@@ -72,12 +69,5 @@ public class LoginInterceptor implements HandlerInterceptor {
             return requestURI.startsWith("/api/note") || requestURI.startsWith("/api/comment");
         }
         return false;
-    }
-
-    private void writeUnauthorized(HttpServletResponse response, String message) throws Exception {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(JSONUtil.toJsonStr(Result.error(message)));
     }
 }

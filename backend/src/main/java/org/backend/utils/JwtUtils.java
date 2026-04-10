@@ -64,12 +64,16 @@ public class JwtUtils {
     public Integer getRole(String token) {
         Claims claims = parseJWT(token);
         Object role = claims.get("role");
-        return switch (role) {
-            case null -> null;
-            case Integer i -> i;
-            case Number number -> number.intValue();
-            default -> throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
-        };
+        if (role == null) {
+            return null;
+        }
+        if (role instanceof Integer) {
+            return (Integer) role;
+        }
+        if (role instanceof Number) {
+            return ((Number) role).intValue();
+        }
+        throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
     }
 
 }
