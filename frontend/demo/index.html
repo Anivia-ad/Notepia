@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发现笔记 - 校园课程复习社区</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            margin-bottom: 2rem;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 1rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        .sidebar {
+            position: sticky;
+            top: 5rem;
+        }
+        .course-list {
+            margin-top: 1rem;
+        }
+        .course-item {
+            padding: 0.6rem 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .course-item:hover, .course-item.active {
+            background: var(--card-bg-solid);
+            color: var(--text-main);
+            box-shadow: var(--shadow-sm);
+        }
+        .course-count {
+            background: rgba(36,36,36,0.05);
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+        }
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        .note-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .note-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+        .note-excerpt {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            flex-grow: 1;
+            margin-bottom: 1.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .author-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .author-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .note-stats {
+            display: flex;
+            gap: 1rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-full);
+            padding: 0.4rem 1rem;
+            width: 300px;
+            transition: var(--transition);
+        }
+        .search-bar:focus-within {
+            background: var(--card-bg-solid);
+            border-color: var(--text-main);
+            box-shadow: 0 0 0 3px rgba(36,36,36,0.05);
+        }
+        .search-bar input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            margin-left: 0.5rem;
+            font-family: inherit;
+            color: var(--text-main);
+        }
+        @media (max-width: 768px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: static;
+                margin-bottom: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand">
+                <i class="ph-fill ph-books"></i>
+                <span>Campus Notes</span>
+            </a>
+            
+            <div class="search-bar">
+                <i class="ph ph-magnifying-glass text-muted"></i>
+                <input type="text" placeholder="搜索课程、笔记、作者...">
+            </div>
+
+            <div class="nav-links">
+                <a href="index.html" class="nav-link active">发现</a>
+                <a href="publish.html" class="btn btn-primary">
+                    <i class="ph ph-pencil-simple"></i> 发布笔记
+                </a>
+                <!-- <a href="admin.html" class="nav-link" v-if="user.role === 1">后台管理</a> -->
+                <a href="profile.html"><img src="https://api.dicebear.com/7.x/notionists/svg?seed=Felix" alt="User Avatar" class="avatar"></a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container animate-up">
+        <div class="hero">
+            <h1>沉淀知识，共享智慧</h1>
+            <p>校园课程笔记与期末复习资料共享社区。支持 Markdown 导入，让知识流动起来。</p>
+        </div>
+
+        <div class="layout-grid">
+            <aside class="sidebar slide-right delay-1">
+                <h3 class="text-sm text-muted" style="text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; padding-left: 1rem;">课程分类</h3>
+                <div class="course-list">
+                    <div class="course-item active">
+                        <span>全部课程</span>
+                        <span class="course-count">128</span>
+                    </div>
+                    <div class="course-item">
+                        <span>计算机网络</span>
+                        <span class="course-count">42</span>
+                    </div>
+                    <div class="course-item">
+                        <span>操作系统</span>
+                        <span class="course-count">35</span>
+                    </div>
+                    <div class="course-item">
+                        <span>数据结构</span>
+                        <span class="course-count">28</span>
+                    </div>
+                    <div class="course-item">
+                        <span>高等数学</span>
+                        <span class="course-count">15</span>
+                    </div>
+                    <div class="course-item">
+                        <span>大学物理</span>
+                        <span class="course-count">8</span>
+                    </div>
+                </div>
+            </aside>
+
+            <main>
+                <div class="flex justify-between items-center" style="margin-bottom: 1.5rem;">
+                    <h2 style="font-size: 1.5rem; font-weight: 600;">最新发布</h2>
+                    <div class="flex gap-2 text-sm text-light">
+                        <span style="font-weight: 600; color: var(--text-main); cursor: pointer;">最新</span> /
+                        <span style="cursor: pointer;">最热</span>
+                    </div>
+                </div>
+
+                <div class="notes-grid delay-2">
+                    <!-- Note Card 1 -->
+                    <a href="detail.html" class="card note-card animate-up">
+                        <div class="note-header">
+                            <span class="tag">计算机网络</span>
+                            <i class="ph ph-bookmark-simple text-light" style="font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 class="note-title">TCP/IP 协议族核心知识点梳理，期末必考</h3>
+                        <p class="note-excerpt">本文详细总结了从链路层到应用层的关键协议。重点包括三次握手、四次挥手、滑动窗口机制以及以太网帧结构。适合期末冲刺复习使用...</p>
+                        <div class="note-footer">
+                            <div class="author-info">
+                                <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alice" class="avatar" style="width: 28px; height: 28px;">
+                                <span class="author-name">学霸小A</span>
+                            </div>
+                            <div class="note-stats">
+                                <div class="stat-item"><i class="ph ph-eye"></i> 1.2k</div>
+                                <div class="stat-item"><i class="ph ph-chat-text"></i> 34</div>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Note Card 2 -->
+                    <a href="detail.html" class="card note-card animate-up" style="animation-delay: 0.1s;">
+                        <div class="note-header">
+                            <span class="tag">操作系统</span>
+                            <i class="ph ph-bookmark-simple text-light" style="font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 class="note-title">进程与线程的本质区别，看这篇就够了</h3>
+                        <p class="note-excerpt">深入源码级分析 Linux 下的进程模型，通过代码示例讲解多线程并发时的各种锁机制及死锁预防算法（银行家算法详解）...</p>
+                        <div class="note-footer">
+                            <div class="author-info">
+                                <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Bob" class="avatar" style="width: 28px; height: 28px;">
+                                <span class="author-name">Linux_Master</span>
+                            </div>
+                            <div class="note-stats">
+                                <div class="stat-item"><i class="ph ph-eye"></i> 890</div>
+                                <div class="stat-item"><i class="ph ph-chat-text"></i> 12</div>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Note Card 3 -->
+                    <a href="detail.html" class="card note-card animate-up" style="animation-delay: 0.2s;">
+                        <div class="note-header">
+                            <span class="tag">数据结构</span>
+                            <i class="ph ph-bookmark-simple text-light" style="font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 class="note-title">红黑树从入门到放弃再到精通</h3>
+                        <p class="note-excerpt">图文并茂讲解二叉搜索树、AVL树到红黑树的演进过程。包含左旋、右旋的动画解析及 Java 版本完整实现思路...</p>
+                        <div class="note-footer">
+                            <div class="author-info">
+                                <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Charlie" class="avatar" style="width: 28px; height: 28px;">
+                                <span class="author-name">代码小工</span>
+                            </div>
+                            <div class="note-stats">
+                                <div class="stat-item"><i class="ph ph-eye"></i> 2.1k</div>
+                                <div class="stat-item"><i class="ph ph-chat-text"></i> 88</div>
+                            </div>
+                        </div>
+                    </a>
+                    
+                    <!-- Note Card 4 -->
+                    <a href="detail.html" class="card note-card animate-up" style="animation-delay: 0.3s;">
+                        <div class="note-header">
+                            <span class="tag">高等数学</span>
+                            <i class="ph ph-bookmark-simple text-light" style="font-size: 1.2rem;"></i>
+                        </div>
+                        <h3 class="note-title">多元函数微积分经典例题解析</h3>
+                        <p class="note-excerpt">收录了近五年期末考试中的重点难题，包含详细解题步骤、图形化解释以及容易踩坑的积分变换技巧...</p>
+                        <div class="note-footer">
+                            <div class="author-info">
+                                <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Dave" class="avatar" style="width: 28px; height: 28px;">
+                                <span class="author-name">MathGenius</span>
+                            </div>
+                            <div class="note-stats">
+                                <div class="stat-item"><i class="ph ph-eye"></i> 560</div>
+                                <div class="stat-item"><i class="ph ph-chat-text"></i> 5</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </main>
+        </div>
+    </div>
+</body>
+</html>

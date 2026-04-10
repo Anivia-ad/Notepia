@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发布笔记 - 校园课程复习社区</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        .publish-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem 0;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            align-items: start;
+        }
+        .main-editor-area {
+            background: var(--card-bg-solid);
+            padding: 2rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+        .form-row {
+            margin-bottom: 1.5rem;
+        }
+        .title-input {
+            width: 100%;
+            border: none;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            outline: none;
+            background: transparent;
+            padding: 0;
+            font-family: inherit;
+        }
+        .title-input::placeholder {
+            color: #d1d1d1;
+        }
+        .editor-toolbar {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.8rem 0;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+        .toolbar-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: var(--transition);
+        }
+        .toolbar-btn:hover {
+            background: rgba(36,36,36,0.05);
+            color: var(--text-main);
+        }
+        .md-editor {
+            width: 100%;
+            min-height: 400px;
+            border: none;
+            resize: vertical;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            line-height: 1.6;
+            outline: none;
+            background: transparent;
+            color: var(--text-main);
+        }
+        
+        /* Sidebar sidebar */
+        .publish-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .import-dropzone {
+            border: 2px dashed rgba(36,36,36,0.2);
+            border-radius: var(--radius-md);
+            padding: 2rem 1rem;
+            text-align: center;
+            background: rgba(255,255,255,0.4);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .import-dropzone:hover {
+            border-color: var(--text-main);
+            background: var(--card-bg-solid);
+        }
+        .import-icon {
+            font-size: 2.5rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+        
+        .select-course {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: var(--card-bg-solid);
+            font-family: inherit;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+        }
+        
+        @media (max-width: 900px) {
+            .publish-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand">
+                <i class="ph-fill ph-books"></i>
+                <span>Campus Notes</span>
+            </a>
+            <div class="nav-links">
+                <span class="text-muted text-sm">草稿已自动保存于 14:40</span>
+                <button class="btn btn-secondary">存草稿</button>
+                <button class="btn btn-primary">发布笔记</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container publish-container animate-up">
+        
+        <div class="main-editor-area">
+            <div class="form-row">
+                <input type="text" class="title-input" placeholder="输入笔记标题...">
+            </div>
+            
+            <div class="editor-toolbar">
+                <button class="toolbar-btn" title="加粗"><i class="ph ph-text-b"></i></button>
+                <button class="toolbar-btn" title="斜体"><i class="ph ph-text-italic"></i></button>
+                <button class="toolbar-btn" title="标题"><i class="ph ph-text-h"></i></button>
+                <div style="width: 1px; background: var(--border-color); margin: 0 4px;"></div>
+                <button class="toolbar-btn" title="链接"><i class="ph ph-link"></i></button>
+                <button class="toolbar-btn" title="图片"><i class="ph ph-image"></i></button>
+                <button class="toolbar-btn" title="代码块"><i class="ph ph-code"></i></button>
+                <div style="width: 1px; background: var(--border-color); margin: 0 4px;"></div>
+                <button class="toolbar-btn" title="无序列表"><i class="ph ph-list-bullets"></i></button>
+                <button class="toolbar-btn" title="预览"><i class="ph ph-eye"></i></button>
+            </div>
+            
+            <textarea class="md-editor" placeholder="在此开始编写 Markdown 笔记内容..."></textarea>
+        </div>
+        
+        <div class="publish-sidebar delay-1">
+            <div class="card">
+                <h3 style="font-size: 1rem; margin-bottom: 1rem;">笔记设置</h3>
+                
+                <div class="form-row">
+                    <label class="label">归属课程 <span style="color:red">*</span></label>
+                    <div style="position: relative;">
+                        <select class="select-course">
+                            <option value="">请选择一门课程...</option>
+                            <option value="1">计算机网络</option>
+                            <option value="2">操作系统</option>
+                            <option value="3">数据结构</option>
+                            <option value="4">高等数学</option>
+                        </select>
+                        <i class="ph ph-caret-down" style="position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                    </div>
+                </div>
+                
+                <div class="form-row" style="margin-top: 2rem;">
+                    <label class="label">一键导入外部资料</label>
+                    <div class="import-dropzone">
+                        <i class="ph ph-upload-simple import-icon"></i>
+                        <p style="font-weight: 500;">点击上传或拖拽文件到这里</p>
+                        <p class="text-sm text-muted mt-2">支持 .md, .markdown 格式<br>前端直接解析回填</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="background: rgba(36,36,36,0.02)">
+                <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;"><i class="ph ph-info"></i> 发布小贴士</h4>
+                <ul class="text-sm text-light" style="padding-left: 1.2rem; list-style: disc;">
+                    <li>支持标准的 Markdown 语法的全部特性</li>
+                    <li>标题会经过格式校验，确保排版美观</li>
+                    <li>请勿发布无关课程或违规内容</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
