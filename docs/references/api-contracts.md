@@ -1,4 +1,4 @@
-﻿# 接口契约
+# 接口契约
 
 ## 目的
 
@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-10。
+已根据当前代码实现进度更新到 2026-04-11。
 
 ## 响应包裹结构
 
@@ -53,6 +53,12 @@
 | --- | --- | --- | --- |
 | `POST` | `/api/comment/test` | 已实现（测试用途） | 通过 `AuthTestController.test()` 返回当前登录用户 ID，用于验证登录拦截与上下文解析 |
 
+### 管理员权限测试
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `GET` | `/api/admin/test` | 已实现（测试用途） | 通过 `AdminTestController.test()` 验证 `/api/admin/**` 管理员保护链路 |
+
 ## 当前鉴权实现现状
 
 - `LoginInterceptor` 已存在。
@@ -63,14 +69,18 @@
   - `POST /api/comment**`
   - `PUT /api/comment**`
   - `DELETE /api/comment**`
+- 当前会对 `/api/admin/**` 进行登录校验，并将当前用户信息写入 `UserContextHolder`。
+- `AdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员角色校验。
 - Token 通过 `AuthTokenResolver` 解析。
 - 当前用户信息通过 `UserContextHolder` 存入上下文。
 - 未登录或 Token 无效时返回 `401`，响应内容为 UTF-8 JSON。
+- 已登录但非管理员访问 `/api/admin/**` 时返回 `403`，响应内容为 UTF-8 JSON。
 
 ## 当前实现补充说明
 
 - 当前后端不再只是“只有课程接口”，登录接口也已经实现。
-- 当前已具备基础 JWT / 登录拦截能力，但尚未形成完整的 `/api/admin/**` 管理权限体系。
+- 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
+- 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
 - 当前代码中尚未看到完整的笔记 CRUD、评论正式接口、后台统计接口与 AI 接口实现。
 - 当前未发现统一全局异常处理层。
 

@@ -141,6 +141,10 @@
 
 - 三类场景全部通过
 
+当前状态：
+
+- 已完成验收，结果为未登录 `401`、学生 `403`、管理员 `200`
+
 ### Step 7：同步项目文档
 
 目标：保持实现与项目文档一致。
@@ -160,6 +164,12 @@
 完成标准：
 
 - 代码现状、权限矩阵和 Story 跟踪状态一致
+
+当前状态：
+
+- 已同步 `docs/references/api-contracts.md`
+- 已同步 `docs/references/permissions-matrix.md`
+- 已同步 `docs/references/story-completion-tracker.md`
 
 ## 7. 建议任务拆分
 
