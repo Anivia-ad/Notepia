@@ -19,7 +19,6 @@ export default defineConfig({
         target: 'http://localhost:8080', // 目标服务器地址
         secure: false, // 如果是https接口，需要配置这个参数
         changeOrigin: true, // 是否改变请求头中的origin字段
-        rewrite: (path) => path.replace(/^\/api/, ''), // 重写路径，将/api替换为空
       },
     },
   },

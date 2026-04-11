@@ -30,10 +30,10 @@
 | 浏览笔记列表 / 详情 | yes | yes | yes | 未落地 | 后端 API |
 | 查看评论 | yes | yes | yes | 未落地 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
-| 发布笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | 后端登录校验 + Service |
+| 发布笔记 | no | yes | yes | 写操作登录拦截已通过测试接口验收，业务接口未落地 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | Service 归属校验 |
 | 删除自己的笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | Service 归属校验 |
-| 发表评论 | no | yes | yes | 登录拦截基础已存在，正式接口未落地 | 后端登录校验 |
+| 发表评论 | no | yes | yes | 写操作登录拦截已通过 `POST /api/comment/test` 验收，正式接口未落地 | 后端登录校验 |
 | 删除自己的评论 | no | yes | yes | 未落地 | Service 归属校验 |
 | 进入后台 UI | no | no | yes | 未落地 | 前端守卫 + 后端 API |
 | 访问 `/api/admin/**` | no | no | yes | 已落地，已通过 `/api/admin/test` 验收 | 后端 `AdminInterceptor` |
@@ -47,6 +47,7 @@
 - `POST /api/user/login` 已实现。
 - `LoginInterceptor` 已对部分写操作建立登录拦截基础。
 - 当前已开始对 `/api/note**` 与 `/api/comment**` 的写请求做登录校验。
+- `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID。
 - `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
 - `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。
 - `GET /api/admin/test` 已用于验收管理员保护链路，验收结果为：未登录 `401`、学生 `403`、管理员 `200`。
