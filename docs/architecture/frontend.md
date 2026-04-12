@@ -14,21 +14,26 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-10。
+已根据当前代码实现进度更新到 2026-04-12。
 
 ## 当前现实
 
 - `frontend/` 目录中已有 Vue 3 + Vite + TypeScript 应用。
 - `main.ts` 负责挂载 `App.vue`，并注册 Pinia 与 Vue Router。
-- 当前前端仍保留 Vue starter 的主结构。
-- 当前正式路由只有：
+- 当前前端已开始从 Vue starter 结构进入业务页面阶段。
+- 当前正式路由包括：
   - `/`
-  - `/about`
-- 当前正式页面主要还是：
-  - `HomeView.vue`
-  - `AboutView.vue`
+  - `/courses`
+- 当前 `/` 重定向到 `/courses`。
+- 当前正式业务页面包括：
+  - `src/views/users/CourseListView.vue`
+- 当前 `App.vue` 已改为基础业务导航壳。
+- 当前已建立前端请求和类型基础设施：
+  - `src/utils/request.ts`：Axios + Element Plus 的请求封装
+  - `src/api/course.ts`：课程列表 API 封装
+  - `src/types/apiResult.ts`：后端 `Result` 响应包装类型
+  - `src/types/course.ts`：课程类型
 - 当前存在示例 store：`src/stores/counter.ts`
-- 当前还未进入真正的校园笔记业务页面阶段。
 
 ## 当前已存在的辅助资产
 
@@ -57,7 +62,6 @@
 当前还没有正式落地：
 
 - 登录页
-- 课程列表业务页
 - 笔记列表页
 - 笔记详情页
 - 笔记发布 / 编辑页
@@ -68,7 +72,7 @@
 ## 当前路由面
 
 - `/`
-- `/about`
+- `/courses`
 
 ## 目标路由面
 
@@ -88,7 +92,7 @@
 
 建议后续逐步收敛到：
 
-- `views/public/*`
+- `views/users/*` 或后续收敛后的 `views/public/*`
 - `views/admin/*`
 - `components/*`
 - `stores/*`
@@ -101,8 +105,8 @@
 
 当前项目未来需要逐步引入或落地：
 
-- Element Plus
-- Axios 或统一请求层
+- Element Plus（已引入，课程页已使用基础组件）
+- Axios 或统一请求层（已引入，当前通过 `src/utils/request.ts` 封装）
 - Markdown 渲染能力
 - Markdown 编辑器
 - Markmap.js
@@ -110,10 +114,10 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，但“业务实现仍非常早期”。
+当前前端“工程已经存在”，且课程列表业务页已经接入真实接口，但整体业务实现仍处于早期。
 
 因此更新 `/docs` 时应明确区分：
 
 - 已有正式 Vue 工程
-- 仅有少量 starter 页面
+- 已有课程列表正式业务页面
 - 部分 demo 原型页存在但尚未融入正式业务路由

@@ -19,9 +19,9 @@
 
 ### 3.1 当前现实
 
-- 后端当前真实 API 主要是 `GET /api/course`
+- 后端当前已实现 `GET /api/course` 与 `POST /api/user/login`，并具备基础 JWT / 管理员拦截能力
 - 后端已有 `Course`、`Note`、`Comment`、`User`、`Result` 等基础实体
-- 前端已有 Vue 3 + Vite + TypeScript 项目，但结构仍偏 starter
+- 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入 `/courses` 课程列表业务页
 
 ### 3.2 目标形态
 
@@ -447,7 +447,7 @@ AI 只能使用：
 ## 16. 风险与技术债
 
 - 当前已有实体与数据库结构可能尚未完全对齐
-- 前端当前仍偏 starter 形态，需要逐步收敛结构
+- 前端当前已从 starter 形态进入课程列表业务页阶段，但仍需要继续收敛笔记、发布、后台等页面结构
 - AI 能力对提示词和样本内容质量敏感
 - 管理后台与公共前台共用一个 Vue 项目时，需要路由和布局隔离清晰
 
