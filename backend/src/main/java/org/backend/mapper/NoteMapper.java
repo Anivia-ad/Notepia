@@ -1,0 +1,12 @@
+package org.backend.mapper;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.backend.vo.NoteListItemVO;
+
+import java.util.List;
+
+@Mapper
+public interface NoteMapper {
+
+    List<NoteListItemVO> list(Integer courseId);
+}

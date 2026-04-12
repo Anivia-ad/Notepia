@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.NoteMapper">
+
+    <!--查询笔记列表页需要展示的数据，并按条件分页筛选课程笔记-->
+    <select id="list" resultType="org.backend.vo.NoteListItemVO">
+        select n.id,
+        n.title,
+        n.course_id,
+        c.name as course_name,
+        n.user_id,
+        u.username,
+        n.view_count,
+        n.create_time
+        from note n
+        join course c on n.course_id = c.id
+        join user u on n.user_id = u.id
+        <where>
+            <if test="courseId != null">
+                n.course_id = #{courseId}
+            </if>
+        </where>
+        order by n.create_time desc, n.id desc
+    </select>
+
+
+</mapper>

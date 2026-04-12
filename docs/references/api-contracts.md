@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-11。
+已根据当前代码实现进度更新到 2026-04-12。
 
 ## 响应包裹结构
 
@@ -46,6 +46,24 @@
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `GET` | `/api/course` | 已实现 | 通过 `CourseController.list()` 返回课程列表 |
+
+前端接入说明：
+- `frontend/src/api/course.ts` 已通过 `listCourse()` 调用该接口。
+- `frontend/src/views/users/CourseListView.vue` 已在 `/courses` 页面展示课程名称与院系。
+- Vite 代理保留 `/api` 前缀并转发到后端 `http://localhost:8080`。
+
+### 笔记
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
+
+响应数据说明：
+- 返回 `Result.success(data)` 包装。
+- `data.total` 表示匹配笔记总数。
+- `data.rows` 表示当前页笔记列表。
+- 列表项包含 `id`、`title`、`courseId`、`courseName`、`userId`、`userName`、`viewCount`、`createTime`。
+- 列表项不返回 `content` Markdown 正文。
 
 ### 认证测试 / 登录态验证
 
@@ -83,7 +101,7 @@
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，但正式评论发布接口尚未实现。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
-- 当前代码中尚未看到完整的笔记 CRUD、评论正式接口、后台统计接口与 AI 接口实现。
+- 当前代码中已实现笔记分页列表接口，但尚未看到完整的笔记 CRUD、评论正式接口、后台统计接口与 AI 接口实现。
 - 当前未发现统一全局异常处理层。
 
 ## 目标 MVP 接口
@@ -108,7 +126,7 @@
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/note` | 计划纳入 MVP |
+| `GET` | `/api/note` | 已实现，需继续联调前端列表页 |
 | `GET` | `/api/note/{id}` | 计划纳入 MVP |
 | `POST` | `/api/note` | 计划纳入 MVP |
 | `PUT` | `/api/note/{id}` | 计划纳入 MVP |
