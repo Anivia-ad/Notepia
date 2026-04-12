@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { listCourse } from '@/api/course'
 import type { Course } from '@/types/course'
+import { RouterLink } from 'vue-router'
 
 const courses = ref<Course[]>([])
 const loading = ref(false)
@@ -53,7 +54,9 @@ onMounted(() => {
           <p>{{ course.department }}</p>
         </div>
 
-        <el-button type="primary" plain>查看笔记</el-button>
+        <router-link :to="{ path: '/notes', query: { courseId: course.id } }">
+          <el-button type="primary" plain>查看笔记</el-button>
+        </router-link>
       </article>
     </section>
   </main>

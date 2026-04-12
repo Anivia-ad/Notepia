@@ -62,7 +62,7 @@
 - 返回 `Result.success(data)` 包装。
 - `data.total` 表示匹配笔记总数。
 - `data.rows` 表示当前页笔记列表。
-- 列表项包含 `id`、`title`、`courseId`、`courseName`、`userId`、`userName`、`viewCount`、`createTime`。
+- 列表项包含 `id`、`title`、`courseId`、`courseName`、`userId`、`username`、`viewCount`、`createTime`。
 - 列表项不返回 `content` Markdown 正文。
 
 ### 认证测试 / 登录态验证

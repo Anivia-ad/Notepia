@@ -52,6 +52,12 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
   - [ ] 手工验收 `GET /api/note?page=1&pageSize=10` 和 `GET /api/note?courseId={id}&page=1&pageSize=10`。
   - [ ] 手工验收 `/courses` 点击 `查看笔记` 能进入 `/notes?courseId={id}` 并加载列表。
 
+### Review Findings
+
+- [x] [Review][Patch] 笔记列表作者字段返回为 `userName`，不满足验收字段 `username`，前端会读取不到作者名 [`backend/src/main/java/org/backend/vo/NoteListItemVO.java:22`]
+- [x] [Review][Patch] 接口契约文档把列表项字段写成 `userName`，与 Story 2.2 AC4 的 `username` 不一致 [`docs/references/api-contracts.md:65`]
+- [x] [Review][Defer] 顶部导航仍保留 `/about` 死链 [`frontend/src/App.vue:12`] — deferred, pre-existing
+
 ## Dev Notes
 
 ### Current Implementation Facts
@@ -189,4 +195,10 @@ TBD by dev agent
 
 ### Completion Notes List
 
+- 2026-04-12: 修复接口契约文档中的笔记列表作者字段命名，将 `userName` 改为 `username`；`/about` 导航死链继续按 review 结论 defer。
+- 2026-04-12: 复审确认 Story 2.2 笔记列表作者字段已在后端 VO、Mapper、前端类型和 API 契约中统一为 `username`。
+
 ### File List
+
+- backend/src/main/java/org/backend/vo/NoteListItemVO.java
+- docs/references/api-contracts.md

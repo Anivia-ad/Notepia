@@ -19,7 +19,7 @@ public class NoteListItemVO {
     private Integer courseId;
     private String courseName;
     private Integer userId;
-    private String userName;
+    private String username;
     private Integer viewCount;
     private LocalDateTime createTime;
 }
