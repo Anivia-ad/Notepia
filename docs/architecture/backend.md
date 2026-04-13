@@ -1,4 +1,4 @@
-﻿# 后端架构
+# 后端架构
 
 ## 目的
 
@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-10。
+已根据当前代码实现进度更新到 2026-04-13。
 
 ## 当前后端技术栈
 
@@ -32,7 +32,9 @@
 当前已存在以下控制器：
 
 - `CourseController`
+- `NoteController`
 - `LoginController`
+- `AdminTestController`
 - `AuthTestController`
 - `UserController`（当前为空壳）
 
@@ -41,6 +43,7 @@
 当前已存在以下服务层结构：
 
 - `CourseService` / `CourseServiceImpl`
+- `NoteService` / `NoteServiceImpl`
 - `UserService` / `UserServiceImpl`
 
 ### Mapper
@@ -48,9 +51,11 @@
 当前已存在：
 
 - `CourseMapper`
+- `NoteMapper`
 - `UserMapper`
 - 对应 XML：
   - `CourseMapper.xml`
+  - `NoteMapper.xml`
   - `UserMapper.xml`
 
 ### 认证基础设施
@@ -83,6 +88,16 @@
 - 返回：`LoginResponse`
 - 密码：BCrypt 校验
 
+### 笔记分页列表流程
+
+- `GET /api/note`
+- Controller：`NoteController`
+- DTO：`NotePageQueryParam`
+- Service：`NoteServiceImpl`
+- Mapper：`NoteMapper`
+- SQL：`NoteMapper.xml`
+- 返回：`PageResult<NoteListItemVO>`，列表项不包含 `content` Markdown 正文
+
 ### 登录态验证流程
 
 - 写操作命中 `LoginInterceptor`
@@ -113,11 +128,10 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 笔记分页列表与详情接口
+- 笔记详情接口
 - 笔记发布、编辑、删除接口
 - 评论正式查询与发布接口
 - 管理员治理接口
-- `/api/admin/**` 统一管理员保护
 - AI 问答 / 总结 / 思维导图接口
 - 全局异常处理
 

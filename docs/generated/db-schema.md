@@ -7,16 +7,16 @@
 在修改实体、SQL 或其他数据库相关文档之前阅读。
 
 ## 事实来源
-由 [DB_SECHEME.sql](../references/DB_SECHEME.sql)、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
+由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-04-03 基于 `DB_SECHEME.sql` 与后端代码更新。
+已于 2026-04-13 基于当前已提交 SQL 快照、后端实体和 Mapper XML 更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
 - 数据源 URL 中的 schema 名：`notes`
 - 驼峰映射：已开启
-- schema 引导文件：`docs/references/DB_SECHEME.sql`
+- schema 快照文件：`docs/references/console_13.sql`
 - 密码存储策略：`user.password` 只存 BCrypt 哈希
 - 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
 
@@ -109,7 +109,9 @@
 | `id` | `Integer` |
 | `title` | `String` |
 | `content` | `String` |
-| `userId` | `String` |
+| `userId` | `Integer` |
+| `courseId` | `Integer` |
+| `viewCount` | `Integer` |
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
@@ -130,18 +132,16 @@
 | `username` | `String` |
 | `password` | `String (BCrypt hash)` |
 | `avatar` | `String` |
-| `isAdmin` | `boolean` |
-| `creaTime` | `LocalDateTime` |
+| `role` | `Integer` |
+| `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
 ## Mapper 快照
 - `CourseMapper.findAll`
   - SQL：`select id, name, department, create_time, update_time from course`
+- `NoteMapper.list`
+  - SQL：联表查询 `note`、`course`、`user`，返回 `id`、`title`、`course_id`、`course_name`、`user_id`、`username`、`view_count`、`create_time`，按 `note.create_time desc, note.id desc` 排序，不选择 `note.content`
 
 ## SQL 与代码不一致点
-- SQL 中已有 `user.role`，但 Java `User` 仍使用 `isAdmin`。
-- Java `User` 使用 `creaTime`，而 SQL 使用 `create_time`。
-- 认证代码尚未实现，但文档已明确 `user.password` 保存 BCrypt 哈希，而不是明文。
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- SQL `note` 已包含 `course_id` 和 `view_count`，但 Java `Note` 尚未体现。
-- SQL `note.user_id` 是数值型，而 Java `Note.userId` 当前仍是 `String`。
+- `GET /api/note` 已实现列表读取链路，但笔记创建、编辑、删除和详情接口尚未落地。

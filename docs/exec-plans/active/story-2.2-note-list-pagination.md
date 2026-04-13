@@ -1,6 +1,6 @@
 # Story 2.2: 笔记列表接口与分页
 
-Status: ready-for-dev
+Status: done
 
 Completion note: Ultimate context engine analysis completed - comprehensive developer guide created.
 
@@ -25,30 +25,30 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
 
 ## Tasks / Subtasks
 
-- [ ] 后端笔记分页查询链路 (AC: 1, 2, 3, 4, 5, 6)
-  - [ ] 新增 `NoteController`，路径使用 `@RequestMapping("/api/note")`，`@GetMapping` 处理列表查询。
-  - [ ] 新增 `NoteService` / `NoteServiceImpl`，承载分页参数默认值、边界处理和 mapper 调用。
-  - [ ] 新增 `NoteMapper` 和 `NoteMapper.xml`，XML 中实现 `note`、`course`、`user` 联表查询。
-  - [ ] 新增列表响应 VO，例如 `NoteListItemVO`，避免直接返回 `Note` 实体并暴露 `content`。
-  - [ ] 新增分页响应结构，例如 `PageResult<T>`，至少包含 `total` 和 `rows`；也可命名为 `PageVO<T>`，但需在前后端类型中保持一致。
-  - [ ] 复用 `pagehelper-spring-boot-starter`，不要手写 `limit` / `offset` 分页逻辑，除非实际构建发现 PageHelper 与 Spring Boot 4 / MyBatis starter 当前版本不兼容。
+- [x] 后端笔记分页查询链路 (AC: 1, 2, 3, 4, 5, 6)
+  - [x] 新增 `NoteController`，路径使用 `@RequestMapping("/api/note")`，`@GetMapping` 处理列表查询。
+  - [x] 新增 `NoteService` / `NoteServiceImpl`，承载分页参数默认值、边界处理和 mapper 调用。
+  - [x] 新增 `NoteMapper` 和 `NoteMapper.xml`，XML 中实现 `note`、`course`、`user` 联表查询。
+  - [x] 新增列表响应 VO，例如 `NoteListItemVO`，避免直接返回 `Note` 实体并暴露 `content`。
+  - [x] 新增分页响应结构，例如 `PageResult<T>`，至少包含 `total` 和 `rows`；也可命名为 `PageVO<T>`，但需在前后端类型中保持一致。
+  - [x] 复用 `pagehelper-spring-boot-starter`，不要手写 `limit` / `offset` 分页逻辑，除非实际构建发现 PageHelper 与 Spring Boot 4 / MyBatis starter 当前版本不兼容。
 
-- [ ] 前端笔记列表页面 (AC: 7, 8, 9)
-  - [ ] 新增 `frontend/src/types/note.ts`，声明列表项和分页响应类型。
-  - [ ] 新增 `frontend/src/api/note.ts`，使用 `get<PageResult<NoteListItem>>('/note', { params })` 风格封装列表请求。
-  - [ ] 新增 `frontend/src/views/users/NoteListView.vue`，读取 route query 中的 `courseId`、`page`、`pageSize` 并触发查询。
-  - [ ] 在 `frontend/src/router/index.ts` 注册 `/notes` 路由。
-  - [ ] 修改 `frontend/src/views/users/CourseListView.vue` 中 `查看笔记` 按钮为路由跳转到对应课程笔记列表。
-  - [ ] 列表项的详情入口可先指向 `/note/{id}`，但 Story 2.3 未实现前应避免造成不可控空白页；可用禁用按钮或预留明确的“详情页待开放”状态。
+- [x] 前端笔记列表页面 (AC: 7, 8, 9)
+  - [x] 新增 `frontend/src/types/note.ts`，声明列表项和分页响应类型。
+  - [x] 新增 `frontend/src/api/note.ts`，使用 `get<PageResult<NoteListItem>>('/note', { params })` 风格封装列表请求。
+  - [x] 新增 `frontend/src/views/users/NoteListView.vue`，读取 route query 中的 `courseId`、`page`、`pageSize` 并触发查询。
+  - [x] 在 `frontend/src/router/index.ts` 注册 `/notes` 路由。
+  - [x] 修改 `frontend/src/views/users/CourseListView.vue` 中 `查看笔记` 按钮为路由跳转到对应课程笔记列表。
+  - [x] 列表项详情入口保留为 Story 2.3 范围；当前不跳转到未注册详情路由。
 
-- [ ] 文档与验收 (AC: 10)
-  - [ ] 更新 `docs/references/api-contracts.md`，加入 `GET /api/note` 的请求参数、响应结构和公开访问说明。
-  - [ ] 若新增或修正 `Note` 映射、分页 VO、schema 事实，更新 `docs/generated/db-schema.md` 中已过时的实体快照。
-  - [ ] 如修改权限边界，核对 `docs/references/permissions-matrix.md`；本 Story 的列表查询应保持匿名可访问。
+- [x] 文档与验收 (AC: 10)
+  - [x] 更新 `docs/references/api-contracts.md`，加入 `GET /api/note` 的请求参数、响应结构和公开访问说明。
+  - [x] 修正 `docs/generated/db-schema.md` 中已过时的实体快照。
+  - [x] 核对 `docs/references/permissions-matrix.md`；本 Story 的列表查询保持匿名可访问。
 
 - [ ] 验证
-  - [ ] 后端构建或测试通过，例如在 `backend/` 执行 Maven 验证命令。
-  - [ ] 前端构建通过，例如在 `frontend/` 执行 `pnpm run build`。
+  - [x] 后端测试通过：2026-04-13 使用临时 `JWT_SECRET`、`DB_USER`、`DB_PASSWORD` 环境变量执行 Maven `test` 通过；不设置 `JWT_SECRET` 时 Spring 测试上下文会因配置占位符缺失失败。
+  - [x] 前端构建通过：2026-04-13 执行 `npm run build` 通过；Vite 仍提示 chunk size warning。
   - [ ] 手工验收 `GET /api/note?page=1&pageSize=10` 和 `GET /api/note?courseId={id}&page=1&pageSize=10`。
   - [ ] 手工验收 `/courses` 点击 `查看笔记` 能进入 `/notes?courseId={id}` 并加载列表。
 
@@ -56,7 +56,7 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
 
 - [x] [Review][Patch] 笔记列表作者字段返回为 `userName`，不满足验收字段 `username`，前端会读取不到作者名 [`backend/src/main/java/org/backend/vo/NoteListItemVO.java:22`]
 - [x] [Review][Patch] 接口契约文档把列表项字段写成 `userName`，与 Story 2.2 AC4 的 `username` 不一致 [`docs/references/api-contracts.md:65`]
-- [x] [Review][Defer] 顶部导航仍保留 `/about` 死链 [`frontend/src/App.vue:12`] — deferred, pre-existing
+- [x] [Review][Defer] 顶部导航仍保留 `/about` 死链 [`frontend/src/App.vue:12`] — 2026-04-13 已收尾，导航改为 `/notes`
 
 ## Dev Notes
 
@@ -65,7 +65,7 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
 - 后端包名为 `org.backend`，当前已存在 `controller`、`service`、`service.impl`、`mapper`、`entity`、`dto`、`vo`、`interceptor`、`utils` 分层。
 - 当前真实课程列表链路为 `CourseController` -> `CourseService` / `CourseServiceImpl` -> `CourseMapper` -> `CourseMapper.xml`，Story 2.2 应沿用这个分层形态。
 - 当前统一响应类为 `org.backend.entity.Result`，成功响应通过 `Result.success(data)` 返回，字段为 `code`、`message`、`data`。
-- 当前 `Note` 实体已经包含 `id`、`title`、`content`、`userId`、`courseId`、`viewCount`、`createTime`、`updateTime`。文档中仍有旧快照称 `userId` 是 `String` 或缺 `courseId/viewCount`，以代码事实和 SQL schema 为准，并在本 Story 收尾时修正文档。
+- 当前 `Note` 实体已经包含 `id`、`title`、`content`、`userId`、`courseId`、`viewCount`、`createTime`、`updateTime`。`docs/generated/db-schema.md` 与 `docs/architecture/data-model.md` 已在 2026-04-13 按该代码事实修正。
 - `backend/pom.xml` 已有 `pagehelper-spring-boot-starter:2.1.1`，分页优先复用它；不要新增 MyBatis-Plus、RuoYi 或 Spring Security。
 - `frontend/src/utils/request.ts` 已建立 Axios 实例、`/api` baseURL、认证 header 注入和 `get<T>()` 方法。
 - `frontend/src/api/course.ts` 已用 `listCourse()` 调用 `get<Course[]>('/course')`；笔记 API 应保持相同风格。
@@ -132,7 +132,7 @@ GET /api/note?page=1&pageSize=10&courseId=1
 ### Previous Story Intelligence
 
 - Story 2.1 已完成 `/courses` 页面和 `GET /api/course` 接入，最近提交为 `fa048a2 feat(frontend): 接入课程列表页面`。
-- Story 2.1 遗留两个 P2 问题：`App.vue` 可能仍有 `/about` 死链；课程卡片 `查看笔记` 按钮当前无行为。本 Story 至少处理 `查看笔记` 按钮，因为它是 `/notes?courseId=` 的自然入口；`/about` 死链若仍存在，可在同一前端收尾中一并清掉或恢复路由。
+- Story 2.1 遗留两个 P2 问题已收尾：课程卡片 `查看笔记` 按钮已接到 `/notes?courseId=`；`App.vue` 的 `/about` 死链已在 2026-04-13 改为 `/notes` 导航。
 - 前端构建在 Story 2.1 已通过，新增路由和页面后必须重新运行构建，避免 Vue Router 或类型定义回归。
 
 ### Project Structure Notes
@@ -197,8 +197,27 @@ TBD by dev agent
 
 - 2026-04-12: 修复接口契约文档中的笔记列表作者字段命名，将 `userName` 改为 `username`；`/about` 导航死链继续按 review 结论 defer。
 - 2026-04-12: 复审确认 Story 2.2 笔记列表作者字段已在后端 VO、Mapper、前端类型和 API 契约中统一为 `username`。
+- 2026-04-13: 对齐当前代码和文档状态，确认 Story 2.2 主链路已完成；`/about` 死链 deferred work 已改为 `/notes` 导航，下一 Story 明确为 2.3 笔记详情。
 
 ### File List
 
 - backend/src/main/java/org/backend/vo/NoteListItemVO.java
+- backend/src/main/java/org/backend/vo/PageResult.java
+- backend/src/main/java/org/backend/dto/NotePageQueryParam.java
+- backend/src/main/java/org/backend/controller/NoteController.java
+- backend/src/main/java/org/backend/service/NoteService.java
+- backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java
+- backend/src/main/java/org/backend/mapper/NoteMapper.java
+- backend/src/main/resources/org/backend/mapper/NoteMapper.xml
+- frontend/src/api/note.ts
+- frontend/src/types/note.ts
+- frontend/src/types/pageResult.ts
+- frontend/src/views/users/NoteListView.vue
+- frontend/src/views/users/CourseListView.vue
+- frontend/src/router/index.ts
+- frontend/src/App.vue
 - docs/references/api-contracts.md
+- docs/generated/db-schema.md
+- docs/references/permissions-matrix.md
+- docs/references/story-completion-tracker.md
+- _bmad-output/implementation-artifacts/deferred-work.md

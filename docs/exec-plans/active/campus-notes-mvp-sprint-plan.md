@@ -1,4 +1,4 @@
-﻿# 校园 Markdown 笔记社区 MVP Sprint 计划
+# 校园 Markdown 笔记社区 MVP Sprint 计划
 
 ## 1. 文档目标
 
@@ -142,28 +142,36 @@
 
 ## 9. 当前推荐状态标记
 
-建议使用以下状态管理：
+建议使用以下状态管理，并与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 保持一致：
 
-- `todo`
+- `backlog`
+- `ready-for-dev`
 - `in-progress`
-- `blocked`
+- `review`
 - `done`
 
 ## 10. 当前推荐起始 Sprint
 
-推荐从 Sprint 1 开始。
+当前仍处于 Sprint 1：认证 + 公共浏览基础。
 
-推荐先做的前三个 Story：
+截至 2026-04-13 的当前状态：
 
-1. Story 1.1 登录接口与 JWT 签发
-2. Story 1.2 后端登录态解析与权限基础设施
-3. Story 1.3 前端登录页面与用户态存储
+1. Story 1.1 登录接口与 JWT 签发：`done`
+2. Story 1.2 后端登录态解析与权限基础设施：`done`
+3. Story 1.3 `/api/admin/**` 管理员保护基础链路：`done`
+4. Story 2.1 课程列表前后端联通：`done`
+5. Story 2.2 笔记列表接口与分页：`done`
+6. Story 2.3 笔记详情页与详情接口：`ready-for-dev`
+
+下一推荐 Story：
+
+1. Story 2.3 笔记详情页与详情接口
 
 原因：
 
-- 认证能力会影响所有需要写权限的业务
-- 后续后台能力也依赖角色识别
-- 先有登录再做笔记创作更符合真实闭环
+- Story 2.2 已提供分页列表和课程筛选入口，但详情入口尚未形成闭环
+- Story 2.3 完成后，Sprint 1 的公共浏览主链路会从“课程 -> 笔记列表”推进到“课程 -> 笔记列表 -> 笔记详情”
+- 后续评论、AI 总结和思维导图都依赖稳定的笔记详情和 Markdown 正文读取能力
 
 ## 11. 交付节奏建议
 

@@ -9,7 +9,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
       <nav>
         <RouterLink to="/courses">课程</RouterLink>
-        <RouterLink to="/about">关于</RouterLink>
+        <RouterLink to="/notes">笔记</RouterLink>
       </nav>
     </header>
 

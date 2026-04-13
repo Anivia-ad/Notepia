@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-11。
+已根据当前代码实现进度更新到 2026-04-13。
 
 ## 角色模型
 
@@ -27,7 +27,8 @@
 | 能力 | 匿名 | 学生 | 管理员 | 当前代码状态 | 最终强制层 |
 | --- | --- | --- | --- | --- | --- |
 | 浏览课程列表 | yes | yes | yes | 已落地 | 后端 API |
-| 浏览笔记列表 / 详情 | yes | yes | yes | 未落地 | 后端 API |
+| 浏览笔记列表 | yes | yes | yes | 已落地，`GET /api/note` 公开可访问 | 后端 API |
+| 浏览笔记详情 | yes | yes | yes | 未落地 | 后端 API |
 | 查看评论 | yes | yes | yes | 未落地 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
 | 发布笔记 | no | yes | yes | 写操作登录拦截已通过测试接口验收，业务接口未落地 | 后端登录校验 + Service |
@@ -47,6 +48,7 @@
 - `POST /api/user/login` 已实现。
 - `LoginInterceptor` 已对部分写操作建立登录拦截基础。
 - 当前已开始对 `/api/note**` 与 `/api/comment**` 的写请求做登录校验。
+- `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID。
 - `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
 - `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。

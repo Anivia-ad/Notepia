@@ -1,4 +1,4 @@
-﻿# 前端架构
+# 前端架构
 
 ## 目的
 
@@ -14,25 +14,30 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-12。
+已根据当前代码实现进度更新到 2026-04-13。
 
 ## 当前现实
 
 - `frontend/` 目录中已有 Vue 3 + Vite + TypeScript 应用。
-- `main.ts` 负责挂载 `App.vue`，并注册 Pinia 与 Vue Router。
+- `main.ts` 负责挂载 `App.vue`，并注册 Pinia、Vue Router、Element Plus 和 Element Plus Icons。
 - 当前前端已开始从 Vue starter 结构进入业务页面阶段。
 - 当前正式路由包括：
   - `/`
   - `/courses`
+  - `/notes`
 - 当前 `/` 重定向到 `/courses`。
 - 当前正式业务页面包括：
   - `src/views/users/CourseListView.vue`
+  - `src/views/users/NoteListView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
 - 当前已建立前端请求和类型基础设施：
   - `src/utils/request.ts`：Axios + Element Plus 的请求封装
   - `src/api/course.ts`：课程列表 API 封装
+  - `src/api/note.ts`：分页笔记列表 API 封装
   - `src/types/apiResult.ts`：后端 `Result` 响应包装类型
   - `src/types/course.ts`：课程类型
+  - `src/types/note.ts`：笔记列表项类型
+  - `src/types/pageResult.ts`：分页响应类型
 - 当前存在示例 store：`src/stores/counter.ts`
 
 ## 当前已存在的辅助资产
@@ -62,7 +67,6 @@
 当前还没有正式落地：
 
 - 登录页
-- 笔记列表页
 - 笔记详情页
 - 笔记发布 / 编辑页
 - 管理后台路由与布局
@@ -73,6 +77,7 @@
 
 - `/`
 - `/courses`
+- `/notes`
 
 ## 目标路由面
 
@@ -114,10 +119,10 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，且课程列表业务页已经接入真实接口，但整体业务实现仍处于早期。
+当前前端“工程已经存在”，课程列表和分页笔记列表业务页已经接入真实接口，但整体业务实现仍处于早期。
 
 因此更新 `/docs` 时应明确区分：
 
 - 已有正式 Vue 工程
-- 已有课程列表正式业务页面
+- 已有课程列表与分页笔记列表正式业务页面
 - 部分 demo 原型页存在但尚未融入正式业务路由

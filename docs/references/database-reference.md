@@ -4,16 +4,16 @@
 基于当前提交的 SQL schema，提供一份便于查询的数据库指南，包括各表职责、关键约束和删除行为。
 
 ## 何时阅读
-在修改 `DB_SECHEME.sql`、新增 mapper、编写联表查询，或实现依赖归属、审核、课程维度浏览的功能前阅读。
+在修改 schema 快照、新增 mapper、编写联表查询，或实现依赖归属、审核、课程维度浏览的功能前阅读。
 
 ## 事实来源
-主来源：[DB_SECHEME.sql](./DB_SECHEME.sql)。次级来源：`application.yml` 与当前 Java 实体。
+主来源：[console_13.sql](./console_13.sql)。次级来源：`application.yml`、当前 Java 实体与 Mapper XML。
 
 ## 最后更新
-数据库参考已于 2026-04-03 与 `DB_SECHEME.sql` 同步。
+数据库参考已于 2026-04-13 与当前代码和 `console_13.sql` 同步。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到。
 
 ## Schema 引导文件
-- 已提交 schema 文件：[DB_SECHEME.sql](./DB_SECHEME.sql)
+- 已提交 schema 快照：[console_13.sql](./console_13.sql)
 - 数据库引擎假设：MySQL 8、InnoDB、`utf8mb4`、`utf8mb4_0900_ai_ci`
 - 后端配置中的数据源 schema 名称：`notes`
 
@@ -52,7 +52,7 @@
 - `comment` 在 `(note_id, create_time)` 与 `(user_id, create_time)` 上建索引。
 
 ## Agent 备注
-- 在引入迁移工具前，优先把 `DB_SECHEME.sql` 视为数据库设计的规范来源。
+- 在引入迁移工具前，优先把当前已提交 schema 快照与 `docs/generated/db-schema.md` 交叉核对；如果后续补回 `sheme.sql`，应将本文件重新指向该 bootstrap 源。
 - 如果 Java 实体与 SQL 不一致，应显式记录并有计划地修正，不要静默偏向任一侧。
 - 一旦实现认证，密码哈希和校验必须在 Service 层通过 `BCryptPasswordEncoder` 完成，而不是使用 SQL 函数或手工 MD5。
 - 如果公开 API 行为依赖删除规则或归属语义，请与 [permissions-matrix.md](./permissions-matrix.md) 和 [api-contracts.md](./api-contracts.md) 一起交叉核对。

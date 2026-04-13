@@ -11,7 +11,8 @@
 - 当前对话中已确认：`Story 1.1` 已完成
 - 当前对话中已确认：`Story 1.2` 已通过 `POST /api/comment/test` 验收写操作登录校验链路
 - 当前对话中已确认：`Story 1.3` 已完成，`/api/admin/test` 已通过未登录 `401`、学生 `403`、管理员 `200` 三类验收
-- 当前对话中已确认：`Story 2.1` 已完成前端课程列表页面、路由与 `GET /api/course` 接入，且前端构建通过；代码审查仍有 P2 交互问题待处理
+- 当前对话中已确认：`Story 2.1` 已完成前端课程列表页面、路由与 `GET /api/course` 接入，且前端构建通过；`查看笔记` 入口已在 Story 2.2 中接到 `/notes?courseId=`
+- 当前代码核对确认：`Story 2.2` 已完成 `GET /api/note`、后端分页查询、前端 `/notes` 页面、课程页跳转和 API 契约同步；顶部 `/about` 死链 deferred work 已在 2026-04-13 收尾
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -22,9 +23,7 @@
 | Epic | Story | 名称 | 当前状态 | 说明 |
 | --- | --- | --- | --- | --- |
 | Epic 1 | 1.4 | 笔记与评论归属校验 | 待开始 | 依赖笔记、评论写接口和当前用户上下文 |
-| Epic 2 | 2.1 | 课程列表页面与接口接入 | 进行中 | 前端已提供 `/courses` 页面并通过 `listCourse()` 调用 `GET /api/course`；页面展示课程名称与院系，具备 loading、空状态和错误状态；`pnpm run build` 已通过； **待处理 review findings：`/about` 死链和 `查看笔记` 按钮无行为** |
-| Epic 2 | 2.2 | 带分页的笔记列表接口 | 待开始 | 需补后端分页查询与前端列表渲染 |
-| Epic 2 | 2.3 | 笔记详情页 | 待开始 | 需补详情接口、Markdown 展示和评论加载 |
+| Epic 2 | 2.3 | 笔记详情页 | 待开始 | 下一个推荐 Story；需补详情接口、Markdown 展示和详情入口 |
 | Epic 2 | 2.4 | 笔记浏览量支持 | 待开始 | 需补数据模型、更新策略和统计口径 |
 | Epic 3 | 3.1 | 发布笔记 | 待开始 | 需补创建接口、前端发布页和持久化链路 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 待开始 | 依赖更新接口和归属校验 |
@@ -48,15 +47,17 @@
 | Epic 1 | 1.1 | 登录接口与 JWT 签发 | 已完成 | 已在当前对话中确认完成 |
 | Epic 1 | 1.2 | 写操作的后端登录校验 | 已完成 | 已通过 `POST /api/comment/test` 验收写操作登录校验链路；匿名请求返回 `401`，有效 Token 请求可通过并返回当前用户 ID |
 | Epic 1 | 1.3 | `/api/admin/**` 的管理员保护 | 已完成 | 已实现 `AdminInterceptor`、`WebConfig` 注册和 `/api/admin/test` 验收接口；三类验收结果为未登录 `401`、学生 `403`、管理员 `200` |
+| Epic 2 | 2.1 | 课程列表页面与接口接入 | 已完成 | `/courses` 页面调用 `GET /api/course`，展示 loading、空状态、错误状态和课程卡片；`查看笔记` 已接入 `/notes?courseId=` |
+| Epic 2 | 2.2 | 带分页的笔记列表接口 | 已完成 | 已实现 `GET /api/note`、`PageResult`、`NoteListItemVO`、MyBatis XML 联表分页查询、前端 `/notes` 页面和 API 契约同步；列表项不返回 `content` |
 
 ## 建议下一步
-1. 先处理 `Story 2.1` 的 code review findings：移除或恢复 `/about` 路由，并让 `查看笔记` 按钮具备明确行为或禁用说明。
-2. 完成后进入 `Story 2.2` 带分页的笔记列表接口，继续形成“课程浏览 + 笔记浏览”的公共浏览闭环。
-3. 再推进 `Story 2.3` 笔记详情页与详情接口。
+1. 下一步进入 `Story 2.3` 笔记详情页与详情接口，继续形成“课程浏览 + 笔记浏览 + 笔记详情”的公共浏览闭环。
+2. Story 2.3 应优先补 `GET /api/note/{id}`、Markdown 正文展示、从 `/notes` 列表进入详情的入口，并确认是否在详情访问时更新浏览量。
+3. Story 2.4 浏览量支持仍可独立保留；如果 Story 2.3 需要展示或递增浏览量，应在 Story 2.3 中明确边界。
 
 ## Story 2.1 Review Follow-ups
 
 | 优先级 | 文件 | 问题 | 后续处理建议 | 状态 |
 | --- | --- | --- | --- | --- |
-| P2 | `frontend/src/App.vue` | 顶部导航保留 `/about` 链接，但当前 `frontend/src/router/index.ts` 只注册 `/` 和 `/courses`，点击“关于”会进入未匹配路由。 | 恢复 `/about` 路由，或在 Story 2.1 收尾时先移除“关于”导航链接。 | 待处理 |
-| P2 | `frontend/src/views/users/CourseListView.vue` | `查看笔记` 是课程卡片主要动作，但当前没有 click handler、`RouterLink` 或禁用状态。 | 在 Story 2.2 前可先禁用并标注“笔记列表待开放”；若同步推进 Story 2.2，则改为跳转到 `/notes?courseId={course.id}`。 | 待处理 |
+| P2 | `frontend/src/App.vue` | 顶部导航保留 `/about` 链接，但当前 `frontend/src/router/index.ts` 未注册 `/about`。 | 2026-04-13 已改为指向已注册的 `/notes`。 | 已处理 |
+| P2 | `frontend/src/views/users/CourseListView.vue` | `查看笔记` 是课程卡片主要动作，但原先没有 click handler、`RouterLink` 或禁用状态。 | 已在 Story 2.2 中改为跳转到 `/notes?courseId={course.id}`。 | 已处理 |

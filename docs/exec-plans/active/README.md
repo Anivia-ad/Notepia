@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` 文档体系重构于 2026-03-26。
+`/docs` active 执行计划已于 2026-04-13 按当前代码进度对齐。
 
 ## 当前状态
 当前已存在执行计划：
@@ -18,6 +18,10 @@
 - [campus-notes-mvp-epics-overview.md](./campus-notes-mvp-epics-overview.md)
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
+- [story-2.2-note-list-pagination.md](./story-2.2-note-list-pagination.md)（已完成，暂留 active 作为最近完成上下文）
+
+当前推荐下一个 Story：
+- Story 2.3：笔记详情页与详情接口
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。
