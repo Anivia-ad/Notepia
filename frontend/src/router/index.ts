@@ -8,6 +8,14 @@ const router = createRouter({
       redirect: '/courses',
     },
     {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/users/LoginView.vue'),
+      meta: {
+        publicOnlt: true,
+      },
+    },
+    {
       path: '/courses',
       name: 'courses',
       component: () => import('@/views/users/CourseListView.vue'),

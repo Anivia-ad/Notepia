@@ -1,0 +1,182 @@
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import type { FormInstance, FormRules } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { login } from '@/api/user'
+import type { LoginRequest } from '@/types/user'
+import { setLoginUser } from '@/utils/auth'
+
+const router = useRouter()
+const route = useRoute()
+const formRef = ref<FormInstance>()
+const loading = ref(false)
+
+const form = reactive<LoginRequest>({
+  username: '',
+  password: '',
+})
+
+const rules: FormRules<LoginRequest> = {
+  username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+}
+
+const handleLogin = async () => {
+  if (!formRef.value) {
+    return
+  }
+
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
+
+  loading.value = true
+  try {
+    const loginUser = await login(form)
+    setLoginUser(loginUser)
+    ElMessage.success('登录成功')
+
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/courses'
+    await router.push(redirect)
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <main class="login-page">
+    <section class="login-shell">
+      <div class="login-intro">
+        <p class="eyebrow">Campus Notes</p>
+        <h1>回到你的课程笔记社区</h1>
+        <p class="intro-text">登录后继续发布笔记、参与讨论，并使用后续接入的 AI 学习助手。</p>
+      </div>
+
+      <el-form ref="formRef" :model="form" :rules="rules" class="login-form" label-position="top">
+        <h2>账号登录</h2>
+
+        <el-form-item label="账号" prop="username">
+          <el-input
+            v-model="form.username"
+            placeholder="请输入账号"
+            size="large"
+            autocomplete="username"
+          />
+        </el-form-item>
+
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="form.password"
+            placeholder="请输入密码"
+            size="large"
+            type="password"
+            autocomplete="current-password"
+            show-password
+            @keyup.enter="handleLogin"
+          />
+        </el-form-item>
+
+        <el-button
+          class="login-button"
+          type="primary"
+          size="large"
+          :loading="loading"
+          @click="handleLogin"
+        >
+          登录
+        </el-button>
+      </el-form>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background:
+    linear-gradient(135deg, rgba(17, 103, 177, 0.12), transparent 38%),
+    linear-gradient(315deg, rgba(34, 139, 96, 0.16), transparent 42%), #f6f8f5;
+  color: #1d2b24;
+}
+
+.login-shell {
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.login-intro {
+  padding: 16px 0;
+}
+
+.eyebrow {
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1167b1;
+  letter-spacing: 0;
+}
+
+.login-intro h1 {
+  margin: 0;
+  max-width: 560px;
+  font-size: 48px;
+  line-height: 1.08;
+  font-weight: 800;
+}
+
+.intro-text {
+  margin: 20px 0 0;
+  max-width: 480px;
+  color: #51645b;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.login-form {
+  padding: 32px;
+  border: 1px solid #d9e2dc;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 24px 60px rgba(25, 44, 35, 0.12);
+}
+
+.login-form h2 {
+  margin: 0 0 24px;
+  font-size: 24px;
+  color: #1d2b24;
+}
+
+.login-button {
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 8px;
+}
+
+@media (max-width: 760px) {
+  .login-page {
+    padding: 28px 16px;
+  }
+
+  .login-shell {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .login-intro h1 {
+    font-size: 34px;
+  }
+
+  .login-form {
+    padding: 24px;
+  }
+}
+</style>

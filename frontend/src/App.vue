@@ -1,5 +1,39 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { ArrowDown, SwitchButton, User } from '@element-plus/icons-vue'
+import { getLoginUser, removeLoginUser } from '@/utils/auth'
+import type { LoginUser } from '@/types/user'
+
+const route = useRoute()
+const router = useRouter()
+const loginUser = ref<LoginUser | null>(getLoginUser())
+
+watch(
+  () => route.fullPath,
+  () => {
+    loginUser.value = getLoginUser()
+  },
+)
+
+const avatarText = computed(() => {
+  return loginUser.value?.username?.slice(0, 1).toUpperCase() || 'U'
+})
+
+async function handleUserCommand(command: string) {
+  if (command === 'profile') {
+    ElMessage.info('个人中心暂未开放')
+    return
+  }
+
+  if (command === 'logout') {
+    removeLoginUser()
+    loginUser.value = null
+    ElMessage.success('已退出登录')
+    await router.push('/login')
+  }
+}
 </script>
 
 <template>
@@ -7,10 +41,43 @@ import { RouterLink, RouterView } from 'vue-router'
     <header class="app-header">
       <RouterLink class="brand" to="/courses">校园 Markdown 笔记社区</RouterLink>
 
-      <nav>
-        <RouterLink to="/courses">课程</RouterLink>
-        <RouterLink to="/notes">笔记</RouterLink>
-      </nav>
+      <div class="header-right">
+        <nav>
+          <RouterLink to="/courses">课程</RouterLink>
+          <RouterLink to="/notes">笔记</RouterLink>
+        </nav>
+
+        <el-dropdown v-if="loginUser" trigger="click" @command="handleUserCommand">
+          <button class="user-profile" type="button">
+            <el-avatar v-if="loginUser.avatar" :size="34" :src="loginUser.avatar" />
+            <el-avatar v-else :size="34" class="user-avatar">{{ avatarText }}</el-avatar>
+            <span class="username">{{ loginUser.username }}</span>
+            <el-icon class="dropdown-arrow">
+              <ArrowDown />
+            </el-icon>
+          </button>
+
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="profile">
+                <el-icon>
+                  <User />
+                </el-icon>
+                <span>个人中心</span>
+              </el-dropdown-item>
+
+              <el-dropdown-item command="logout" divided>
+                <el-icon>
+                  <SwitchButton />
+                </el-icon>
+                <span>退出登录</span>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+
+        <RouterLink v-else class="login-link" to="/login">登录</RouterLink>
+      </div>
     </header>
 
     <RouterView />
@@ -38,6 +105,12 @@ import { RouterLink, RouterView } from 'vue-router'
   font-weight: 700;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
 nav {
   display: flex;
   gap: 12px;
@@ -50,5 +123,61 @@ nav a {
 nav a.router-link-active {
   color: #2f6f73;
   font-weight: 700;
+}
+
+.user-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: transparent;
+  color: #172026;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-profile:hover {
+  background: #eef4f1;
+}
+
+.user-avatar {
+  background: #2f6f73;
+  color: #ffffff;
+}
+
+.username {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown-arrow {
+  color: #66717d;
+  font-size: 14px;
+}
+
+.login-link {
+  color: #2f6f73;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .username {
+    max-width: 88px;
+  }
 }
 </style>

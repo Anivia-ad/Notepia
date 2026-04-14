@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-12。
+已根据当前代码实现进度更新到 2026-04-14。
 
 ## 响应包裹结构
 
@@ -40,6 +40,8 @@
 - 登录成功返回 `LoginResponse`，用于承载登录结果。
 - 密码校验使用 BCrypt。
 - JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
+- Better Auth 不作为当前项目认证方案；第三方登录目标方案为 Spring Security OAuth2 Client + 项目自签 JWT。
+- Google / GitHub 第三方登录尚未实现。
 
 ### 课程
 
@@ -111,6 +113,17 @@
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `POST` | `/api/user/login` | 已实现，需继续稳定与联调 |
+| `POST` | `/api/user/register` | 计划纳入 MVP，创建本地账号并使用 BCrypt 保存密码哈希 |
+| `GET` | `/oauth2/authorization/google` | 计划纳入 MVP，发起 Google OAuth2 / OIDC 登录 |
+| `GET` | `/oauth2/authorization/github` | 计划纳入 MVP，发起 GitHub OAuth2 登录 |
+| `GET` | `/login/oauth2/code/google` | 计划纳入 MVP，Google OAuth 回调，由 Spring Security OAuth2 Client 处理 |
+| `GET` | `/login/oauth2/code/github` | 计划纳入 MVP，GitHub OAuth 回调，由 Spring Security OAuth2 Client 处理 |
+
+认证目标补充说明：
+- 本地注册请求目标字段为 `username`、`password`、可选 `avatar`；新用户默认 `role = 0`。
+- 第三方登录成功后不返回 Better Auth 会话；后端必须签发本项目 JWT，响应或跳转载荷最终要能落地为现有 `LoginResponse` 语义：`token`、`userId`、`username`、`role`、`avatar`。
+- OAuth 成功后目标跳转到前端 `/oauth/callback`，由前端保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
+- 首版第三方登录 provider 仅包含 `google` 与 `github`。
 
 ### 课程
 

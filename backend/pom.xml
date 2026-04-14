@@ -119,6 +119,13 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-oauth2-client -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+            <scope>compile</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
@@ -137,7 +144,9 @@
                             <rules>
                                 <requireJavaVersion>
                                     <version>[21,)</version>
-                                    <message>Backend requires JDK 21 or newer. Please use Java 21 before building or running this project.</message>
+                                    <message>Backend requires JDK 21 or newer. Please use Java 21 before building or
+                                        running this project.
+                                    </message>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>

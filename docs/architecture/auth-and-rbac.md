@@ -1,4 +1,4 @@
-﻿# 认证与 RBAC
+# 认证与 RBAC
 
 ## 目的
 
@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-10。
+已根据当前代码实现进度更新到 2026-04-14。
 
 ## 当前现实
 
@@ -82,10 +82,45 @@
 
 虽然登录基础设施已经存在，但仍缺少：
 
-- `/api/admin/**` 的专门管理员拦截 / 守卫
 - 笔记、评论资源归属校验的完整业务实现
 - 前端正式登录页与登录态联动
 - 管理后台入口与角色化前端体验
+- 本地注册接口与注册页
+- Google / GitHub 第三方登录接入
+
+## 目标注册与第三方登录方案
+
+下一步认证演进先补齐本地注册 / 登录闭环，再接入 Google 与 GitHub 第三方登录。
+
+### 技术选择
+
+- 不采用 Better Auth。
+- Better Auth 是 TypeScript 认证框架；若用于当前项目，需要新增 Node / TypeScript auth sidecar，再与 Java 后端账号和 JWT 打通，复杂度不符合当前最小可运行课程项目目标。
+- 允许引入 Spring Security OAuth2 Client，仅用于 OAuth2 / OIDC 客户端登录能力。
+- 不把现有 JWT、`LoginInterceptor`、`AdminInterceptor` 和极简 RBAC 体系整体迁移成完整 Spring Security 授权体系。
+
+### 本地注册
+
+- 新增 `POST /api/user/register` 作为目标接口。
+- 请求体包含 `username`、`password`，可选 `avatar`。
+- 后端必须用 BCrypt 保存密码哈希。
+- 新注册用户默认 `role = 0`。
+- 注册成功后可直接返回 `LoginResponse` 并签发 JWT，或返回成功后由前端继续调用登录；实现前需在接口契约中固定最终行为。
+
+### Google / GitHub 登录
+
+- 首版第三方登录只支持 Google 与 GitHub。
+- 第三方登录成功后仍签发项目自己的 JWT。
+- JWT 继续至少携带 `userId` 与 `role`。
+- 首次第三方登录时，如果没有绑定记录，后端自动创建 `role = 0` 的本地用户并创建 OAuth 账号绑定。
+- 再次第三方登录时，通过 `provider + provider_user_id` 查找绑定记录并复用同一个本地用户。
+- 第三方登录创建的普通用户访问 `/api/admin/**` 仍必须按 `role = 0` 返回 `403`。
+
+### 前端登录态
+
+- 前端新增 `/login`、`/register`、`/oauth/callback` 作为目标页面。
+- 登录页提供账号密码登录、注册入口、Google 登录、GitHub 登录。
+- OAuth 成功后由后端跳转到 `/oauth/callback`，前端落地 `loginUser`，后续继续由请求拦截器写入 `Authorization: Bearer <token>`。
 
 ## 目标授权规则
 
@@ -99,7 +134,8 @@
 ## 建议演进方向
 
 1. 保持现有登录接口与 JWT 基础设施
-2. 增加管理员专属鉴权机制
-3. 在 Service 层补齐资源归属校验
-4. 前端接入登录页、登录态存储和后台入口控制
-5. 最终让 `/api/admin/**` 与普通用户写接口形成清晰分层
+2. 补齐本地注册接口、登录页、注册页和登录态存储
+3. 引入 Spring Security OAuth2 Client 接入 Google / GitHub 登录
+4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
+5. 在 Service 层补齐资源归属校验
+6. 前端接入后台入口控制，最终让 `/api/admin/**` 与普通用户写接口形成清晰分层

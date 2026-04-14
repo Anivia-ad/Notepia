@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-04-13 基于当前已提交 SQL 快照、后端实体和 Mapper XML 更新。
+已于 2026-04-14 基于当前已提交 SQL 快照、后端实体、Mapper XML 和认证目标方案更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -19,6 +19,7 @@
 - schema 快照文件：`docs/references/console_13.sql`
 - 密码存储策略：`user.password` 只存 BCrypt 哈希
 - 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
+- OAuth 账号绑定：目标方案需要新增 `user_oauth_account` 表；当前 `docs/references/console_13.sql` 尚未包含该表
 
 ## SQL 表快照
 
@@ -37,6 +38,31 @@
 - 主键：`id`
 - 唯一：`uk_user_username(username)`
 - 普通索引：`idx_user_role(role)`
+
+### `user_oauth_account`（目标新增）
+| 列 | 类型 | 可空 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
+| `user_id` | `INT UNSIGNED` | no | none | 关联本地用户 |
+| `provider` | `VARCHAR(32)` | no | none | 第三方登录提供方，首版为 `google` 或 `github` |
+| `provider_user_id` | `VARCHAR(191)` | no | none | 第三方平台用户唯一 ID |
+| `email` | `VARCHAR(191)` | yes | `NULL` | 第三方平台返回的邮箱 |
+| `display_name` | `VARCHAR(100)` | yes | `NULL` | 第三方平台展示名 |
+| `avatar` | `VARCHAR(255)` | yes | `NULL` | 第三方平台头像 URL |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
+
+目标索引：
+- 主键：`id`
+- 唯一：`uk_oauth_provider_user(provider, provider_user_id)`
+- 普通索引：`idx_oauth_user(user_id)`
+
+目标外键：
+- `fk_oauth_user`：`user_id -> user.id`
+
+说明：
+- 该表用于 Spring Security OAuth2 Client 登录成功后，把 Google / GitHub 账号映射到本地 `user`。
+- 第三方登录成功后仍签发本项目 JWT，不使用 Better Auth 会话模型。
 
 ### `course`
 | 列 | 类型 | 可空 | 默认值 | 说明 |
@@ -136,6 +162,19 @@
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
+### `UserOauthAccount`（目标新增）
+| 字段 | 类型 |
+| --- | --- |
+| `id` | `Integer` |
+| `userId` | `Integer` |
+| `provider` | `String` |
+| `providerUserId` | `String` |
+| `email` | `String` |
+| `displayName` | `String` |
+| `avatar` | `String` |
+| `createTime` | `LocalDateTime` |
+| `updateTime` | `LocalDateTime` |
+
 ## Mapper 快照
 - `CourseMapper.findAll`
   - SQL：`select id, name, department, create_time, update_time from course`
@@ -145,3 +184,5 @@
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
 - `GET /api/note` 已实现列表读取链路，但笔记创建、编辑、删除和详情接口尚未落地。
+- 本地注册接口尚未落地。
+- Google / GitHub 第三方登录尚未落地，目标 `user_oauth_account` 表、实体和 Mapper 尚未落地。
