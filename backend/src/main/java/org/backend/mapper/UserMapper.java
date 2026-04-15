@@ -14,4 +14,10 @@ public interface UserMapper {
      * @return
      */
     User findByUsername(@NotBlank(message = "用户名不能为空") String username);
+
+    Integer countByUsername(String username);
+
+    Integer countByEmail(String email);
+
+    int insert(User user);
 }

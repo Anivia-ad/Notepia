@@ -15,6 +15,7 @@ public class LoginResponse {
     private String token;
     private Integer userId;
     private String username;
+    private String email;
     private Integer role;
     private String avatar;
 }

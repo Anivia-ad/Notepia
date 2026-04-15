@@ -10,7 +10,7 @@
 项目约束、[console_13.sql](../references/console_13.sql)、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-04-14 按当前代码实体、已提交 SQL 快照和认证目标方案重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`。
+已于 2026-04-15 按当前代码实体、已提交 SQL 快照和认证目标方案重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`。
 
 ## SQL Schema 现实
 当前提交的 [console_13.sql](../references/console_13.sql) 定义了四张明确的 MySQL 表：
@@ -24,7 +24,7 @@
 - `create_time` 和 `update_time` 是 `DATETIME NOT NULL`，没有数据库默认值或自动更新时间行为
 
 ## 目标最小表结构
-- `user(id, username, password, avatar, role)`
+- `user(id, username, email, password, avatar, role)`
 - `user_oauth_account(id, user_id, provider, provider_user_id, email, display_name, avatar, create_time, update_time)`
 - `course(id, name, department)`
 - `note(id, title, content, user_id, course_id, view_count, create_time)`
@@ -39,7 +39,7 @@
 - `Course` 与预期结构较为接近，包含 `createTime` 和 `updateTime`。
 - `Comment` 包含 `id`、`noteId`、`userId`、`content`、`createTime`、`updateTime`。
 - `Note` 当前包含 `id`、`title`、`content`、`userId`、`courseId`、`viewCount`、`createTime`、`updateTime`。
-- `User` 当前使用目标中的数值型 `role`，并且包含 `createTime` 与 `updateTime`。
+- `User` 当前使用目标中的数值型 `role`，包含必填 `email`，并且包含 `createTime` 与 `updateTime`。
 
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
@@ -53,7 +53,7 @@
 
 ## 后续对齐说明
 - `User.password` 应按 BCrypt 哈希字符串处理，并通过 `PasswordEncoder.matches(...)` 校验，而不是在 SQL 侧做明文比对。
-- 本地注册必须显式写入 BCrypt 密码哈希、`role = 0`、`create_time` 与 `update_time`。
+- 本地注册必须显式写入 `username`、`email`、BCrypt 密码哈希、默认头像、`role = 0`、`create_time` 与 `update_time`。
 - 第三方登录不采用 Better Auth 的会话 / 表结构；目标方案为 Spring Security OAuth2 Client 负责授权码登录，本项目后端负责本地用户映射和 JWT 签发。
 - Google / GitHub 登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
 - 由于 SQL 没有时间戳默认值，插入和更新流程必须显式写入 `create_time` 与 `update_time`。

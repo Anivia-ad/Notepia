@@ -4,8 +4,41 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.backend.mapper.UserMapper">
     <select id="findByUsername" resultType="org.backend.entity.User">
-        select id, username, password, avatar, role, create_time, update_time
+        select id, username, email, password, avatar, role, create_time, update_time
         from user
         where username = #{username}
     </select>
+
+    <select id="countByUsername" resultType="java.lang.Integer">
+        select count(1)
+        from user
+        where username = #{username}
+    </select>
+
+    <select id="countByEmail" resultType="java.lang.Integer">
+        select count(1)
+        from user
+        where email = #{email}
+    </select>
+
+    <insert id="insert" parameterType="org.backend.entity.User" useGeneratedKeys="true" keyProperty="id">
+        insert into user (
+            username,
+            email,
+            password,
+            avatar,
+            role,
+            create_time,
+            update_time
+        )
+        values (
+            #{username},
+            #{email},
+            #{password},
+            #{avatar},
+            #{role},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
 </mapper>

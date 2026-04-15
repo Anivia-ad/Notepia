@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-13。
+已根据当前代码实现进度更新到 2026-04-15。
 
 ## 当前现实
 
@@ -23,17 +23,24 @@
 - 当前前端已开始从 Vue starter 结构进入业务页面阶段。
 - 当前正式路由包括：
   - `/`
+  - `/login`
+  - `/register`
   - `/courses`
   - `/notes`
+  - `/notes/:id`
 - 当前 `/` 重定向到 `/courses`。
 - 当前正式业务页面包括：
   - `src/views/users/CourseListView.vue`
   - `src/views/users/NoteListView.vue`
+  - `src/views/users/NoteDetailView.vue`
+  - `src/views/users/LoginView.vue`
+  - `src/views/users/RegisterView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
 - 当前已建立前端请求和类型基础设施：
   - `src/utils/request.ts`：Axios + Element Plus 的请求封装
   - `src/api/course.ts`：课程列表 API 封装
   - `src/api/note.ts`：分页笔记列表 API 封装
+  - `src/api/user.ts`：登录与注册 API 封装
   - `src/types/apiResult.ts`：后端 `Result` 响应包装类型
   - `src/types/course.ts`：课程类型
   - `src/types/note.ts`：笔记列表项类型
@@ -66,8 +73,6 @@
 
 当前还没有正式落地：
 
-- 登录页
-- 笔记详情页
 - 笔记发布 / 编辑页
 - 管理后台路由与布局
 - AI 对话 UI
@@ -76,8 +81,11 @@
 ## 当前路由面
 
 - `/`
+- `/login`
+- `/register`
 - `/courses`
 - `/notes`
+- `/notes/:id`
 
 ## 目标路由面
 
@@ -119,10 +127,10 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，课程列表和分页笔记列表业务页已经接入真实接口，但整体业务实现仍处于早期。
+当前前端“工程已经存在”，课程列表、分页笔记列表和笔记详情业务页已经接入真实接口，但整体业务实现仍处于早期。
 
 因此更新 `/docs` 时应明确区分：
 
 - 已有正式 Vue 工程
-- 已有课程列表与分页笔记列表正式业务页面
+- 已有课程列表、分页笔记列表与笔记详情正式业务页面
 - 部分 demo 原型页存在但尚未融入正式业务路由

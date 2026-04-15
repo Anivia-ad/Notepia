@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-04-14 基于当前已提交 SQL 快照、后端实体、Mapper XML 和认证目标方案更新。
+已于 2026-04-15 基于当前已提交 SQL 快照、后端实体、Mapper XML 和认证目标方案更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -28,6 +28,7 @@
 | --- | --- | --- | --- | --- |
 | `id` | `INT UNSIGNED` | no | auto increment | 主键 |
 | `username` | `VARCHAR(50)` | no | none | 唯一 |
+| `email` | `VARCHAR(191)` | no | none | 用户邮箱，必填，建议唯一 |
 | `password` | `VARCHAR(100)` | no | none | 只允许保存 BCrypt 密码哈希；不能存明文或 MD5 |
 | `avatar` | `VARCHAR(255)` | yes | `NULL` | 头像 URL |
 | `role` | `TINYINT UNSIGNED` | no | `0` | `0=普通用户/学生`，`1=管理员` |
@@ -37,6 +38,7 @@
 索引：
 - 主键：`id`
 - 唯一：`uk_user_username(username)`
+- 唯一：`uk_user_email(email)`
 - 普通索引：`idx_user_role(role)`
 
 ### `user_oauth_account`（目标新增）
@@ -156,6 +158,7 @@
 | --- | --- |
 | `id` | `Integer` |
 | `username` | `String` |
+| `email` | `String` |
 | `password` | `String (BCrypt hash)` |
 | `avatar` | `String` |
 | `role` | `Integer` |
@@ -184,5 +187,5 @@
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
 - `GET /api/note` 已实现列表读取链路，但笔记创建、编辑、删除和详情接口尚未落地。
-- 本地注册接口尚未落地。
+- 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
 - Google / GitHub 第三方登录尚未落地，目标 `user_oauth_account` 表、实体和 Mapper 尚未落地。

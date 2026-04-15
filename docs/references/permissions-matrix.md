@@ -31,6 +31,7 @@
 | 浏览笔记详情 | yes | yes | yes | 已落地，`GET /api/note/{id}` 公开可访问 | 后端 API |
 | 查看评论 | yes | yes | yes | 未落地 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
+| 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
 | 发布笔记 | no | yes | yes | 写操作登录拦截已通过测试接口验收，业务接口未落地 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | Service 归属校验 |
 | 删除自己的笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | Service 归属校验 |
@@ -46,6 +47,7 @@
 ## 当前已落地的权限事实
 
 - `POST /api/user/login` 已实现。
+- `POST /api/user/register` 已实现，新用户默认 `role = 0`。
 - `LoginInterceptor` 已对部分写操作建立登录拦截基础。
 - 当前已开始对 `/api/note**` 与 `/api/comment**` 的写请求做登录校验。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。

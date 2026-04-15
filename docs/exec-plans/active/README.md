@@ -20,9 +20,10 @@
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 - [story-2.2-note-list-pagination.md](./story-2.2-note-list-pagination.md)（已完成，暂留 active 作为最近完成上下文）
 - [story-2.3-note-detail.md](./story-2.3-note-detail.md)（已完成，暂留 active 作为最近完成上下文）
+- [story-3.1-note-publish.md](./story-3.1-note-publish.md)（下一推荐 Story，ready-for-dev）
 
 当前推荐下一个 Story：
-- Story 3.1：发布笔记接口
+- Story 3.1：发布笔记接口（`ready-for-dev`）
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。

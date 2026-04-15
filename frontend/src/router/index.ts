@@ -12,7 +12,15 @@ const router = createRouter({
       name: 'login',
       component: () => import('@/views/users/LoginView.vue'),
       meta: {
-        publicOnlt: true,
+        publicOnly: true,
+      },
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('@/views/users/RegisterView.vue'),
+      meta: {
+        publicOnly: true,
       },
     },
     {
@@ -29,7 +37,7 @@ const router = createRouter({
       path: '/notes/:id',
       name: 'noteDetail',
       component: () => import('@/views/users/NoteDetailView.vue'),
-    }
+    },
   ],
 })
 

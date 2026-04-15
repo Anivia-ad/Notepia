@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 public class User {
     private Integer id;
     private String username;
+    private String email;
     private String password;
     private String avatar;
     private Integer role;

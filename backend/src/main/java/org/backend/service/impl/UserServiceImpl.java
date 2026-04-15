@@ -5,19 +5,23 @@ package org.backend.service.impl;
  */
 
 import org.backend.dto.LoginRequest;
-import org.backend.vo.LoginResponse;
+import org.backend.dto.RegisterRequest;
 import org.backend.entity.User;
+import org.backend.exception.BusinessException;
 import org.backend.mapper.UserMapper;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
+import org.backend.vo.LoginResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 
 @Service
 public class UserServiceImpl implements UserService {
+    private static final String DEFAULT_AVATAR = "/images/default-avatar.png";
 
     @Autowired
     private UserMapper userMapper;
@@ -52,6 +56,40 @@ public class UserServiceImpl implements UserService {
             return null;
         }
 
+        return buildLoginResponse(user);
+
+    }
+
+    @Override
+    public LoginResponse register(RegisterRequest request) {
+        Integer usernameCount = userMapper.countByUsername(request.getUsername());
+        Integer emailCount = userMapper.countByEmail(request.getEmail());
+
+        if (usernameCount != null && usernameCount > 0) {
+            throw new BusinessException("用户名已存在");
+        }
+
+        if (emailCount != null && emailCount > 0) {
+            throw new BusinessException("邮箱已存在");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        User user = new User();
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode((request.getPassword())));
+        user.setAvatar(DEFAULT_AVATAR);
+        user.setRole(0);
+        user.setCreateTime(now);
+        user.setUpdateTime(now);
+
+        userMapper.insert(user);
+
+        return buildLoginResponse(user);
+    }
+
+    private LoginResponse buildLoginResponse(User user) {
         HashMap<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("role", user.getRole());
@@ -62,8 +100,10 @@ public class UserServiceImpl implements UserService {
                 token,
                 user.getId(),
                 user.getUsername(),
+                user.getEmail(),
                 user.getRole(),
                 user.getAvatar()
         );
+
     }
 }

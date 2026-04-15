@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-13。
+已根据当前代码实现进度更新到 2026-04-15。
 
 ## 当前后端技术栈
 
@@ -36,7 +36,7 @@
 - `LoginController`
 - `AdminTestController`
 - `AuthTestController`
-- `UserController`（当前为空壳）
+- `UserController`
 
 ### Service
 
@@ -68,6 +68,8 @@
 - `UserContextHolder`
 - `CurrentUser`
 - `PasswordConfig`
+- `GlobalExceptionHandler`
+- `BusinessException`
 
 ## 当前已落地流程
 
@@ -88,6 +90,19 @@
 - 返回：`LoginResponse`
 - 密码：BCrypt 校验
 
+### 注册流程
+
+- `POST /api/user/register`
+- Controller：`UserController`
+- DTO：`RegisterRequest`
+- Service：`UserServiceImpl`
+- Mapper：`UserMapper`
+- SQL：`UserMapper.xml`
+- 请求字段：`username`、`email`、`password`
+- 注册成功返回：`LoginResponse`
+- 密码：BCrypt 哈希后写入
+- 默认值：`role = 0`，头像由后端写入默认头像
+
 ### 笔记分页列表流程
 
 - `GET /api/note`
@@ -97,6 +112,16 @@
 - Mapper：`NoteMapper`
 - SQL：`NoteMapper.xml`
 - 返回：`PageResult<NoteListItemVO>`，列表项不包含 `content` Markdown 正文
+
+### 笔记详情流程
+
+- `GET /api/note/{id}`
+- Controller：`NoteController`
+- Service：`NoteServiceImpl`
+- Mapper：`NoteMapper`
+- SQL：`NoteMapper.xml`
+- 返回：`NoteDetailVO`，包含 Markdown 正文、课程名、作者名、浏览量和时间字段
+- 当前只展示已有 `viewCount`，不在详情访问时递增浏览量
 
 ### 登录态验证流程
 
@@ -128,12 +153,11 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 笔记详情接口
 - 笔记发布、编辑、删除接口
 - 评论正式查询与发布接口
 - 管理员治理接口
 - AI 问答 / 总结 / 思维导图接口
-- 全局异常处理
+- 更完整的异常场景联调和前端错误态收敛
 
 ## 当前约束与规则
 

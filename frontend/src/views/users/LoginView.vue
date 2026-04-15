@@ -88,6 +88,11 @@ const handleLogin = async () => {
         >
           登录
         </el-button>
+
+        <div class="form-footer">
+          <span>还没有账号？</span>
+          <RouterLink to="/register">去注册</RouterLink>
+        </div>
       </el-form>
     </section>
   </main>
@@ -159,6 +164,21 @@ const handleLogin = async () => {
   width: 100%;
   margin-top: 8px;
   border-radius: 8px;
+}
+
+.form-footer {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: #51645b;
+  font-size: 14px;
+}
+
+.form-footer a {
+  color: #1167b1;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 @media (max-width: 760px) {

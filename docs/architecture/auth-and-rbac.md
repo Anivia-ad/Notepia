@@ -14,13 +14,14 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-14。
+已根据当前代码实现进度更新到 2026-04-15。
 
 ## 当前现实
 
 当前仓库已经不再是“完全没有认证能力”的状态，已具备以下基础：
 
 - 已实现 `POST /api/user/login`
+- 已实现 `POST /api/user/register`
 - 已存在 `LoginInterceptor`
 - 已存在 `JwtUtils`
 - 已存在 `AuthTokenResolver`
@@ -36,6 +37,15 @@
 - 路径：`POST /api/user/login`
 - 请求体：`LoginRequest`
 - 返回体：`LoginResponse`（包装在 `Result` 中）
+
+### 注册接口
+
+- 路径：`POST /api/user/register`
+- 请求体：`RegisterRequest`
+- 请求字段：`username`、`email`、`password`
+- 返回体：`LoginResponse`（包装在 `Result` 中）
+- 新注册用户默认 `role = 0`
+- 头像由后端写入默认头像，后续通过个人中心修改
 
 ### 密码处理
 
@@ -83,14 +93,12 @@
 虽然登录基础设施已经存在，但仍缺少：
 
 - 笔记、评论资源归属校验的完整业务实现
-- 前端正式登录页与登录态联动
 - 管理后台入口与角色化前端体验
-- 本地注册接口与注册页
 - Google / GitHub 第三方登录接入
 
 ## 目标注册与第三方登录方案
 
-下一步认证演进先补齐本地注册 / 登录闭环，再接入 Google 与 GitHub 第三方登录。
+当前本地登录 / 注册闭环已落地；后续认证演进重点转为登录态前端守卫、第三方登录接入和资源归属校验。
 
 ### 技术选择
 
@@ -101,11 +109,12 @@
 
 ### 本地注册
 
-- 新增 `POST /api/user/register` 作为目标接口。
-- 请求体包含 `username`、`password`，可选 `avatar`。
+- `POST /api/user/register` 已作为本地注册接口落地。
+- 请求体包含 `username`、`email`、`password`。
 - 后端必须用 BCrypt 保存密码哈希。
 - 新注册用户默认 `role = 0`。
-- 注册成功后可直接返回 `LoginResponse` 并签发 JWT，或返回成功后由前端继续调用登录；实现前需在接口契约中固定最终行为。
+- 注册成功后直接返回 `LoginResponse` 并签发 JWT。
+- 注册阶段不接收头像字段，后端写入默认头像，用户后续在个人中心修改。
 
 ### Google / GitHub 登录
 
@@ -118,7 +127,7 @@
 
 ### 前端登录态
 
-- 前端新增 `/login`、`/register`、`/oauth/callback` 作为目标页面。
+- 前端已新增 `/login`、`/register`，`/oauth/callback` 仍为目标页面。
 - 登录页提供账号密码登录、注册入口、Google 登录、GitHub 登录。
 - OAuth 成功后由后端跳转到 `/oauth/callback`，前端落地 `loginUser`，后续继续由请求拦截器写入 `Authorization: Bearer <token>`。
 
@@ -134,7 +143,7 @@
 ## 建议演进方向
 
 1. 保持现有登录接口与 JWT 基础设施
-2. 补齐本地注册接口、登录页、注册页和登录态存储
+2. 稳定前端登录态存储、请求头注入和路由体验
 3. 引入 Spring Security OAuth2 Client 接入 Google / GitHub 登录
 4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
 5. 在 Service 层补齐资源归属校验

@@ -163,13 +163,19 @@
 5. Story 2.2 笔记列表接口与分页：`done`
 6. Story 2.3 笔记详情页与详情接口：`done`
 
+认证补充状态：
+
+- `POST /api/user/register`、前端 `/register` 页面、`RegisterRequest`、`User.email`、默认学生角色和默认头像写入已在当前代码中落地。
+- 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
+
 下一推荐 Story：
 
-1. Story 3.1 发布笔记接口
+1. Story 3.1 发布笔记接口：`ready-for-dev`
 
 原因：
 
 - Story 2.3 已完成“课程 -> 笔记列表 -> 笔记详情”的公共浏览闭环，Sprint 1 目标已经具备可演示路径。
+- 本地注册补充已经对齐到当前代码和文档，身份基础不再阻塞学生发布笔记。
 - 下一步应进入 Sprint 2 的笔记创作闭环，先实现 `POST /api/note`，让系统从只读浏览推进到学生可发布内容。
 - Story 2.4 浏览量递增仍保留在 backlog，后续在后台统计和治理能力前实现，不阻塞 Story 3.1。
 
