@@ -25,6 +25,11 @@ const router = createRouter({
       name: 'notes',
       component: () => import('@/views/users/NoteListView.vue'),
     },
+    {
+      path: '/notes/:id',
+      name: 'noteDetail',
+      component: () => import('@/views/users/NoteDetailView.vue'),
+    }
   ],
 })
 

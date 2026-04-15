@@ -26,4 +26,22 @@
     </select>
 
 
+    <select id="selectById" resultType="org.backend.vo.NoteDetailVO">
+        select n.id,
+        n.title,
+        n.content,
+        n.course_id,
+        c.name as course_name,
+        n.user_id,
+        u.username,
+        n.view_count,
+        n.create_time,
+        n.update_time
+        from note n
+        join course c on n.course_id = c.id
+        join user u on n.user_id = u.id
+        where n.id = #{id}
+    </select>
+
+
 </mapper>

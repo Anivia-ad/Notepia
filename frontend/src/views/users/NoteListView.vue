@@ -138,7 +138,9 @@ watch(
           </div>
         </div>
 
-        <el-button type="primary" plain disabled>详情页待开放</el-button>
+        <el-button type="primary" plain @click="router.push(`/notes/${note.id}`)"
+          >查看详情</el-button
+        >
       </article>
 
       <el-pagination
