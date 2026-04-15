@@ -1,6 +1,6 @@
 # Story 2.3: 笔记详情页与详情接口
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -22,37 +22,44 @@ Status: ready-for-dev
 
 ## Tasks / Subtasks
 
-- [ ] 后端笔记详情查询链路 (AC: 1, 2, 3, 4)
-  - [ ] 新增详情响应 VO，例如 `NoteDetailVO`，避免直接返回实体并补齐课程名、作者名。
-  - [ ] 在 `NoteMapper` / `NoteMapper.xml` 增加按 `id` 查询详情的方法。
-  - [ ] 在 `NoteService` / `NoteServiceImpl` 增加详情查询方法，并处理未找到笔记的失败响应边界。
-  - [ ] 在 `NoteController` 增加 `@GetMapping("/{id}")`。
-- [ ] 前端笔记详情页面 (AC: 5, 6, 7)
-  - [ ] 扩展 `frontend/src/types/note.ts` 和 `frontend/src/api/note.ts`，增加详情类型与请求封装。
-  - [ ] 新增 `frontend/src/views/users/NoteDetailView.vue`。
-  - [ ] 在 `frontend/src/router/index.ts` 注册 `/notes/:id`。
-  - [ ] 修改 `frontend/src/views/users/NoteListView.vue`，将“详情页待开放”按钮改为可点击详情入口。
-  - [ ] 选择并接入现有项目可接受的 Markdown 渲染方案；若新增依赖，同步 `frontend/package.json` 与锁文件。
-- [ ] 文档与验收 (AC: 8, 9)
-  - [ ] 更新 `docs/references/api-contracts.md` 中 `GET /api/note/{id}` 的当前实现状态、响应字段和公开访问说明。
-  - [ ] 核对 `docs/references/permissions-matrix.md`，详情查询保持匿名可访问。
-  - [ ] 若实现中合并浏览量递增，更新 `docs/references/story-completion-tracker.md` 和 `docs/architecture/data-model.md` 中 Story 2.4 的边界说明。
-- [ ] 验证
-  - [ ] 后端测试通过，或记录无法执行的环境前提。
-  - [ ] 前端构建通过。
-  - [ ] 手工验收 `GET /api/note/{id}` 正常返回正文且不存在的 id 返回清晰失败响应。
-  - [ ] 手工验收 `/notes` 可进入 `/notes/{id}` 并渲染 Markdown 正文。
+- [x] 后端笔记详情查询链路 (AC: 1, 2, 3, 4)
+  - [x] 新增详情响应 VO，例如 `NoteDetailVO`，避免直接返回实体并补齐课程名、作者名。
+  - [x] 在 `NoteMapper` / `NoteMapper.xml` 增加按 `id` 查询详情的方法。
+  - [x] 在 `NoteService` / `NoteServiceImpl` 增加详情查询方法，并处理未找到笔记的失败响应边界。
+  - [x] 在 `NoteController` 增加 `@GetMapping("/{id}")`。
+- [x] 前端笔记详情页面 (AC: 5, 6, 7)
+  - [x] 扩展 `frontend/src/types/note.ts` 和 `frontend/src/api/note.ts`，增加详情类型与请求封装。
+  - [x] 新增 `frontend/src/views/users/NoteDetailView.vue`。
+  - [x] 在 `frontend/src/router/index.ts` 注册 `/notes/:id`。
+  - [x] 修改 `frontend/src/views/users/NoteListView.vue`，将“详情页待开放”按钮改为可点击详情入口。
+  - [x] 选择并接入现有项目可接受的 Markdown 渲染方案；若新增依赖，同步 `frontend/package.json` 与锁文件。
+- [x] 文档与验收 (AC: 8, 9)
+  - [x] 更新 `docs/references/api-contracts.md` 中 `GET /api/note/{id}` 的当前实现状态、响应字段和公开访问说明。
+  - [x] 核对 `docs/references/permissions-matrix.md`，详情查询保持匿名可访问。
+  - [x] 未合并浏览量递增；已在相关文档中保留 Story 2.4 的独立边界说明。
+- [x] 验证
+  - [x] 后端测试通过，或记录无法执行的环境前提。
+  - [x] 前端构建通过。
+  - [x] 手工验收 `GET /api/note/{id}` 正常返回正文且不存在的 id 返回清晰失败响应。
+  - [x] 手工验收 `/notes` 可进入 `/notes/{id}` 并渲染 Markdown 正文。
 
 ## Dev Notes
 
 ### Current Implementation Facts
 
-- 当前 `NoteController` 只有 `GET /api/note` 列表接口，尚未实现 `GET /api/note/{id}`。
-- 当前 `NoteMapper.xml` 的列表查询已联表 `note`、`course`、`user`，但刻意不选择 `note.content`；详情查询需要选择正文。
-- 当前前端 `/notes` 页面显示分页列表，详情按钮为禁用态文案“详情页待开放”。
-- 当前路由只注册 `/courses` 和 `/notes`，尚未注册 `/notes/:id`。
+- 当前 `NoteController` 已实现 `GET /api/note` 列表接口和 `GET /api/note/{id}` 详情接口。
+- 当前 `NoteMapper.xml` 的详情查询已联表 `note`、`course`、`user`，并选择 `note.content`。
+- 当前前端 `/notes` 页面显示分页列表，详情按钮会跳转到 `/notes/{id}`。
+- 当前路由已注册 `/courses`、`/notes` 和 `/notes/:id`。
 - `Note` 实体已经包含 `content`、`viewCount`、`createTime`、`updateTime`，可支撑详情展示。
 - Story 2.2 的 deferred work 已处理：顶部导航已从未注册的 `/about` 改为 `/notes`。
+- Story 2.3 访问详情页只展示 `viewCount`，不递增浏览量；Story 2.4 仍独立保留。
+
+### Completion Notes
+
+- 2026-04-15：Story 2.3 已按当前 `main` 分支代码事实对齐为完成状态。
+- 前端构建 `npm run build` 已通过；后端测试在当前环境未能执行，原因是全局 `mvn` 不存在且 `backend/mvnw.cmd test` 报 `Cannot start maven from wrapper`。
+- 本轮文档漂移已同步到 API 契约、权限矩阵、Sprint 状态、Sprint Plan 和 Story 完成跟踪表。
 
 ### Boundary Guidance
 

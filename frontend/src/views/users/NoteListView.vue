@@ -109,7 +109,7 @@ watch(
     <section class="note-header">
       <p class="eyebrow">{{ courseId ? '课程笔记' : '笔记广场' }}</p>
       <h1>{{ courseId ? '查看该课程下的 Markdown 笔记' : '浏览同学分享的 Markdown 笔记' }}</h1>
-      <p class="summary">按发布时间浏览学习资料，详情页将在后续开放。</p>
+      <p class="summary">按发布时间浏览学习资料，进入详情阅读完整 Markdown 正文。</p>
     </section>
 
     <el-alert

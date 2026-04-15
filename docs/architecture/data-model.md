@@ -57,5 +57,6 @@
 - 第三方登录不采用 Better Auth 的会话 / 表结构；目标方案为 Spring Security OAuth2 Client 负责授权码登录，本项目后端负责本地用户映射和 JWT 签发。
 - Google / GitHub 登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
 - 由于 SQL 没有时间戳默认值，插入和更新流程必须显式写入 `create_time` 与 `update_time`。
-- Story 2.3 实现笔记详情时，应继续沿用 `courseId` 与 `viewCount` 字段；若详情访问需要递增浏览量，需要明确是否并入 Story 2.3 或保留到 Story 2.4。
+- Story 2.3 已实现笔记详情，并继续沿用 `courseId` 与 `viewCount` 字段；详情访问当前只展示已有 `viewCount`，不递增浏览量。
+- Story 2.4 仍独立负责浏览量递增策略和相关统计口径。
 - 除非用户明确要求，不要新增附件表或对象存储元数据表。
