@@ -1,0 +1,73 @@
+# Story 2.3: 笔记详情页与详情接口
+
+Status: ready-for-dev
+
+## Story
+
+作为学生或匿名访客，
+我希望从笔记列表进入单篇 Markdown 笔记详情页，
+以便阅读完整正文，并继续承接后续评论、AI 总结和思维导图能力。
+
+## Acceptance Criteria
+
+1. 后端提供 `GET /api/note/{id}`，公开可访问，不要求登录。
+2. 接口返回 `Result.success(data)` 包装的数据，`data` 至少包含 `id`、`title`、`content`、`courseId`、`courseName`、`userId`、`username`、`viewCount`、`createTime`、`updateTime`。
+3. 查询 SQL 使用 `note` 关联 `course`、`user`，按主键读取单篇笔记详情。
+4. 找不到笔记时返回清晰失败响应，不返回空成功详情。
+5. 前端新增 `/notes/:id` 详情页，调用 `GET /api/note/{id}` 并展示标题、课程、作者、发布时间、浏览量和 Markdown 正文。
+6. `/notes` 列表项的详情入口从禁用状态改为跳转到 `/notes/{id}`。
+7. 详情页覆盖加载态、错误态和正文为空时的展示。
+8. API 行为变更后同步更新 `docs/references/api-contracts.md`；如实现调整数据结构或实体映射，同步更新 `docs/generated/db-schema.md`。
+9. 本 Story 默认只展示 `viewCount`，不在详情访问时递增浏览量；浏览量递增仍保留给 Story 2.4，除非开发时明确合并边界并同步更新 Story 2.4。
+
+## Tasks / Subtasks
+
+- [ ] 后端笔记详情查询链路 (AC: 1, 2, 3, 4)
+  - [ ] 新增详情响应 VO，例如 `NoteDetailVO`，避免直接返回实体并补齐课程名、作者名。
+  - [ ] 在 `NoteMapper` / `NoteMapper.xml` 增加按 `id` 查询详情的方法。
+  - [ ] 在 `NoteService` / `NoteServiceImpl` 增加详情查询方法，并处理未找到笔记的失败响应边界。
+  - [ ] 在 `NoteController` 增加 `@GetMapping("/{id}")`。
+- [ ] 前端笔记详情页面 (AC: 5, 6, 7)
+  - [ ] 扩展 `frontend/src/types/note.ts` 和 `frontend/src/api/note.ts`，增加详情类型与请求封装。
+  - [ ] 新增 `frontend/src/views/users/NoteDetailView.vue`。
+  - [ ] 在 `frontend/src/router/index.ts` 注册 `/notes/:id`。
+  - [ ] 修改 `frontend/src/views/users/NoteListView.vue`，将“详情页待开放”按钮改为可点击详情入口。
+  - [ ] 选择并接入现有项目可接受的 Markdown 渲染方案；若新增依赖，同步 `frontend/package.json` 与锁文件。
+- [ ] 文档与验收 (AC: 8, 9)
+  - [ ] 更新 `docs/references/api-contracts.md` 中 `GET /api/note/{id}` 的当前实现状态、响应字段和公开访问说明。
+  - [ ] 核对 `docs/references/permissions-matrix.md`，详情查询保持匿名可访问。
+  - [ ] 若实现中合并浏览量递增，更新 `docs/references/story-completion-tracker.md` 和 `docs/architecture/data-model.md` 中 Story 2.4 的边界说明。
+- [ ] 验证
+  - [ ] 后端测试通过，或记录无法执行的环境前提。
+  - [ ] 前端构建通过。
+  - [ ] 手工验收 `GET /api/note/{id}` 正常返回正文且不存在的 id 返回清晰失败响应。
+  - [ ] 手工验收 `/notes` 可进入 `/notes/{id}` 并渲染 Markdown 正文。
+
+## Dev Notes
+
+### Current Implementation Facts
+
+- 当前 `NoteController` 只有 `GET /api/note` 列表接口，尚未实现 `GET /api/note/{id}`。
+- 当前 `NoteMapper.xml` 的列表查询已联表 `note`、`course`、`user`，但刻意不选择 `note.content`；详情查询需要选择正文。
+- 当前前端 `/notes` 页面显示分页列表，详情按钮为禁用态文案“详情页待开放”。
+- 当前路由只注册 `/courses` 和 `/notes`，尚未注册 `/notes/:id`。
+- `Note` 实体已经包含 `content`、`viewCount`、`createTime`、`updateTime`，可支撑详情展示。
+- Story 2.2 的 deferred work 已处理：顶部导航已从未注册的 `/about` 改为 `/notes`。
+
+### Boundary Guidance
+
+- 详情接口保持公开读取，不能被写操作登录拦截误拦截。
+- Story 2.4 仍负责浏览量支持；本 Story 展示现有 `viewCount` 即可。
+- Markdown 渲染必须避免直接使用不受控 HTML。若渲染库支持 HTML，优先关闭 HTML 或增加可信的净化流程。
+
+### References
+
+- [Source: docs/exec-plans/active/campus-notes-mvp-epics-stories.md#story-23-笔记详情页与详情接口]
+- [Source: docs/exec-plans/active/campus-notes-mvp-sprint-plan.md#sprint-1认证--公共浏览基础]
+- [Source: docs/references/story-completion-tracker.md#建议下一步]
+- [Source: docs/references/api-contracts.md#笔记]
+- [Source: docs/architecture/data-model.md#后续对齐说明]
+- [Source: backend/src/main/java/org/backend/controller/NoteController.java]
+- [Source: backend/src/main/resources/org/backend/mapper/NoteMapper.xml]
+- [Source: frontend/src/views/users/NoteListView.vue]
+- [Source: frontend/src/router/index.ts]
