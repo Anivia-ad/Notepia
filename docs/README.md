@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度更新到 2026-04-13。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work 和下一个 Story 更新到 2026-04-16。
 
 ## 知识地图
 
@@ -42,10 +42,14 @@
 截至当前代码进度：
 
 - 后端已不止有 `GET /api/course`，还已实现 `POST /api/user/login`
+- 后端已实现 `POST /api/user/register`，新用户默认学生角色并返回登录结果
 - 后端已具备 JWT / 登录拦截基础设施
 - 前端已有正式 Vue 3 + Vite + TypeScript 工程
+- 前端已有 `/login` 和 `/register` 页面
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
 - 前端已接入笔记列表业务页：`/notes` 调用 `GET /api/note` 展示分页笔记列表，`/courses` 的 `查看笔记` 入口会跳转到 `/notes?courseId=`
+- 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}` 展示 Markdown 正文
+- 当前下一推荐 Story 是 `Story 3.1` 发布笔记接口；`Story 1.4` 归属校验作为后续写接口安全补强项同步推进
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准
 

@@ -43,7 +43,7 @@
 
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
-- 当前尚未实现笔记详情、创建、编辑、删除和评论正式业务 Mapper。
+- 当前已实现笔记列表与笔记详情 Mapper；尚未实现笔记创建、编辑、删除和评论正式业务 Mapper。
 - 当前 SQL 快照尚未包含目标 `user_oauth_account` 表；实现 Google / GitHub 登录时需要同步更新 schema 快照和实体 / Mapper。
 
 ## 映射规则
@@ -58,5 +58,6 @@
 - Google / GitHub 登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
 - 由于 SQL 没有时间戳默认值，插入和更新流程必须显式写入 `create_time` 与 `update_time`。
 - Story 2.3 已实现笔记详情，并继续沿用 `courseId` 与 `viewCount` 字段；详情访问当前只展示已有 `viewCount`，不递增浏览量。
+- Story 3.1 发布笔记接口应复用现有 `Note` 字段，插入时显式写入 `user_id`、`course_id`、`view_count = 0`、`create_time` 和 `update_time`。
 - Story 2.4 仍独立负责浏览量递增策略和相关统计口径。
 - 除非用户明确要求，不要新增附件表或对象存储元数据表。
