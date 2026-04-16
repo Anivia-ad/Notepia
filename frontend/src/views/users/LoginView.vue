@@ -50,8 +50,8 @@ const handleLogin = async () => {
   <main class="login-page">
     <section class="login-shell">
       <div class="login-intro">
-        <p class="eyebrow">Campus Notes</p>
-        <h1>回到你的课程笔记社区</h1>
+        <p class="eyebrow">Notepia</p>
+        <h1>回到 Notepia</h1>
         <p class="intro-text">登录后继续发布笔记、参与讨论，并使用后续接入的 AI 学习助手。</p>
       </div>
 

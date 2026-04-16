@@ -105,7 +105,7 @@ const handleRegister = async () => {
   <main class="register-page">
     <section class="register-shell">
       <div class="register-intro">
-        <p class="eyebrow">Campus Notes</p>
+        <p class="eyebrow">Notepia</p>
         <h1>创建你的课程笔记账号</h1>
         <p class="intro-text">
           邮箱用于后续找回账号和个人中心资料维护，头像注册后可在个人中心修改。

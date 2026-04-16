@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, SwitchButton, User } from '@element-plus/icons-vue'
+import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
 import { getLoginUser, removeLoginUser } from '@/utils/auth'
 import type { LoginUser } from '@/types/user'
 
@@ -39,13 +39,20 @@ async function handleUserCommand(command: string) {
 <template>
   <div class="app-shell">
     <header class="app-header">
-      <RouterLink class="brand" to="/courses">校园 Markdown 笔记社区</RouterLink>
+      <RouterLink class="brand" to="/courses">Notepia</RouterLink>
 
       <div class="header-right">
         <nav>
           <RouterLink to="/courses">课程</RouterLink>
           <RouterLink to="/notes">笔记</RouterLink>
         </nav>
+
+        <RouterLink v-if="loginUser" class="publish-link" to="/note/publish" aria-label="发布笔记">
+          <el-icon>
+            <Upload />
+          </el-icon>
+          <span>发布笔记</span>
+        </RouterLink>
 
         <el-dropdown v-if="loginUser" trigger="click" @command="handleUserCommand">
           <button class="user-profile" type="button">
@@ -139,6 +146,25 @@ nav a.router-link-active {
   cursor: pointer;
 }
 
+.publish-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2f6f73;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: #2f6f73;
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.publish-link:hover {
+  border-color: #255b5e;
+  background: #255b5e;
+  color: #ffffff;
+}
+
 .user-profile:hover {
   background: #eef4f1;
 }
@@ -174,10 +200,19 @@ nav a.router-link-active {
   .header-right {
     width: 100%;
     justify-content: space-between;
+    gap: 12px;
   }
 
   .username {
     max-width: 88px;
+  }
+
+  .publish-link span {
+    display: none;
+  }
+
+  .publish-link {
+    padding: 8px;
   }
 }
 </style>
