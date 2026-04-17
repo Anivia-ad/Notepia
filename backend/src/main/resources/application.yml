@@ -1,6 +1,10 @@
 spring:
   application:
     name: Notes-backend
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
 
   # 数据库连接池
   datasource:

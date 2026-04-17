@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.NotePageQueryParam;
 import org.backend.entity.Result;
 import org.backend.service.NoteService;
+import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ public class NoteController {
     @GetMapping("/{id}")
     public Result detail(@PathVariable Integer id) {
         log.info("查询笔记详情：{}", id);
-        return noteService.detail(id);
+        NoteDetailVO noteDetail = noteService.detail(id);
+        return Result.success(noteDetail);
     }
 }

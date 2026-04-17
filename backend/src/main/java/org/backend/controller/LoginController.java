@@ -25,9 +25,6 @@ public class LoginController {
     @PostMapping("/api/user/login")
     public Result login(@Valid @RequestBody LoginRequest request) {
         LoginResponse loginResponse = userService.login(request);
-        if (loginResponse != null) {
-            return Result.success(loginResponse);
-        }
-        return Result.error("用户名或密码错误");
+        return Result.success(loginResponse);
     }
 }

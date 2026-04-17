@@ -44,7 +44,7 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.findByUsername(request.getUsername());
 
         if (user == null) {
-            return null;
+            throw new BusinessException("用户名或密码错误");
         }
 
         boolean matches = passwordEncoder.matches(
@@ -53,7 +53,7 @@ public class UserServiceImpl implements UserService {
         );
 
         if (!matches) {
-            return null;
+            throw new BusinessException("用户名或密码错误");
         }
 
         return buildLoginResponse(user);

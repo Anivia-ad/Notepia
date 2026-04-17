@@ -3,6 +3,11 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.backend.mapper.NoteMapper">
+    <update id="incrementViewCount">
+        update note
+        set view_count = view_count + 1
+        where id = #{id}
+    </update>
 
     <!--查询笔记列表页需要展示的数据，并按条件分页筛选课程笔记-->
     <select id="list" resultType="org.backend.vo.NoteListItemVO">
