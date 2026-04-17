@@ -49,6 +49,8 @@
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
 - 前端已接入笔记列表业务页：`/notes` 调用 `GET /api/note` 展示分页笔记列表，`/courses` 的 `查看笔记` 入口会跳转到 `/notes?courseId=`
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}` 展示 Markdown 正文
+- 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
+- 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
 - 当前下一推荐 Story 是 `Story 3.1` 发布笔记接口；`Story 1.4` 归属校验作为后续写接口安全补强项同步推进
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，但正式路由和页面尚未注册；该漂移已记录为 deferred work，归入 `Story 3.4`
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装

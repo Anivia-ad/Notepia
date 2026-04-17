@@ -17,8 +17,8 @@
 | --- | --- | --- |
 | 资源归属校验 | 笔记、评论正式写接口尚未形成 Service 层所有者校验 | 阻塞编辑、删除、评论治理等写操作安全边界 |
 | 后端领域覆盖 | 已实现登录、注册、课程、笔记列表、笔记详情和测试鉴权接口；尚未实现笔记写入、评论、后台统计、AI 接口 | MVP 仍缺少创作、互动、治理和 AI 闭环 |
-| 数据库基线 | `AGENTS.md` 指向的 `sheme.sql` 当前未在仓库中找到，现有可核对 schema 快照为 `docs/references/console_13.sql` | 新 agent 容易误用不存在的 bootstrap 文件，需要继续在数据模型文档中显式提示 |
-| 实体对齐 | `User` 已包含 `email`、`role` 和时间字段；`Note` 已支撑列表/详情，但后续创建、编辑、浏览量策略仍需校验实体与 SQL 一致性 | Story 3.1、3.2、2.4 需要同步核对字段和默认值 |
+| 数据库基线 | `AGENTS.md` 指向的 `sheme.sql` 当前未在仓库中找到；当前可核对 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 和 Flyway `V1__init_schema.sql` | 新 agent 容易误用不存在的 bootstrap 文件，需要继续在数据模型文档中显式提示 |
+| 实体对齐 | `User` 已包含 `email`、`role` 和时间字段；`Note` 已支撑列表、详情和浏览量递增，但后续创建、编辑仍需校验实体与 SQL 一致性 | Story 3.1、3.2 需要同步核对字段和默认值 |
 | 归属校验 | `Story 1.4` 已补回计划文档，但正式笔记 / 评论写接口尚未提供资源所有者校验闭环 | Story 3.2、3.3 和评论删除能力落地时必须同步验收 Service 层校验 |
 | 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表和笔记详情；`App.vue` 已显示 `/note/publish` 发布入口，但路由和正式页面尚未落地；管理后台、AI、Markmap 流程仍未落地 | Story 3.4 必须接通发布入口；下一阶段仍需从只读浏览进入创作闭环 |
 | AI 集成 | 还没有 Spring AI、基于笔记的对话流或 Markmap 渲染 | 更新后的课程项目目标尚未实现 |

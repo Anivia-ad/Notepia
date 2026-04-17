@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-15。
+已根据当前代码实现进度更新到 2026-04-17。
 
 ## 当前后端技术栈
 
@@ -22,6 +22,7 @@
 - `org.backend` 包下的 Spring Boot 应用
 - MyBatis
 - MySQL
+- Flyway 数据库迁移
 - JWT 工具与登录拦截基础设施
 - 统一 `Result` 响应包装
 
@@ -121,7 +122,7 @@
 - Mapper：`NoteMapper`
 - SQL：`NoteMapper.xml`
 - 返回：`NoteDetailVO`，包含 Markdown 正文、课程名、作者名、浏览量和时间字段
-- 当前只展示已有 `viewCount`，不在详情访问时递增浏览量
+- 访问详情前会先执行 `incrementViewCount(id)`，不存在的笔记返回 `Result.error("笔记不存在")`
 
 ### 登录态验证流程
 
@@ -144,6 +145,7 @@
 `application.yml` 当前体现出以下事实：
 
 - 数据源连接到 MySQL `notes` schema
+- 已配置 Flyway，迁移目录为 `classpath:db/migration`，当前基线脚本为 `V1__init_schema.sql`
 - 已开启 `useUnicode=true` 和 `characterEncoding=utf-8`
 - 已开启 MyBatis 驼峰映射
 - 已配置 JWT `secret` 和 `expiration`

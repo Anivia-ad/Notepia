@@ -33,6 +33,7 @@
 - Story 2.1 课程列表前后端联通
 - Story 2.2 笔记列表接口与分页
 - Story 2.3 笔记详情页与详情接口
+- Story 2.4 笔记浏览量支持（随详情接口落地）
 
 ### 预期演示
 
@@ -163,12 +164,18 @@
 4. Story 2.1 课程列表前后端联通：`done`
 5. Story 2.2 笔记列表接口与分页：`done`
 6. Story 2.3 笔记详情页与详情接口：`done`
+7. Story 2.4 笔记浏览量支持：`done`
 
 认证补充状态：
 
 - `POST /api/user/register`、前端 `/register` 页面、`RegisterRequest`、`User.email`、默认学生角色和默认头像写入已在当前代码中落地。
 - `POST /api/user/register` 会进入 `LoginInterceptor` 拦截器链，但当前 `shouldCheckLogin()` 只检查 `/api/admin/**` 与 note/comment 写操作，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
+
+浏览量补充状态：
+
+- `GET /api/note/{id}` 当前会先递增 `note.view_count`，再返回包含最新 `viewCount` 的详情数据。
+- `Story 2.4` 不再作为后台统计前的独立 backlog 项；后续统计接口复用现有 `note.view_count` 口径。
 
 前端入口漂移状态：
 
@@ -187,7 +194,7 @@
 - 下一步应进入 Sprint 2 的笔记创作闭环，先实现 `POST /api/note`，让系统从只读浏览推进到学生可发布内容。
 - 当前发布入口已经出现在导航中，但缺少后端发布接口和正式页面；先完成 Story 3.1 后端能力，随后由 Story 3.4 接通页面与路由。
 - Story 1.4 已补回为跨写接口安全 Story；它不抢占 Story 3.1，但在 Story 3.2、3.3 和评论删除能力落地时必须同步验收。
-- Story 2.4 浏览量递增仍保留在 backlog，后续在后台统计和治理能力前实现，不阻塞 Story 3.1。
+- Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计或 Story 3.1。
 
 ## 11. 交付节奏建议
 

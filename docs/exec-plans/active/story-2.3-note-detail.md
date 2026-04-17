@@ -18,7 +18,7 @@ Status: done
 6. `/notes` 列表项的详情入口从禁用状态改为跳转到 `/notes/{id}`。
 7. 详情页覆盖加载态、错误态和正文为空时的展示。
 8. API 行为变更后同步更新 `docs/references/api-contracts.md`；如实现调整数据结构或实体映射，同步更新 `docs/generated/db-schema.md`。
-9. 本 Story 默认只展示 `viewCount`，不在详情访问时递增浏览量；浏览量递增仍保留给 Story 2.4，除非开发时明确合并边界并同步更新 Story 2.4。
+9. 当前代码已在详情访问时递增 `viewCount`；该行为按 Story 2.4 浏览量支持同步记录。
 
 ## Tasks / Subtasks
 
@@ -36,7 +36,7 @@ Status: done
 - [x] 文档与验收 (AC: 8, 9)
   - [x] 更新 `docs/references/api-contracts.md` 中 `GET /api/note/{id}` 的当前实现状态、响应字段和公开访问说明。
   - [x] 核对 `docs/references/permissions-matrix.md`，详情查询保持匿名可访问。
-  - [x] 未合并浏览量递增；已在相关文档中保留 Story 2.4 的独立边界说明。
+  - [x] 当前代码已合并浏览量递增；已在相关文档中将 Story 2.4 对齐为已完成。
 - [x] 验证
   - [x] 后端测试通过，或记录无法执行的环境前提。
   - [x] 前端构建通过。
@@ -53,18 +53,19 @@ Status: done
 - 当前路由已注册 `/courses`、`/notes` 和 `/notes/:id`。
 - `Note` 实体已经包含 `content`、`viewCount`、`createTime`、`updateTime`，可支撑详情展示。
 - Story 2.2 的 deferred work 已处理：顶部导航已从未注册的 `/about` 改为 `/notes`。
-- Story 2.3 访问详情页只展示 `viewCount`，不递增浏览量；Story 2.4 仍独立保留。
+- Story 2.3 访问详情页会触发 `view_count` 递增；Story 2.4 浏览量支持已随详情接口补齐。
 
 ### Completion Notes
 
 - 2026-04-15：Story 2.3 已按当前 `main` 分支代码事实对齐为完成状态。
+- 2026-04-17：当前代码已在 `NoteServiceImpl.detail()` 中递增 `view_count`；同步将 Story 2.4 浏览量支持标记为已完成。
 - 前端构建 `npm run build` 已通过；后端测试在当前环境未能执行，原因是全局 `mvn` 不存在且 `backend/mvnw.cmd test` 报 `Cannot start maven from wrapper`。
 - 本轮文档漂移已同步到 API 契约、权限矩阵、Sprint 状态、Sprint Plan 和 Story 完成跟踪表。
 
 ### Boundary Guidance
 
 - 详情接口保持公开读取，不能被写操作登录拦截误拦截。
-- Story 2.4 仍负责浏览量支持；本 Story 展示现有 `viewCount` 即可。
+- 浏览量递增已在当前详情接口中落地；后续后台统计复用 `note.view_count`。
 - Markdown 渲染必须避免直接使用不受控 HTML。若渲染库支持 HTML，优先关闭 HTML 或增加可信的净化流程。
 
 ### References

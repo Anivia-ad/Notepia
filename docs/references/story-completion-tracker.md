@@ -13,10 +13,11 @@
 - 当前对话中已确认：`Story 1.3` 已完成，`/api/admin/test` 已通过未登录 `401`、学生 `403`、管理员 `200` 三类验收
 - 当前对话中已确认：`Story 2.1` 已完成前端课程列表页面、路由与 `GET /api/course` 接入，且前端构建通过；`查看笔记` 入口已在 Story 2.2 中接到 `/notes?courseId=`
 - 2026-04-14 当前代码核对确认：`Story 2.2` 已完成 `GET /api/note`、后端分页查询、前端 `/notes` 页面、课程页跳转和 API 契约同步；顶部 `/about` 死链 deferred work 已在 2026-04-13 收尾
-- 2026-04-15 当前代码核对确认：`Story 2.3` 已完成 `GET /api/note/{id}`、后端详情联表查询、前端 `/notes/:id` 页面、列表详情入口、Markdown 渲染依赖和 API / 权限文档同步；详情访问不递增浏览量，Story 2.4 仍独立保留
+- 2026-04-15 当前代码核对确认：`Story 2.3` 已完成 `GET /api/note/{id}`、后端详情联表查询、前端 `/notes/:id` 页面、列表详情入口、Markdown 渲染依赖和 API / 权限文档同步；当时尚未合并浏览量递增
 - 2026-04-15 当前代码核对确认：本地注册补充已落地，包含 `POST /api/user/register`、`RegisterRequest`、`User.email`、默认学生角色、默认头像、注册页和前端注册 API；该补充归入认证基础状态，不改变下一推荐 Story
 - 2026-04-16 文档漂移核对确认：`Story 1.4` 归属校验已补回 Epic / Story 文档和 Sprint 2 安全边界说明；它不改变下一推荐 Story，仍随编辑、删除和评论写接口分阶段验收
 - 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`，但正式路由和页面尚未落地；该项记录为 Story 3.4 deferred work，不改变下一推荐 Story
+- 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -27,7 +28,6 @@
 | Epic | Story | 名称 | 当前状态 | 说明 |
 | --- | --- | --- | --- | --- |
 | Epic 1 | 1.4 | 笔记与评论归属校验 | 待开始 | 依赖笔记、评论写接口和当前用户上下文 |
-| Epic 2 | 2.4 | 笔记浏览量支持 | 待开始 | 需补数据模型、更新策略和统计口径 |
 | Epic 3 | 3.1 | 发布笔记接口 | 待开始 | 下一个推荐 Story；`story-3.1-note-publish.md` 已创建为 ready-for-dev；需补创建接口、登录用户关联、课程校验和持久化链路 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 待开始 | 依赖更新接口和归属校验 |
 | Epic 3 | 3.3 | 删除自己的笔记 | 待开始 | 依赖删除接口和归属校验 |
@@ -53,14 +53,15 @@
 | Epic 1 | 1.3 | `/api/admin/**` 的管理员保护 | 已完成 | 已实现 `AdminInterceptor`、`WebConfig` 注册和 `/api/admin/test` 验收接口；三类验收结果为未登录 `401`、学生 `403`、管理员 `200` |
 | Epic 2 | 2.1 | 课程列表页面与接口接入 | 已完成 | `/courses` 页面调用 `GET /api/course`，展示 loading、空状态、错误状态和课程卡片；`查看笔记` 已接入 `/notes?courseId=` |
 | Epic 2 | 2.2 | 带分页的笔记列表接口 | 已完成 | 已实现 `GET /api/note`、`PageResult`、`NoteListItemVO`、MyBatis XML 联表分页查询、前端 `/notes` 页面和 API 契约同步；列表项不返回 `content` |
-| Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页展示 Markdown 正文、课程、作者、发布时间和浏览量，不在访问时递增浏览量 |
+| Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页展示 Markdown 正文、课程、作者、发布时间和浏览量 |
+| Epic 2 | 2.4 | 笔记浏览量支持 | 已完成 | 详情接口访问时先递增 `note.view_count`，再返回包含最新 `viewCount` 的笔记详情；后续后台统计复用该字段 |
 
 ## 建议下一步
 1. 下一步进入 `Story 3.1` 发布笔记接口，开始 Sprint 2 的笔记创作闭环。
 2. Story 3.1 当前明确为 `ready-for-dev`，对应 story 文件为 `docs/exec-plans/active/story-3.1-note-publish.md`。
 3. Story 3.1 应优先补 `POST /api/note`、登录用户关联、课程校验、Markdown 正文持久化和清晰失败响应。
 4. Story 3.4 负责接通当前已出现但尚未注册的 `/note/publish` 前端入口。
-5. Story 2.4 浏览量支持仍独立保留；当前详情页只展示已有 `viewCount`，不在访问时递增浏览量。
+5. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
 
 ## Story 2.1 Review Follow-ups
 

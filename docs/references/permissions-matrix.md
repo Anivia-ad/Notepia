@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-15。
+已根据当前代码实现进度更新到 2026-04-17。
 
 ## 角色模型
 
@@ -51,7 +51,7 @@
 - `LoginInterceptor` 已对部分写操作建立登录拦截基础。
 - 当前已开始对 `/api/note**` 与 `/api/comment**` 的写请求做登录校验。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。
-- `GET /api/note/{id}` 笔记详情查询已落地，匿名、学生和管理员均可访问；详情访问当前只展示 `viewCount`，不递增浏览量。
+- `GET /api/note/{id}` 笔记详情查询已落地，匿名、学生和管理员均可访问；详情访问会递增 `note.view_count` 并返回最新 `viewCount`。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID。
 - `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
 - `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。

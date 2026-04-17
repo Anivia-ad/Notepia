@@ -50,13 +50,13 @@ Status: ready-for-dev
 - 当前 SQL 快照中时间字段没有数据库默认值，插入时必须显式写入 `create_time` 与 `update_time`。
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，但 `router/index.ts` 尚未注册该路由；本 Story 只补后端发布接口，正式页面和路由归入 Story 3.4。
 - 当前前端发布 / 编辑页面尚未落地；本 Story 只要求后端发布接口，前端页面在 Story 3.4 中推进。
-- Story 2.4 浏览量支持仍独立保留；本 Story 新建笔记只需初始化 `viewCount = 0`。
+- Story 2.4 浏览量支持已随详情接口落地；本 Story 新建笔记只需初始化 `viewCount = 0`，不需要额外处理浏览量递增。
 
 ### Boundary Guidance
 
 - 不要引入对象存储、附件中心或网盘式 Markdown 导入能力。
 - 不要信任请求体中的 `userId`、`username`、`role`。
-- 不要在本 Story 合并编辑、删除或浏览量递增逻辑；这些仍属于 Story 3.2、3.3、2.4。
+- 不要在本 Story 合并编辑或删除逻辑；这些仍属于 Story 3.2、3.3。
 - 失败响应应走现有 `BusinessException` / `GlobalExceptionHandler` 机制。
 
 ### References

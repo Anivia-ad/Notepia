@@ -28,6 +28,10 @@
 当前 deferred work：
 - `App.vue` 已显示“发布笔记”入口并指向 `/note/publish`，但该路由和正式页面尚未落地；归入 Story 3.4，不抢占 Story 3.1。
 
+当前文档漂移修正：
+- `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
+- 后端已接入 Flyway 基线脚本；后续 schema 变更应追加 `V2__*.sql`，不要直接扩写 `V1__init_schema.sql`。
+
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。
 - 工作完成后，将计划移动到 `../completed/`。
