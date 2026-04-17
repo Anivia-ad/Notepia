@@ -155,7 +155,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-16 的当前状态：
+截至 2026-04-17 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -170,6 +170,12 @@
 - `POST /api/user/register` 会进入 `LoginInterceptor` 拦截器链，但当前 `shouldCheckLogin()` 只检查 `/api/admin/**` 与 note/comment 写操作，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
 
+前端入口漂移状态：
+
+- `App.vue` 已向已登录用户展示“发布笔记”入口并指向 `/note/publish`。
+- `frontend/src/router/index.ts` 尚未注册 `/note/publish`，正式发布 / 编辑页面尚未落地。
+- 该项已记录为 deferred work 并归入 Story 3.4；当前不改变下一推荐 Story。
+
 下一推荐 Story：
 
 1. Story 3.1 发布笔记接口：`ready-for-dev`
@@ -179,6 +185,7 @@
 - Story 2.3 已完成“课程 -> 笔记列表 -> 笔记详情”的公共浏览闭环，Sprint 1 目标已经具备可演示路径。
 - 本地注册补充已经对齐到当前代码和文档，身份基础不再阻塞学生发布笔记。
 - 下一步应进入 Sprint 2 的笔记创作闭环，先实现 `POST /api/note`，让系统从只读浏览推进到学生可发布内容。
+- 当前发布入口已经出现在导航中，但缺少后端发布接口和正式页面；先完成 Story 3.1 后端能力，随后由 Story 3.4 接通页面与路由。
 - Story 1.4 已补回为跨写接口安全 Story；它不抢占 Story 3.1，但在 Story 3.2、3.3 和评论删除能力落地时必须同步验收。
 - Story 2.4 浏览量递增仍保留在 backlog，后续在后台统计和治理能力前实现，不阻塞 Story 3.1。
 

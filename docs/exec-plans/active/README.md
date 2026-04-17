@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-04-16 按当前代码进度、deferred work、Story 1.4 漂移和下一个 Story 对齐。
+`/docs` active 执行计划已于 2026-04-17 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
 
 ## 当前状态
 当前已存在执行计划：
@@ -24,6 +24,9 @@
 
 当前推荐下一个 Story：
 - Story 3.1：发布笔记接口（`ready-for-dev`）
+
+当前 deferred work：
+- `App.vue` 已显示“发布笔记”入口并指向 `/note/publish`，但该路由和正式页面尚未落地；归入 Story 3.4，不抢占 Story 3.1。
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。

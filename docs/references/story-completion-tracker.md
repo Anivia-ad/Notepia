@@ -16,6 +16,7 @@
 - 2026-04-15 当前代码核对确认：`Story 2.3` 已完成 `GET /api/note/{id}`、后端详情联表查询、前端 `/notes/:id` 页面、列表详情入口、Markdown 渲染依赖和 API / 权限文档同步；详情访问不递增浏览量，Story 2.4 仍独立保留
 - 2026-04-15 当前代码核对确认：本地注册补充已落地，包含 `POST /api/user/register`、`RegisterRequest`、`User.email`、默认学生角色、默认头像、注册页和前端注册 API；该补充归入认证基础状态，不改变下一推荐 Story
 - 2026-04-16 文档漂移核对确认：`Story 1.4` 归属校验已补回 Epic / Story 文档和 Sprint 2 安全边界说明；它不改变下一推荐 Story，仍随编辑、删除和评论写接口分阶段验收
+- 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`，但正式路由和页面尚未落地；该项记录为 Story 3.4 deferred work，不改变下一推荐 Story
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -30,7 +31,7 @@
 | Epic 3 | 3.1 | 发布笔记接口 | 待开始 | 下一个推荐 Story；`story-3.1-note-publish.md` 已创建为 ready-for-dev；需补创建接口、登录用户关联、课程校验和持久化链路 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 待开始 | 依赖更新接口和归属校验 |
 | Epic 3 | 3.3 | 删除自己的笔记 | 待开始 | 依赖删除接口和归属校验 |
-| Epic 3 | 3.4 | 前端笔记发布 / 编辑页面 | 待开始 | 需补创建与编辑页面、课程选择、Markdown 正文编辑和表单校验 |
+| Epic 3 | 3.4 | 前端笔记发布 / 编辑页面 | 待开始 | 需补 `/note/publish` 路由、创建与编辑页面、课程选择、Markdown 正文编辑和表单校验；当前导航入口已出现但页面未落地 |
 | Epic 3 | 3.5 | Markdown 文件导入 | 待开始 | 需按既定前端 `FileReader` 流程实现 |
 | Epic 4 | 4.1 | 评论列表查询 | 待开始 | 需补按笔记查询评论接口和详情页渲染 |
 | Epic 4 | 4.2 | 发表评论 | 待开始 | 依赖登录校验、评论创建接口和用户关联 |
@@ -58,7 +59,8 @@
 1. 下一步进入 `Story 3.1` 发布笔记接口，开始 Sprint 2 的笔记创作闭环。
 2. Story 3.1 当前明确为 `ready-for-dev`，对应 story 文件为 `docs/exec-plans/active/story-3.1-note-publish.md`。
 3. Story 3.1 应优先补 `POST /api/note`、登录用户关联、课程校验、Markdown 正文持久化和清晰失败响应。
-4. Story 2.4 浏览量支持仍独立保留；当前详情页只展示已有 `viewCount`，不在访问时递增浏览量。
+4. Story 3.4 负责接通当前已出现但尚未注册的 `/note/publish` 前端入口。
+5. Story 2.4 浏览量支持仍独立保留；当前详情页只展示已有 `viewCount`，不在访问时递增浏览量。
 
 ## Story 2.1 Review Follow-ups
 
