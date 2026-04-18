@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-17。
+已根据当前代码实现进度更新到 2026-04-18。
 
 ## 当前后端技术栈
 
@@ -124,6 +124,20 @@
 - 返回：`NoteDetailVO`，包含 Markdown 正文、课程名、作者名、浏览量和时间字段
 - 访问详情前会先执行 `incrementViewCount(id)`，不存在的笔记返回 `Result.error("笔记不存在")`
 
+### 笔记发布流程
+
+- `POST /api/note`
+- Controller：`NoteController`
+- DTO：`NoteCreateRequest`
+- Service：`NoteServiceImpl`
+- Mapper：`NoteMapper`、`CourseMapper`
+- SQL：`NoteMapper.xml`、`CourseMapper.xml`
+- 登录：命中 `LoginInterceptor`，从 `UserContextHolder` 读取当前用户 ID
+- 校验：`title`、`content`、`courseId` 必填，课程必须存在
+- 写入：`note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`
+- 返回：`NoteCreateResponse`，包含新建笔记 ID
+- 状态：后端实现已落地，仍需测试或手工验收
+
 ### 登录态验证流程
 
 - 写操作命中 `LoginInterceptor`
@@ -155,7 +169,7 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 笔记发布、编辑、删除接口
+- 笔记发布接口已实现待验收，笔记编辑、删除接口尚未实现
 - 评论正式查询与发布接口
 - 管理员治理接口
 - AI 问答 / 总结 / 思维导图接口

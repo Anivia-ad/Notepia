@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-17。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-18。
 
 ## 知识地图
 
@@ -51,7 +51,9 @@
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}` 展示 Markdown 正文
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
-- 当前下一推荐 Story 是 `Story 3.1` 发布笔记接口；`Story 1.4` 归属校验作为后续写接口安全补强项同步推进
+- 后端已实现 `POST /api/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 当前进入 review / 待验收
+- 当前下一新开发 Story 是 `Story 3.4` 前端笔记发布 / 编辑页面；进入 3.4 前应先补完 Story 3.1 的后端测试或手工验收记录
+- `Story 1.4` 归属校验作为后续写接口安全补强项同步推进
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，但正式路由和页面尚未注册；该漂移已记录为 deferred work，归入 `Story 3.4`
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

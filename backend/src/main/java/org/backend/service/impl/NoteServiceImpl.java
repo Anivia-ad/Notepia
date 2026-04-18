@@ -2,10 +2,15 @@ package org.backend.service.impl;
 
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
+import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
+import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.NoteService;
+import org.backend.utils.UserContextHolder;
+import org.backend.vo.NoteCreateResponse;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.PageResult;
@@ -13,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,6 +30,9 @@ public class NoteServiceImpl implements NoteService {
 
     @Autowired
     private NoteMapper noteMapper;
+
+    @Autowired
+    private CourseMapper courseMapper;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
@@ -60,6 +69,37 @@ public class NoteServiceImpl implements NoteService {
         }
 
         return noteDetail;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public NoteCreateResponse create(NoteCreateRequest request) {
+        Integer userId = UserContextHolder.getUserId();
+        if (userId == null) {
+            throw new BusinessException("未登录");
+        }
+
+        if (courseMapper.countById(request.getCourseId()) == 0) {
+            throw new BusinessException("课程不存在");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        Note note = new Note();
+        note.setTitle(request.getTitle().trim());
+        note.setContent(request.getContent());
+        note.setUserId(userId);
+        note.setCourseId(request.getCourseId());
+        note.setViewCount(0);
+        note.setCreateTime(now);
+        note.setUpdateTime(now);
+
+        int affectedRows = noteMapper.insert(note);
+        if (affectedRows == 0 || note.getId() == null) {
+            throw new BusinessException("发布笔记失败");
+        }
+
+        return new NoteCreateResponse(note.getId());
     }
 
     private int normalizePage(Integer page) {

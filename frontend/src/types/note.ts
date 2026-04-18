@@ -13,3 +13,13 @@ export interface NoteDetail extends NoteListItem {
   content: string
   updateTime: string
 }
+
+export interface NoteCreateRequest {
+  title: string
+  content: string
+  courseId: number
+}
+
+export interface NoteCreateResponse {
+  id: number
+}

@@ -10,7 +10,7 @@
 项目约束、[console_13.sql](../references/console_13.sql)、[notepia.sql](../references/notepia.sql)、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-04-17 按当前代码实体、Flyway 基线脚本、已提交 SQL 快照和认证目标方案重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 与 `backend/src/main/resources/db/migration/V1__init_schema.sql`。
+已于 2026-04-18 按当前代码实体、Flyway 基线脚本、已提交 SQL 快照、认证目标方案和发布笔记链路重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 与 `backend/src/main/resources/db/migration/V1__init_schema.sql`。
 
 ## SQL Schema 现实
 当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张明确的 MySQL 表：
@@ -43,7 +43,7 @@
 
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
-- 当前已实现笔记列表、笔记详情与浏览量递增 Mapper；尚未实现笔记创建、编辑、删除和评论正式业务 Mapper。
+- 当前已实现笔记列表、笔记详情、浏览量递增和笔记创建 Mapper；尚未实现笔记编辑、删除和评论正式业务 Mapper。
 - 当前 SQL 快照尚未包含目标 `user_oauth_account` 表；实现 Google / GitHub 登录时需要同步更新 schema 快照和实体 / Mapper。
 
 ## 映射规则
@@ -58,6 +58,6 @@
 - Google / GitHub 登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
 - 由于 SQL 没有时间戳默认值，插入和更新流程必须显式写入 `create_time` 与 `update_time`。
 - Story 2.3 已实现笔记详情，并继续沿用 `courseId` 与 `viewCount` 字段；详情访问当前会先递增 `view_count`，再返回最新详情数据。
-- Story 3.1 发布笔记接口应复用现有 `Note` 字段，插入时显式写入 `user_id`、`course_id`、`view_count = 0`、`create_time` 和 `update_time`。
+- Story 3.1 发布笔记接口已复用现有 `Note` 字段，插入时显式写入 `user_id`、`course_id`、`view_count = 0`、`create_time` 和 `update_time`；当前仍需测试或手工验收。
 - Story 2.4 浏览量递增已在当前详情接口中落地；后续后台统计只需复用 `note.view_count` 口径。
 - 除非用户明确要求，不要新增附件表或对象存储元数据表。

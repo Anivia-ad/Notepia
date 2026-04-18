@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-17 的当前状态：
+截至 2026-04-18 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -181,18 +181,31 @@
 
 - `App.vue` 已向已登录用户展示“发布笔记”入口并指向 `/note/publish`。
 - `frontend/src/router/index.ts` 尚未注册 `/note/publish`，正式发布 / 编辑页面尚未落地。
-- 该项已记录为 deferred work 并归入 Story 3.4；当前不改变下一推荐 Story。
+- 该项已记录为 deferred work 并归入 Story 3.4；在 Story 3.1 后端发布接口验收通过后，Story 3.4 是下一新开发 Story。
 
-下一推荐 Story：
+当前 Story 3.1 状态：
 
-1. Story 3.1 发布笔记接口：`ready-for-dev`
+1. Story 3.1 发布笔记接口：`review`
+
+已核对代码事实：
+
+- `POST /api/note` 已在 `NoteController` 中落地。
+- `NoteCreateRequest` 已校验 `title`、`content`、`courseId`。
+- `NoteServiceImpl.create()` 已从 `UserContextHolder` 读取当前用户，不信任前端作者 ID。
+- 发布前已通过 `CourseMapper.countById()` 校验课程存在。
+- `NoteMapper.insert()` 已写入 `title`、`content`、`user_id`、`course_id`、`view_count`、`create_time`、`update_time` 并回填新笔记 ID。
+- 当前自动化未完成测试验证：`mvnw.cmd test` 在 PowerShell 环境中未能启动 Maven wrapper，系统 `mvn` 不可用。
+
+当前下一新开发 Story：
+
+1. Story 3.4 前端笔记发布 / 编辑页面：`ready-for-dev`（需在 Story 3.1 后端验收通过后推进）
 
 原因：
 
 - Story 2.3 已完成“课程 -> 笔记列表 -> 笔记详情”的公共浏览闭环，Sprint 1 目标已经具备可演示路径。
 - 本地注册补充已经对齐到当前代码和文档，身份基础不再阻塞学生发布笔记。
-- 下一步应进入 Sprint 2 的笔记创作闭环，先实现 `POST /api/note`，让系统从只读浏览推进到学生可发布内容。
-- 当前发布入口已经出现在导航中，但缺少后端发布接口和正式页面；先完成 Story 3.1 后端能力，随后由 Story 3.4 接通页面与路由。
+- Story 3.1 后端发布能力已实现但仍待验收；验收通过后，系统即可从只读浏览推进到学生可发布内容。
+- 当前发布入口已经出现在导航中，后端发布接口也已实现；下一步由 Story 3.4 接通页面与路由。
 - Story 1.4 已补回为跨写接口安全 Story；它不抢占 Story 3.1，但在 Story 3.2、3.3 和评论删除能力落地时必须同步验收。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计或 Story 3.1。
 

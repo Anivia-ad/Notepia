@@ -9,5 +9,10 @@
         from course;
     </select>
 
+    <select id="countById" resultType="java.lang.Integer">
+        select count(1) from course
+        where id = #{id}
+    </select>
+
 
 </mapper>

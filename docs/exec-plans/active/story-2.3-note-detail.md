@@ -59,7 +59,7 @@ Status: done
 
 - 2026-04-15：Story 2.3 已按当前 `main` 分支代码事实对齐为完成状态。
 - 2026-04-17：当前代码已在 `NoteServiceImpl.detail()` 中递增 `view_count`；同步将 Story 2.4 浏览量支持标记为已完成。
-- 前端构建 `npm run build` 已通过；后端测试在当前环境未能执行，原因是全局 `mvn` 不存在且 `backend/mvnw.cmd test` 报 `Cannot start maven from wrapper`。
+- 前端构建 `pnpm run build` 已通过；后端测试在当前环境未能执行，原因是全局 `mvn` 不存在且 `backend/mvnw.cmd test` 报 `Cannot start maven from wrapper`。
 - 本轮文档漂移已同步到 API 契约、权限矩阵、Sprint 状态、Sprint Plan 和 Story 完成跟踪表。
 
 ### Boundary Guidance

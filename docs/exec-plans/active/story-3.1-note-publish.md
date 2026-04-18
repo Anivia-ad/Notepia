@@ -1,6 +1,6 @@
 # Story 3.1: 发布笔记接口
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -21,21 +21,21 @@ Status: ready-for-dev
 
 ## Tasks / Subtasks
 
-- [ ] 后端发布请求模型与响应模型 (AC: 2, 5, 7)
-  - [ ] 新增发布请求 DTO，例如 `NoteCreateRequest`。
-  - [ ] 明确成功响应载荷，优先返回新建笔记 ID。
-- [ ] 后端发布业务链路 (AC: 1, 3, 4, 6)
-  - [ ] 在 `NoteController` 增加 `@PostMapping`。
-  - [ ] 在 `NoteService` / `NoteServiceImpl` 增加创建方法。
-  - [ ] 在 `NoteMapper` / `NoteMapper.xml` 增加插入 SQL。
-  - [ ] 复用登录拦截器提供的当前用户上下文，不接收前端作者 ID。
-  - [ ] 校验 `courseId` 对应课程存在。
-- [ ] 文档与权限 (AC: 8)
-  - [ ] 更新 API 契约中的 `POST /api/note` 当前状态、请求字段和响应字段。
-  - [ ] 更新权限矩阵，标记发布笔记业务接口已落地。
-  - [ ] 如新增 DTO / Mapper 字段假设，同步数据模型和生成 schema 文档。
+- [x] 后端发布请求模型与响应模型 (AC: 2, 5, 7)
+  - [x] 新增发布请求 DTO `NoteCreateRequest`。
+  - [x] 成功响应通过 `NoteCreateResponse` 返回新建笔记 ID。
+- [x] 后端发布业务链路 (AC: 1, 3, 4, 6)
+  - [x] 在 `NoteController` 增加 `@PostMapping`。
+  - [x] 在 `NoteService` / `NoteServiceImpl` 增加创建方法。
+  - [x] 在 `NoteMapper` / `NoteMapper.xml` 增加插入 SQL。
+  - [x] 复用登录拦截器提供的当前用户上下文，不接收前端作者 ID。
+  - [x] 校验 `courseId` 对应课程存在。
+- [x] 文档与权限 (AC: 8)
+  - [x] 更新 API 契约中的 `POST /api/note` 当前状态、请求字段和响应字段。
+  - [x] 更新权限矩阵，标记发布笔记业务接口已实现待验收。
+  - [x] 同步数据模型和生成 schema 文档中的发布链路说明。
 - [ ] 验证
-  - [ ] 后端测试通过，或记录无法执行的环境前提。
+  - [ ] 后端测试通过，或记录无法执行的环境前提。2026-04-18 当前尝试 `mvnw.cmd test` 失败于 wrapper 启动错误，系统 `mvn` 不可用。
   - [ ] 手工验收匿名请求返回 `401`。
   - [ ] 手工验收有效学生 Token 可发布笔记。
   - [ ] 手工验收创建后可通过 `GET /api/note/{id}` 读取 Markdown 正文。
@@ -51,6 +51,7 @@ Status: ready-for-dev
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，但 `router/index.ts` 尚未注册该路由；本 Story 只补后端发布接口，正式页面和路由归入 Story 3.4。
 - 当前前端发布 / 编辑页面尚未落地；本 Story 只要求后端发布接口，前端页面在 Story 3.4 中推进。
 - Story 2.4 浏览量支持已随详情接口落地；本 Story 新建笔记只需初始化 `viewCount = 0`，不需要额外处理浏览量递增。
+- 2026-04-18 当前 main 工作区代码核对确认：`POST /api/note` 后端链路已实现，包括请求校验、当前用户读取、课程存在性校验、插入 `note` 表、初始化 `viewCount = 0`、写入 `createTime` / `updateTime` 和返回新笔记 ID；仍缺测试或手工验收记录。
 
 ### Boundary Guidance
 

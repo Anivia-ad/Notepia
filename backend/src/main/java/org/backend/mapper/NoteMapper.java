@@ -1,6 +1,7 @@
 package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 
@@ -14,4 +15,6 @@ public interface NoteMapper {
     NoteDetailVO selectById(Integer id);
 
     int incrementViewCount(Integer id);
+
+    int insert(Note note);
 }

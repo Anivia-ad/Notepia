@@ -48,7 +48,7 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
 
 - [ ] 验证
   - [x] 后端测试通过：2026-04-13 使用临时 `JWT_SECRET`、`DB_USER`、`DB_PASSWORD` 环境变量执行 Maven `test` 通过；不设置 `JWT_SECRET` 时 Spring 测试上下文会因配置占位符缺失失败。
-  - [x] 前端构建通过：2026-04-13 执行 `npm run build` 通过；Vite 仍提示 chunk size warning。
+  - [x] 前端构建通过：2026-04-13 执行 `pnpm run build` 通过；Vite 仍提示 chunk size warning。
   - [ ] 手工验收 `GET /api/note?page=1&pageSize=10` 和 `GET /api/note?courseId={id}&page=1&pageSize=10`。
   - [ ] 手工验收 `/courses` 点击 `查看笔记` 能进入 `/notes?courseId={id}` 并加载列表。
 

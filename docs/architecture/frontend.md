@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-17。
+已根据当前代码实现进度更新到 2026-04-18。
 
 ## 当前现实
 
@@ -36,7 +36,7 @@
   - `src/views/users/LoginView.vue`
   - `src/views/users/RegisterView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
-- 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；但该路由和正式页面尚未注册，已作为 Story 3.4 deferred work 跟踪。
+- 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；但该路由和正式页面尚未注册，已作为 Story 3.4 deferred work 跟踪，并且是 Story 3.1 后端发布接口验收后的下一新开发 Story。
 - 当前已建立前端请求和类型基础设施：
   - `src/utils/request.ts`：Axios + Element Plus 的请求封装
   - `src/api/course.ts`：课程列表 API 封装

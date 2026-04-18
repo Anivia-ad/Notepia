@@ -183,9 +183,13 @@
   - SQL：`select id, name, department, create_time, update_time from course`
 - `NoteMapper.list`
   - SQL：联表查询 `note`、`course`、`user`，返回 `id`、`title`、`course_id`、`course_name`、`user_id`、`username`、`view_count`、`create_time`，按 `note.create_time desc, note.id desc` 排序，不选择 `note.content`
+- `NoteMapper.insert`
+  - SQL：插入 `title`、`content`、`user_id`、`course_id`、`view_count`、`create_time`、`update_time`，并通过 `useGeneratedKeys` 回填新笔记 `id`
+- `CourseMapper.countById`
+  - SQL：按课程 `id` 统计数量，用于发布笔记前校验课程存在
 
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- `GET /api/note` 已实现列表读取链路，但笔记创建、编辑、删除和详情接口尚未落地。
+- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增和 `POST /api/note` 发布链路已实现；笔记编辑、删除和评论正式业务接口尚未落地。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
 - Google / GitHub 第三方登录尚未落地，目标 `user_oauth_account` 表、实体和 Mapper 尚未落地。

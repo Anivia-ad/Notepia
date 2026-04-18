@@ -1,3 +1,4 @@
+import { isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -38,7 +39,31 @@ const router = createRouter({
       name: 'noteDetail',
       component: () => import('@/views/users/NoteDetailView.vue'),
     },
+    {
+      path: '/note/publish',
+      name: 'notePublish',
+      component: () => import('@/views/users/NotePublishView.vue'),
+      meta: {
+        requireAuth: true,
+      },
+    },
   ],
+})
+
+// 每次页面跳转前，先检查用户是否有权限进入目标页面。
+router.beforeEach((to) => {
+  // 需要登录的页面，未登录就去登录页
+  if (to.meta.requireAuth && !isLoggedIn()) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  // 只给未登录用户看的页面，已登录就去课程页
+  if (to.meta.publicOnly && isLoggedIn()) {
+    return '/courses'
+  }
 })
 
 export default router

@@ -1,4 +1,4 @@
-﻿# 校园 Markdown 笔记社区 + AI 学习助手架构文档
+# 校园 Markdown 笔记社区 + AI 学习助手架构文档
 
 ## 1. 文档目标
 
@@ -19,9 +19,9 @@
 
 ### 3.1 当前现实
 
-- 后端当前已实现 `GET /api/course` 与 `POST /api/user/login`，并具备基础 JWT / 管理员拦截能力
+- 后端当前已实现 `GET /api/course`、`POST /api/user/login`、`POST /api/user/register`、`GET /api/note`、`GET /api/note/{id}` 和 `POST /api/note`，并具备基础 JWT / 管理员拦截能力
 - 后端已有 `Course`、`Note`、`Comment`、`User`、`Result` 等基础实体
-- 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入 `/courses` 课程列表业务页
+- 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入登录、注册、课程列表、笔记列表和笔记详情业务页；`/note/publish` 入口已出现但页面和路由尚未落地
 
 ### 3.2 目标形态
 

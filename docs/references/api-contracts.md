@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-17。
+已根据当前代码实现进度更新到 2026-04-18。
 
 ## 响应包裹结构
 
@@ -64,6 +64,7 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
+| `POST` | `/api/note` | 已实现待验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，当前仍需补测试或手工验收 |
 
 响应数据说明：
 - 返回 `Result.success(data)` 包装。
@@ -76,6 +77,12 @@
 - 详情查询使用 `note` 关联 `course`、`user`，按主键读取单篇笔记。
 - 找不到笔记或路径 id 非法时返回 `Result.error("笔记不存在")`，不返回空成功详情。
 - 详情访问会先递增 `note.view_count`，再返回包含最新 `viewCount` 的详情数据。
+- 发布笔记请求体使用 `NoteCreateRequest`，字段为 `title`、`content`、`courseId`。
+- `title`、`content` 不能为空，`title` 最长 200 字符，`courseId` 必须为正数。
+- 发布笔记不接收前端传入的作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
+- 发布前通过 `CourseMapper.countById()` 校验课程存在，课程不存在时返回 `Result.error("课程不存在")`。
+- 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
+- 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
 
 ### 认证测试 / 登录态验证
 
@@ -113,7 +120,7 @@
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，但正式评论发布接口尚未实现。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口和详情访问浏览量递增，但尚未看到完整的笔记写入 CRUD、评论正式接口、后台统计接口与 AI 接口实现。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增和发布笔记接口；编辑、删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
 
 ## 目标 MVP 接口
@@ -151,7 +158,7 @@
 | --- | --- | --- |
 | `GET` | `/api/note` | 已实现，需继续联调前端列表页 |
 | `GET` | `/api/note/{id}` | 已实现并接入前端详情页 |
-| `POST` | `/api/note` | 计划纳入 MVP |
+| `POST` | `/api/note` | 已实现待验收 |
 | `PUT` | `/api/note/{id}` | 计划纳入 MVP |
 | `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
 
