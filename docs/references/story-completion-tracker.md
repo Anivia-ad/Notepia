@@ -18,6 +18,7 @@
 - 2026-04-16 文档漂移核对确认：`Story 1.4` 归属校验已补回 Epic / Story 文档和 Sprint 2 安全边界说明；它不改变下一推荐 Story，仍随编辑、删除和评论写接口分阶段验收
 - 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`；2026-04-18 重新核对确认正式路由和发布页面已落地，原 Story 3.4 deferred work 已关闭
 - 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
+- 2026-04-19 当前代码核对确认：`NoteDetailView.vue` 已改用 `md-editor-v3` `MdPreview` 渲染 Markdown 正文，并移除项目显式维护的 `markdown-it`、`markdown-it-texmath`、`katex` 直接依赖；Story 2.3 保持已完成，属于实现收敛和样式优化
 - 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；自动化未能完成 Maven 测试，仍需后端测试或手工验收
 - 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；`pnpm build` 已通过，编辑模式和页面手工验收尚未完成
 - 2026-04-18 当前代码核对确认：Markdown 文件导入已在发布页落地，采用 `FileReader` 回填编辑器，支持 `.md` / `.markdown`、2MB 大小限制、空文件和读取失败提示；`pnpm build` 已通过，仍需手工验收
@@ -56,7 +57,7 @@
 | Epic 1 | 1.3 | `/api/admin/**` 的管理员保护 | 已完成 | 已实现 `AdminInterceptor`、`WebConfig` 注册和 `/api/admin/test` 验收接口；三类验收结果为未登录 `401`、学生 `403`、管理员 `200` |
 | Epic 2 | 2.1 | 课程列表页面与接口接入 | 已完成 | `/courses` 页面调用 `GET /api/course`，展示 loading、空状态、错误状态和课程卡片；`查看笔记` 已接入 `/notes?courseId=` |
 | Epic 2 | 2.2 | 带分页的笔记列表接口 | 已完成 | 已实现 `GET /api/note`、`PageResult`、`NoteListItemVO`、MyBatis XML 联表分页查询、前端 `/notes` 页面和 API 契约同步；列表项不返回 `content` |
-| Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页展示 Markdown 正文、课程、作者、发布时间和浏览量 |
+| Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页使用 `md-editor-v3` `MdPreview` 展示 Markdown 正文、课程、作者、发布时间和浏览量 |
 | Epic 2 | 2.4 | 笔记浏览量支持 | 已完成 | 详情接口访问时先递增 `note.view_count`，再返回包含最新 `viewCount` 的笔记详情；后续后台统计复用该字段 |
 
 ## 建议下一步

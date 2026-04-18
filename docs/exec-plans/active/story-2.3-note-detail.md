@@ -51,6 +51,7 @@ Status: done
 - 当前 `NoteMapper.xml` 的详情查询已联表 `note`、`course`、`user`，并选择 `note.content`。
 - 当前前端 `/notes` 页面显示分页列表，详情按钮会跳转到 `/notes/{id}`。
 - 当前路由已注册 `/courses`、`/notes` 和 `/notes/:id`。
+- 当前详情页使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留 `normalizeMarkdownContent()` 处理种子数据缩进内容。
 - `Note` 实体已经包含 `content`、`viewCount`、`createTime`、`updateTime`，可支撑详情展示。
 - Story 2.2 的 deferred work 已处理：顶部导航已从未注册的 `/about` 改为 `/notes`。
 - Story 2.3 访问详情页会触发 `view_count` 递增；Story 2.4 浏览量支持已随详情接口补齐。
@@ -59,6 +60,7 @@ Status: done
 
 - 2026-04-15：Story 2.3 已按当前 `main` 分支代码事实对齐为完成状态。
 - 2026-04-17：当前代码已在 `NoteServiceImpl.detail()` 中递增 `view_count`；同步将 Story 2.4 浏览量支持标记为已完成。
+- 2026-04-19：详情页 Markdown 渲染从项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 链路切换为 `md-editor-v3` `MdPreview`；项目直接依赖已清理，`pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 前端构建 `pnpm run build` 已通过；后端测试在当前环境未能执行，原因是全局 `mvn` 不存在且 `backend/mvnw.cmd test` 报 `Cannot start maven from wrapper`。
 - 本轮文档漂移已同步到 API 契约、权限矩阵、Sprint 状态、Sprint Plan 和 Story 完成跟踪表。
 

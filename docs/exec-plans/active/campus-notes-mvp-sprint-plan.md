@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-18 的当前状态：
+截至 2026-04-19 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -176,6 +176,12 @@
 
 - `GET /api/note/{id}` 当前会先递增 `note.view_count`，再返回包含最新 `viewCount` 的详情数据。
 - `Story 2.4` 不再作为后台统计前的独立 backlog 项；后续统计接口复用现有 `note.view_count` 口径。
+
+笔记详情渲染补充状态：
+
+- `frontend/src/views/users/NoteDetailView.vue` 当前使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并继续保留 `normalizeMarkdownContent()` 处理种子数据中的缩进正文。
+- 项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 和 `@types/markdown-it` 的显式直接依赖；数学公式能力由 `md-editor-v3` 内部能力承接。
+- 2026-04-19 本轮验证：`pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境受 `spawn EPERM` 限制未复跑。
 
 前端发布页状态：
 
