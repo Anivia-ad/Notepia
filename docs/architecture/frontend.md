@@ -28,19 +28,23 @@
   - `/courses`
   - `/notes`
   - `/notes/:id`
+  - `/note/publish`
 - 当前 `/` 重定向到 `/courses`。
 - 当前正式业务页面包括：
   - `src/views/users/CourseListView.vue`
   - `src/views/users/NoteListView.vue`
   - `src/views/users/NoteDetailView.vue`
+  - `src/views/users/NotePublishView.vue`
   - `src/views/users/LoginView.vue`
   - `src/views/users/RegisterView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
-- 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；但该路由和正式页面尚未注册，已作为 Story 3.4 deferred work 跟踪，并且是 Story 3.1 后端发布接口验收后的下一新开发 Story。
+- 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；该路由和正式发布页面已经落地，并通过 `meta.requireAuth` 做前端登录守卫。
+- 当前发布页已接入课程选择、Markdown 编辑器、草稿暂存、`POST /api/note` 提交和成功后跳转详情页。
+- 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前已建立前端请求和类型基础设施：
   - `src/utils/request.ts`：Axios + Element Plus 的请求封装
   - `src/api/course.ts`：课程列表 API 封装
-  - `src/api/note.ts`：分页笔记列表 API 封装
+  - `src/api/note.ts`：分页笔记列表、笔记详情和发布 API 封装
   - `src/api/user.ts`：登录与注册 API 封装
   - `src/types/apiResult.ts`：后端 `Result` 响应包装类型
   - `src/types/course.ts`：课程类型
@@ -74,8 +78,7 @@
 
 当前还没有正式落地：
 
-- 笔记发布 / 编辑页
-- `/note/publish` 正式路由
+- 笔记编辑页或发布页编辑模式
 - 管理后台路由与布局
 - AI 对话 UI
 - Markmap 思维导图渲染页面
@@ -88,6 +91,7 @@
 - `/courses`
 - `/notes`
 - `/notes/:id`
+- `/note/publish`
 
 ## 目标路由面
 
@@ -129,10 +133,11 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，课程列表、分页笔记列表和笔记详情业务页已经接入真实接口，但整体业务实现仍处于早期。
+当前前端“工程已经存在”，课程列表、分页笔记列表、笔记详情和笔记发布业务页已经接入真实接口，但整体业务实现仍处于早期。
 
 因此更新 `/docs` 时应明确区分：
 
 - 已有正式 Vue 工程
 - 已有课程列表、分页笔记列表与笔记详情正式业务页面
+- 已有发布页、Markdown 编辑器和前端 Markdown 文件导入能力
 - 部分 demo 原型页存在但尚未融入正式业务路由

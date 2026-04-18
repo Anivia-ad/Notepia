@@ -83,6 +83,7 @@
 - 发布前通过 `CourseMapper.countById()` 校验课程存在，课程不存在时返回 `Result.error("课程不存在")`。
 - 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
 - 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
+- 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/note`，发布成功后跳转到 `/notes/{id}`。
 
 ### 认证测试 / 登录态验证
 
@@ -121,6 +122,7 @@
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
 - 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增和发布笔记接口；编辑、删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
+- 当前前端已实现 `/note/publish` 发布页，包含课程选择、Markdown 编辑器、发布提交和前端 Markdown 文件导入；编辑模式尚未实现。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
 
 ## 目标 MVP 接口

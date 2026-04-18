@@ -48,8 +48,8 @@ Status: review
 - 当前 `GET /api/note` 与 `GET /api/note/{id}` 已落地，可用于发布后的列表和详情验收。
 - 当前 `Note` 实体包含 `title`、`content`、`userId`、`courseId`、`viewCount`、`createTime`、`updateTime`。
 - 当前 SQL 快照中时间字段没有数据库默认值，插入时必须显式写入 `create_time` 与 `update_time`。
-- 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，但 `router/index.ts` 尚未注册该路由；本 Story 只补后端发布接口，正式页面和路由归入 Story 3.4。
-- 当前前端发布 / 编辑页面尚未落地；本 Story 只要求后端发布接口，前端页面在 Story 3.4 中推进。
+- 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，`router/index.ts` 已注册该路由并加上 `meta.requireAuth`；正式发布页已在 Story 3.4 中部分落地。
+- 当前前端发布页已落地；编辑模式尚未落地，仍归入 Story 3.4 / Story 3.2 边界继续处理。
 - Story 2.4 浏览量支持已随详情接口落地；本 Story 新建笔记只需初始化 `viewCount = 0`，不需要额外处理浏览量递增。
 - 2026-04-18 当前 main 工作区代码核对确认：`POST /api/note` 后端链路已实现，包括请求校验、当前用户读取、课程存在性校验、插入 `note` 表、初始化 `viewCount = 0`、写入 `createTime` / `updateTime` 和返回新笔记 ID；仍缺测试或手工验收记录。
 

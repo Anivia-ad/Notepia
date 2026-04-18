@@ -16,9 +16,11 @@
 - 2026-04-15 当前代码核对确认：`Story 2.3` 已完成 `GET /api/note/{id}`、后端详情联表查询、前端 `/notes/:id` 页面、列表详情入口、Markdown 渲染依赖和 API / 权限文档同步；当时尚未合并浏览量递增
 - 2026-04-15 当前代码核对确认：本地注册补充已落地，包含 `POST /api/user/register`、`RegisterRequest`、`User.email`、默认学生角色、默认头像、注册页和前端注册 API；该补充归入认证基础状态，不改变下一推荐 Story
 - 2026-04-16 文档漂移核对确认：`Story 1.4` 归属校验已补回 Epic / Story 文档和 Sprint 2 安全边界说明；它不改变下一推荐 Story，仍随编辑、删除和评论写接口分阶段验收
-- 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`，但正式路由和页面尚未落地；该项记录为 Story 3.4 deferred work
+- 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`；2026-04-18 重新核对确认正式路由和发布页面已落地，原 Story 3.4 deferred work 已关闭
 - 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
 - 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；自动化未能完成 Maven 测试，仍需后端测试或手工验收
+- 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；`pnpm build` 已通过，编辑模式和页面手工验收尚未完成
+- 2026-04-18 当前代码核对确认：Markdown 文件导入已在发布页落地，采用 `FileReader` 回填编辑器，支持 `.md` / `.markdown`、2MB 大小限制、空文件和读取失败提示；`pnpm build` 已通过，仍需手工验收
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -32,8 +34,8 @@
 | Epic 3 | 3.1 | 发布笔记接口 | 进行中 | 后端实现已落地，`story-3.1-note-publish.md` 当前为 review；需补测试或手工验收匿名 `401`、学生发布成功和详情可读 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 待开始 | 依赖更新接口和归属校验 |
 | Epic 3 | 3.3 | 删除自己的笔记 | 待开始 | 依赖删除接口和归属校验 |
-| Epic 3 | 3.4 | 前端笔记发布 / 编辑页面 | 待开始 | 需补 `/note/publish` 路由、创建与编辑页面、课程选择、Markdown 正文编辑和表单校验；当前导航入口已出现但页面未落地 |
-| Epic 3 | 3.5 | Markdown 文件导入 | 待开始 | 需按既定前端 `FileReader` 流程实现 |
+| Epic 3 | 3.4 | 前端笔记发布 / 编辑页面 | 进行中 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存和发布提交已落地，`pnpm build` 已通过；编辑模式和手工验收尚未完成 |
+| Epic 3 | 3.5 | Markdown 文件导入 | 进行中 | `FileReader` 导入代码已落地并进入 review，`pnpm build` 已通过；需补手工导入验收 |
 | Epic 4 | 4.1 | 评论列表查询 | 待开始 | 需补按笔记查询评论接口和详情页渲染 |
 | Epic 4 | 4.2 | 发表评论 | 待开始 | 依赖登录校验、评论创建接口和用户关联 |
 | Epic 4 | 4.3 | 管理员删除评论 | 待开始 | 依赖管理员保护和后台管理视图 |
@@ -61,8 +63,9 @@
 1. 当前优先收尾 `Story 3.1` 发布笔记接口验收，补后端测试或手工验收记录。
 2. Story 3.1 当前明确为 `review`，对应 story 文件为 `docs/exec-plans/active/story-3.1-note-publish.md`。
 3. Story 3.1 验收重点是匿名请求返回 `401`、有效学生 Token 可发布笔记、创建后可通过 `GET /api/note/{id}` 读取 Markdown 正文。
-4. Story 3.1 验收通过后的下一新开发 Story 是 `Story 3.4` 前端笔记发布 / 编辑页面，负责接通当前已出现但尚未注册的 `/note/publish` 前端入口。
-5. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
+4. Story 3.4 已不是待开始状态；下一步应补齐编辑模式边界或拆分到 Story 3.2，并完成页面手工验收。
+5. Story 3.5 已不是待开始状态；下一步应补合法导入、非法扩展名、空文件、读取失败和导入后发布的手工验收。
+6. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
 
 ## Story 2.1 Review Follow-ups
 
