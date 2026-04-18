@@ -68,7 +68,7 @@ SELECT
 | --- | --- | --- |
 | 后端 | Spring Boot + MyBatis | 已接入基础接口 |
 | 前端 | Vue + TypeScript + Element Plus | 已接入课程和笔记页面 |
-| Markdown 渲染 | markdown-it | 用于详情页正文 |
+| Markdown 渲染 | md-editor-v3 MdPreview | 用于详情页正文 |
 | 思维导图 | Markmap.js | 后续 AI 总结 Story 实现 |
 
 ## 6. 代码块

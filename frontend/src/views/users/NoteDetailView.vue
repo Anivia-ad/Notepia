@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import MarkdownIt from 'markdown-it'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { MdPreview } from 'md-editor-v3'
+import 'md-editor-v3/lib/style.css'
 import { getNoteDetail } from '@/api/note'
 import type { NoteDetail } from '@/types/note'
 
@@ -11,69 +12,7 @@ const router = useRouter()
 const note = ref<NoteDetail>()
 const loading = ref(false)
 const errorMessage = ref('')
-const renderedContent = ref('')
-
-const baseMarkdown = new MarkdownIt({
-  html: false,
-  linkify: true,
-  breaks: true,
-})
-
-let mathMarkdownPromise: Promise<MarkdownIt> | undefined
-
-function createMarkdown() {
-  return new MarkdownIt({
-    html: false,
-    linkify: true,
-    breaks: true,
-  })
-}
-
-async function getMathMarkdown() {
-  if (!mathMarkdownPromise) {
-    mathMarkdownPromise = Promise.all([
-      import('markdown-it-texmath'),
-      import('katex/dist/katex.min.css'),
-    ]).then(([texmathModule]) => {
-      const markdown = createMarkdown()
-
-      markdown.use(texmathModule.default, {
-        delimiters: 'dollars',
-        katexOptions: {
-          throwOnError: false,
-          strict: false,
-          trust: false,
-          output: 'htmlAndMathml',
-        },
-      })
-
-      return markdown
-    })
-  }
-
-  return mathMarkdownPromise
-}
-
-async function renderNoteContent(content?: string) {
-  if (!content?.trim()) {
-    renderedContent.value = ''
-    return
-  }
-
-  const normalizedContent = normalizeMarkdownContent(content)
-
-  if (!hasMathContent(normalizedContent)) {
-    renderedContent.value = baseMarkdown.render(normalizedContent)
-    return
-  }
-
-  const mathMarkdown = await getMathMarkdown()
-  renderedContent.value = mathMarkdown.render(normalizedContent)
-}
-
-function hasMathContent(content: string) {
-  return /(^|[^\\])\$\$[\s\S]+?[^\\]\$\$/.test(content) || /(^|[^\\])\$[^\s$][\s\S]*?[^\\\s]\$/.test(content)
-}
+const normalizedContent = computed(() => normalizeMarkdownContent(note.value?.content ?? ''))
 
 function normalizeMarkdownContent(content: string) {
   const lines = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
@@ -128,14 +67,11 @@ async function loadNote() {
 
   loading.value = true
   errorMessage.value = ''
-  renderedContent.value = ''
 
   try {
     note.value = await getNoteDetail(id)
-    await renderNoteContent(note.value.content)
   } catch (error) {
     note.value = undefined
-    renderedContent.value = ''
     errorMessage.value = error instanceof Error ? error.message : '笔记详情加载失败'
   } finally {
     loading.value = false
@@ -149,7 +85,7 @@ onMounted(() => {
 
 <template>
   <main class="note-detail-page">
-    <el-button plain @click="router.back()">返回</el-button>
+    <el-button class="back-button" plain @click="router.back()">返回</el-button>
 
     <el-skeleton v-if="loading" :rows="8" animated class="detail-state" />
 
@@ -163,19 +99,27 @@ onMounted(() => {
     />
 
     <article v-else-if="note" class="note-detail">
-      <p class="eyebrow">{{ note.courseName }}</p>
-      <h1>{{ note.title }}</h1>
+      <header class="note-header">
+        <p class="eyebrow">{{ note.courseName }}</p>
+        <h1>{{ note.title }}</h1>
 
-      <div class="note-meta">
-        <span>{{ note.username }}</span>
-        <span>{{ formatTime(note.createTime) }}</span>
-        <span>浏览 {{ note.viewCount }}</span>
-      </div>
+        <div class="note-meta">
+          <span>{{ note.username }}</span>
+          <span>{{ formatTime(note.createTime) }}</span>
+          <span>浏览 {{ note.viewCount }}</span>
+        </div>
+      </header>
 
-      <el-empty v-if="!renderedContent" description="正文为空" />
+      <el-empty v-if="!normalizedContent" description="正文为空" />
 
       <section v-else class="markdown-content-mask">
-        <div class="markdown-body" v-html="renderedContent"></div>
+        <MdPreview
+          :model-value="normalizedContent"
+          language="zh-CN"
+          preview-theme="github"
+          code-theme="github"
+          :no-mermaid="true"
+        />
       </section>
     </article>
   </main>
@@ -183,17 +127,29 @@ onMounted(() => {
 
 <style scoped>
 .note-detail-page {
-  width: min(920px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 32px 20px;
+  padding: 44px 24px 72px;
 }
 
 .detail-state {
   margin-top: 20px;
 }
 
+.back-button {
+  border-color: #d5dee5;
+  background: #ffffff;
+  color: #53616f;
+  font-weight: 600;
+}
+
 .note-detail {
-  margin-top: 20px;
+  margin-top: 28px;
+}
+
+.note-header {
+  max-width: 980px;
+  margin-bottom: 30px;
 }
 
 .eyebrow {
@@ -205,136 +161,115 @@ onMounted(() => {
 .note-detail h1 {
   margin: 0;
   color: #172026;
-  font-size: 32px;
-  line-height: 1.25;
+  font-size: 40px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.24;
+  text-wrap: balance;
 }
 
 .note-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 14px 0 28px;
+  gap: 10px;
+  margin: 18px 0 0;
   color: #66717d;
   font-size: 14px;
 }
 
-.markdown-body {
-  position: relative;
-  z-index: 1;
-  color: #172026;
-  line-height: 1.75;
+.note-meta span {
+  border: 1px solid #dce5ea;
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: #ffffff;
 }
 
 .markdown-content-mask {
   position: relative;
-  overflow: hidden;
-  border: 1px solid #d6e1e5;
+  overflow: clip;
+  border: 1px solid #d7e0e6;
   border-radius: 8px;
-  padding: 24px;
+  padding: 34px 36px 42px;
   background: #ffffff;
+  box-shadow: 18px 20px 38px rgba(33, 48, 58, 0.08);
 }
 
-.markdown-content-mask::before {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    linear-gradient(180deg, rgba(47, 111, 115, 0.08), rgba(47, 111, 115, 0)),
-    radial-gradient(circle at top right, rgba(47, 111, 115, 0.12), transparent 34%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(23, 32, 38, 0.03),
-      rgba(23, 32, 38, 0.03) 1px,
-      transparent 1px,
-      transparent 28px
-    );
-  content: '';
-  pointer-events: none;
-}
-
-.markdown-body :deep(table) {
+.markdown-content-mask :deep(.md-editor-preview-wrapper) {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  margin: 16px 0 24px;
-  border-collapse: collapse;
-  overflow: hidden;
-  border: 1px solid #cfd9df;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
-.markdown-body :deep(th),
-.markdown-body :deep(td) {
-  border: 1px solid #cfd9df;
-  padding: 10px 12px;
-  text-align: left;
-  vertical-align: top;
-}
-
-.markdown-body :deep(th) {
-  background: #eef5f5;
-  color: #172026;
-  font-weight: 700;
-}
-
-.markdown-body :deep(tr:nth-child(even) td) {
-  background: #f8fbfb;
-}
-
-.markdown-body :deep(code) {
-  border-radius: 4px;
-  padding: 2px 4px;
-  background: #eef3f5;
-  color: #0f4c5c;
-  font-family: Consolas, 'Courier New', monospace;
-  font-size: 0.92em;
-}
-
-.markdown-body :deep(pre) {
-  overflow-x: auto;
-  margin: 12px 0 24px;
-  border: 1px solid #cfd9df;
-  border-radius: 8px;
-  padding: 16px;
-  background: #102027;
-}
-
-.markdown-body :deep(pre code) {
-  display: block;
-  min-width: max-content;
-  border-radius: 0;
+  max-width: none;
   padding: 0;
   background: transparent;
-  color: #f3f7f7;
-  font-size: 14px;
-  line-height: 1.7;
-  white-space: pre;
+  color: #1c2930;
+  font-size: 17px;
+  line-height: 1.86;
 }
 
-.markdown-body :deep(blockquote) {
-  margin: 16px 0 24px;
+.markdown-content-mask :deep(.md-editor-preview) {
+  width: 100%;
+  max-width: none;
+}
+
+.markdown-content-mask :deep(.md-editor-preview h1),
+.markdown-content-mask :deep(.md-editor-preview h2),
+.markdown-content-mask :deep(.md-editor-preview h3) {
+  letter-spacing: 0;
+  color: #142127;
+}
+
+.markdown-content-mask :deep(.md-editor-preview h1) {
+  border-bottom-color: #dbe5ea;
+  font-size: 32px;
+}
+
+.markdown-content-mask :deep(.md-editor-preview h2) {
+  margin-top: 34px;
+  border-bottom-color: #dbe5ea;
+  font-size: 26px;
+}
+
+.markdown-content-mask :deep(.md-editor-preview h3) {
+  margin-top: 26px;
+  font-size: 21px;
+}
+
+.markdown-content-mask :deep(.md-editor-preview p),
+.markdown-content-mask :deep(.md-editor-preview li) {
+  color: #26343c;
+}
+
+.markdown-content-mask :deep(.md-editor-preview blockquote) {
   border-left: 4px solid #2f6f73;
-  padding: 10px 14px;
-  background: #f3f8f8;
-  color: #42515a;
+  border-radius: 0 8px 8px 0;
+  background: #f3f8f6;
+  color: #43535b;
 }
 
-.markdown-body :deep(blockquote p) {
-  margin: 0;
+.markdown-content-mask :deep(.md-editor-preview table) {
+  display: table;
+  width: 100%;
 }
 
-.markdown-body :deep(.katex) {
-  font-size: 1.04em;
+.markdown-content-mask :deep(.md-editor-preview pre) {
+  border-radius: 8px;
 }
 
-.markdown-body :deep(.katex-display) {
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin: 18px 0 24px;
-  padding: 8px 0;
-}
+@media (max-width: 760px) {
+  .note-detail-page {
+    padding: 28px 16px 48px;
+  }
 
-.markdown-body :deep(.katex-display > .katex) {
-  display: inline-block;
-  min-width: max-content;
+  .note-detail h1 {
+    font-size: 30px;
+  }
+
+  .markdown-content-mask {
+    padding: 24px 18px 32px;
+  }
+
+  .markdown-content-mask :deep(.md-editor-preview-wrapper) {
+    font-size: 16px;
+  }
 }
 </style>
