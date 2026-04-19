@@ -34,6 +34,7 @@
 - 看目标产品需求：`docs/product-specs/campus-notes-prd.md`
 - 看接口现状与规划：`docs/references/api-contracts.md`
 - 看角色与权限矩阵：`docs/references/permissions-matrix.md`
+- 看自定义工具与组件用法：`docs/references/utils-and-components.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
 - 看数据结构快照：`docs/generated/db-schema.md`
 
