@@ -51,11 +51,11 @@
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
-- 后端已实现 `POST /api/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 当前进入 review / 待验收
-- 当前 `Story 3.4` 前端笔记发布 / 编辑页面已进入 `in-progress`：发布页和 `/note/publish` 路由已落地，编辑模式尚未落地
+- 后端已实现 `POST /api/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 已通过前后端联调验收
+- 当前 `Story 3.4` 前端笔记发布页已完成：`/note/publish` 路由、登录守卫、课程选择、Markdown 编辑、导入 Markdown、发布提交和详情跳转已通过前后端联调；编辑模式拆分到 `Story 3.2`
 - `Story 1.4` 归属校验作为后续写接口安全补强项同步推进
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
-- 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，状态为 `review` / 待验收
+- 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；异常场景仍需补手工验收
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

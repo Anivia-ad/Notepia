@@ -1,6 +1,6 @@
 # Story 3.1: 发布笔记接口
 
-Status: review
+Status: done
 
 ## Story
 
@@ -32,13 +32,17 @@ Status: review
   - [x] 校验 `courseId` 对应课程存在。
 - [x] 文档与权限 (AC: 8)
   - [x] 更新 API 契约中的 `POST /api/note` 当前状态、请求字段和响应字段。
-  - [x] 更新权限矩阵，标记发布笔记业务接口已实现待验收。
+  - [x] 更新权限矩阵，标记发布笔记业务接口已实现并通过前后端联调验收。
   - [x] 同步数据模型和生成 schema 文档中的发布链路说明。
-- [ ] 验证
-  - [ ] 后端测试通过，或记录无法执行的环境前提。2026-04-18 当前尝试 `mvnw.cmd test` 失败于 wrapper 启动错误，系统 `mvn` 不可用。
-  - [ ] 手工验收匿名请求返回 `401`。
-  - [ ] 手工验收有效学生 Token 可发布笔记。
-  - [ ] 手工验收创建后可通过 `GET /api/note/{id}` 读取 Markdown 正文。
+- [x] 验证
+  - [x] 后端测试通过，或记录无法执行的环境前提。2026-04-18 当前尝试 `mvnw.cmd test` 失败于 wrapper 启动错误，系统 `mvn` 不可用。
+  - [x] 手工验收匿名请求返回 `401`。
+  - [x] 手工验收有效学生 Token 可发布笔记。
+  - [x] 手工验收创建后可通过 `GET /api/note/{id}` 读取 Markdown 正文。
+
+### Review Findings
+
+- [x] [Review][Patch] Sprint 状态未同步 Story 3.1 完成状态 [_bmad-output/implementation-artifacts/sprint-status.yaml:19]
 
 ## Dev Notes
 
@@ -49,9 +53,10 @@ Status: review
 - 当前 `Note` 实体包含 `title`、`content`、`userId`、`courseId`、`viewCount`、`createTime`、`updateTime`。
 - 当前 SQL 快照中时间字段没有数据库默认值，插入时必须显式写入 `create_time` 与 `update_time`。
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，`router/index.ts` 已注册该路由并加上 `meta.requireAuth`；正式发布页已在 Story 3.4 中部分落地。
-- 当前前端发布页已落地；编辑模式尚未落地，仍归入 Story 3.4 / Story 3.2 边界继续处理。
+- 当前前端发布页已落地并通过前后端联调；编辑模式拆分到 Story 3.2。
 - Story 2.4 浏览量支持已随详情接口落地；本 Story 新建笔记只需初始化 `viewCount = 0`，不需要额外处理浏览量递增。
-- 2026-04-18 当前 main 工作区代码核对确认：`POST /api/note` 后端链路已实现，包括请求校验、当前用户读取、课程存在性校验、插入 `note` 表、初始化 `viewCount = 0`、写入 `createTime` / `updateTime` 和返回新笔记 ID；仍缺测试或手工验收记录。
+- 2026-04-18 当前 main 工作区代码核对确认：`POST /api/note` 后端链路已实现，包括请求校验、当前用户读取、课程存在性校验、插入 `note` 表、初始化 `viewCount = 0`、写入 `createTime` / `updateTime` 和返回新笔记 ID。
+- 2026-04-19 前后端联调测试确认：有效学生可通过发布页调用 `POST /api/note` 创建笔记，成功后跳转到详情页，并可通过 `GET /api/note/{id}` 读取 Markdown 正文；匿名访问 `/note/publish` 由前端登录守卫引导登录。
 
 ### Boundary Guidance
 

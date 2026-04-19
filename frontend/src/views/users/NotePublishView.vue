@@ -10,6 +10,14 @@ import { listCourse } from '@/api/course'
 import { createNote } from '@/api/note'
 import type { Course } from '@/types/course'
 import type { NoteCreateRequest } from '@/types/note'
+import { getMarkdownTitleFromFileName, validateMarkdownFile } from '@/utils/markdownImport'
+import {
+  clearNotePublishDraft,
+  getDraftSavedTime,
+  hasNotePublishDraftContent,
+  loadNotePublishDraft,
+  saveNotePublishDraft,
+} from '@/utils/noteDraft'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,8 +30,6 @@ const submitting = ref(false)
 const importing = ref(false)
 const isDragging = ref(false)
 const importedFileName = ref('')
-const maxMarkdownFileSize = 2 * 1024 * 1024
-const draftStorageKey = 'notepia:note-publish-draft'
 
 const form = reactive<NoteCreateRequest>({
   title: '',
@@ -31,20 +37,23 @@ const form = reactive<NoteCreateRequest>({
   courseId: 0,
 })
 
-interface NotePublishDraft {
-  title: string
-  content: string
-  courseId: number
-  savedAt: string
-}
-
 const hasDraftContent = computed(() => {
-  return Boolean(form.title.trim() || form.content.trim() || form.courseId > 0)
+  return hasNotePublishDraftContent(form)
 })
+
+function validateNonBlankText(message: string) {
+  return (_rule: unknown, value: string) => {
+    if (!value || !value.trim()) {
+      return Promise.reject(new Error(message))
+    }
+
+    return Promise.resolve()
+  }
+}
 
 const rules: FormRules<NoteCreateRequest> = {
   title: [
-    { required: true, message: '请输入标题', trigger: 'blur' },
+    { asyncValidator: validateNonBlankText('请输入标题'), trigger: 'blur' },
     { max: 200, message: '标题长度不能超过200字符', trigger: 'blur' },
   ],
   courseId: [
@@ -60,7 +69,7 @@ const rules: FormRules<NoteCreateRequest> = {
       trigger: 'change',
     },
   ],
-  content: [{ required: true, message: '请输入正文', trigger: 'blur' }],
+  content: [{ asyncValidator: validateNonBlankText('请输入正文'), trigger: 'blur' }],
 }
 
 function parseCourseId(value: unknown) {
@@ -73,48 +82,19 @@ function parseCourseId(value: unknown) {
   return parsed
 }
 
-function getDraftSavedTime(savedAt: string) {
-  const date = new Date(savedAt)
-
-  if (Number.isNaN(date.getTime())) {
-    return ''
-  }
-
-  return date.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
 function loadDraft() {
-  const draftText = localStorage.getItem(draftStorageKey)
+  const draft = loadNotePublishDraft()
 
-  if (!draftText) {
+  if (!draft) {
     return
   }
 
-  try {
-    const draft = JSON.parse(draftText) as Partial<NotePublishDraft>
+  form.title = draft.title
+  form.content = draft.content
+  form.courseId = draft.courseId
 
-    if (typeof draft.title === 'string') {
-      form.title = draft.title
-    }
-
-    if (typeof draft.content === 'string') {
-      form.content = draft.content
-    }
-
-    if (typeof draft.courseId === 'number' && draft.courseId > 0) {
-      form.courseId = draft.courseId
-    }
-
-    const savedTime = typeof draft.savedAt === 'string' ? getDraftSavedTime(draft.savedAt) : ''
-    ElMessage.success(savedTime ? `已恢复 ${savedTime} 的草稿` : '已恢复草稿')
-  } catch {
-    localStorage.removeItem(draftStorageKey)
-  }
+  const savedTime = getDraftSavedTime(draft.savedAt)
+  ElMessage.success(savedTime ? `已恢复 ${savedTime} 的草稿` : '已恢复草稿')
 }
 
 function saveDraft() {
@@ -123,19 +103,21 @@ function saveDraft() {
     return
   }
 
-  const draft: NotePublishDraft = {
-    title: form.title,
-    content: form.content,
-    courseId: form.courseId,
-    savedAt: new Date().toISOString(),
-  }
-
-  localStorage.setItem(draftStorageKey, JSON.stringify(draft))
+  saveNotePublishDraft(form)
   ElMessage.success('草稿已暂存到本机')
 }
 
 function clearDraft() {
-  localStorage.removeItem(draftStorageKey)
+  clearNotePublishDraft()
+}
+
+function resetEditorState() {
+  form.title = ''
+  form.content = ''
+  form.courseId = 0
+  importedFileName.value = ''
+  isDragging.value = false
+  void formRef.value?.clearValidate()
 }
 
 async function loadCourses() {
@@ -168,7 +150,7 @@ async function handleSubmit() {
   try {
     const result = await createNote({
       title: form.title.trim(),
-      content: form.content.trim(),
+      content: form.content,
       courseId: form.courseId,
     })
 
@@ -181,34 +163,16 @@ async function handleSubmit() {
 }
 
 function handleCancel() {
+  clearDraft()
+  resetEditorState()
   void router.push('/notes')
 }
 
-function isMarkdownFile(file: File) {
-  const fileName = file.name.toLowerCase()
-  return fileName.endsWith('.md') || fileName.endsWith('.markdown')
-}
-
-function getTitleFromFileName(fileName: string) {
-  return fileName.replace(/\.(md|markdown)$/i, '').trim()
-}
-
-function validateMarkdownFile(file: File) {
-  if (!isMarkdownFile(file)) {
-    ElMessage.error('请选择 .md 或 .markdown 文件')
-    return false
-  }
-
-  if (file.size > maxMarkdownFileSize) {
-    ElMessage.error('Markdown 文件不能超过 2MB')
-    return false
-  }
-
-  return true
-}
-
 function importMarkdownFile(file: File) {
-  if (!validateMarkdownFile(file)) {
+  const validationResult = validateMarkdownFile(file)
+
+  if (!validationResult.valid) {
+    ElMessage.error(validationResult.message || 'Markdown 文件不符合要求')
     return
   }
 
@@ -228,7 +192,7 @@ function importMarkdownFile(file: File) {
     importedFileName.value = file.name
 
     if (!form.title.trim()) {
-      form.title = getTitleFromFileName(file.name)
+      form.title = getMarkdownTitleFromFileName(file.name)
     }
 
     ElMessage.success('Markdown 内容已导入')

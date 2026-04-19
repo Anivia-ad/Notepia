@@ -64,7 +64,7 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
-| `POST` | `/api/note` | 已实现待验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，当前仍需补测试或手工验收 |
+| `POST` | `/api/note` | 已实现并通过联调验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
 
 响应数据说明：
 - 返回 `Result.success(data)` 包装。
@@ -160,7 +160,7 @@
 | --- | --- | --- |
 | `GET` | `/api/note` | 已实现，需继续联调前端列表页 |
 | `GET` | `/api/note/{id}` | 已实现并接入前端详情页 |
-| `POST` | `/api/note` | 已实现待验收 |
+| `POST` | `/api/note` | 已实现并通过联调验收 |
 | `PUT` | `/api/note/{id}` | 计划纳入 MVP |
 | `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
 

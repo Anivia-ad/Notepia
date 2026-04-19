@@ -19,9 +19,10 @@
 - 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`；2026-04-18 重新核对确认正式路由和发布页面已落地，原 Story 3.4 deferred work 已关闭
 - 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
 - 2026-04-19 当前代码核对确认：`NoteDetailView.vue` 已改用 `md-editor-v3` `MdPreview` 渲染 Markdown 正文，并移除项目显式维护的 `markdown-it`、`markdown-it-texmath`、`katex` 直接依赖；Story 2.3 保持已完成，属于实现收敛和样式优化
-- 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；自动化未能完成 Maven 测试，仍需后端测试或手工验收
-- 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；`pnpm build` 已通过，编辑模式和页面手工验收尚未完成
-- 2026-04-18 当前代码核对确认：Markdown 文件导入已在发布页落地，采用 `FileReader` 回填编辑器，支持 `.md` / `.markdown`、2MB 大小限制、空文件和读取失败提示；`pnpm build` 已通过，仍需手工验收
+- 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；2026-04-19 前后端联调已确认发布成功并可读取详情
+- 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；2026-04-19 前后端联调已确认发布主路径成功，编辑模式拆分到 Story 3.2
+- 2026-04-18 当前代码核对确认：Markdown 文件导入已在发布页落地，采用 `FileReader` 回填编辑器，支持 `.md` / `.markdown`、2MB 大小限制、空文件和读取失败提示；合法导入并发布主路径已通过联调，异常场景仍需手工验收
+- 2026-04-19 当前代码核对确认：发布页取消操作已清理本机草稿并重置表单、导入文件名和拖拽态；`pnpm type-check` 通过，`pnpm build` 在当前沙箱环境仍因 `spawn EPERM` 失败
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -32,11 +33,11 @@
 | Epic | Story | 名称 | 当前状态 | 说明 |
 | --- | --- | --- | --- | --- |
 | Epic 1 | 1.4 | 笔记与评论归属校验 | 待开始 | 依赖笔记、评论写接口和当前用户上下文 |
-| Epic 3 | 3.1 | 发布笔记接口 | 进行中 | 后端实现已落地，`story-3.1-note-publish.md` 当前为 review；需补测试或手工验收匿名 `401`、学生发布成功和详情可读 |
+| Epic 3 | 3.1 | 发布笔记接口 | 已完成 | 后端实现已落地，`story-3.1-note-publish.md` 当前为 done；前后端联调已确认学生发布成功和详情可读 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 待开始 | 依赖更新接口和归属校验 |
 | Epic 3 | 3.3 | 删除自己的笔记 | 待开始 | 依赖删除接口和归属校验 |
-| Epic 3 | 3.4 | 前端笔记发布 / 编辑页面 | 进行中 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存和发布提交已落地，`pnpm build` 已通过；编辑模式和手工验收尚未完成 |
-| Epic 3 | 3.5 | Markdown 文件导入 | 进行中 | `FileReader` 导入代码已落地并进入 review，`pnpm build` 已通过；需补手工导入验收 |
+| Epic 3 | 3.4 | 前端笔记发布页面 | 已完成 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存、取消清草稿 / 重置状态和发布提交已落地；2026-04-19 前后端联调已确认发布主路径成功；编辑模式拆分到 Story 3.2 |
+| Epic 3 | 3.5 | Markdown 文件导入 | 进行中 | `FileReader` 导入代码已落地并进入 review，合法导入并发布主路径已通过联调；需补非法扩展名、空文件和读取失败提示验收 |
 | Epic 4 | 4.1 | 评论列表查询 | 待开始 | 需补按笔记查询评论接口和详情页渲染 |
 | Epic 4 | 4.2 | 发表评论 | 待开始 | 依赖登录校验、评论创建接口和用户关联 |
 | Epic 4 | 4.3 | 管理员删除评论 | 待开始 | 依赖管理员保护和后台管理视图 |
@@ -61,12 +62,11 @@
 | Epic 2 | 2.4 | 笔记浏览量支持 | 已完成 | 详情接口访问时先递增 `note.view_count`，再返回包含最新 `viewCount` 的笔记详情；后续后台统计复用该字段 |
 
 ## 建议下一步
-1. 当前优先收尾 `Story 3.1` 发布笔记接口验收，补后端测试或手工验收记录。
-2. Story 3.1 当前明确为 `review`，对应 story 文件为 `docs/exec-plans/active/story-3.1-note-publish.md`。
-3. Story 3.1 验收重点是匿名请求返回 `401`、有效学生 Token 可发布笔记、创建后可通过 `GET /api/note/{id}` 读取 Markdown 正文。
-4. Story 3.4 已不是待开始状态；下一步应补齐编辑模式边界或拆分到 Story 3.2，并完成页面手工验收。
-5. Story 3.5 已不是待开始状态；下一步应补合法导入、非法扩展名、空文件、读取失败和导入后发布的手工验收。
-6. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
+1. `Story 3.1` 发布笔记接口已通过前后端联调验收。
+2. `Story 3.4` 前端发布页已通过前后端联调验收，编辑模式明确拆分到 `Story 3.2`。
+3. `Story 3.5` Markdown 文件导入保持 `review`，合法导入并发布主路径已通过联调，下一步应补非法扩展名、空文件和读取失败提示的手工验收。
+4. Story 3.5 异常场景验收完成后，下一条实现型 Story 应进入 `Story 3.2` 编辑自己的笔记，并同步落地笔记归属校验。
+5. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
 
 ## Story 2.1 Review Follow-ups
 

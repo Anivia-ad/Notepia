@@ -20,8 +20,8 @@
 | 数据库基线 | `AGENTS.md` 指向的 `sheme.sql` 当前未在仓库中找到；当前可核对 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 和 Flyway `V1__init_schema.sql` | 新 agent 容易误用不存在的 bootstrap 文件，需要继续在数据模型文档中显式提示 |
 | 实体对齐 | `User` 已包含 `email`、`role` 和时间字段；`Note` 已支撑列表、详情、浏览量递增和创建，但后续编辑仍需校验实体与 SQL 一致性 | Story 3.2 需要同步核对字段和默认值 |
 | 归属校验 | `Story 1.4` 已补回计划文档，但正式笔记 / 评论写接口尚未提供资源所有者校验闭环 | Story 3.2、3.3 和评论删除能力落地时必须同步验收 Service 层校验 |
-| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、笔记详情和 `/note/publish` 发布页；发布页已接入 Markdown 编辑器、课程选择、草稿暂存、发布提交和 Markdown 文件导入；编辑模式、管理后台、AI、Markmap 流程仍未落地 | Story 3.4 仍需补编辑模式边界和前端验收；下一阶段需继续推进编辑、删除、评论和后台治理 |
-| 验证缺口 | Story 3.1 后端发布链路已实现，但本次自动化无法运行 Maven 测试，仍缺匿名 `401`、学生发布成功和详情可读的验收记录；Story 3.4 / 3.5 前端发布页与 Markdown 导入已通过 2026-04-18 的 `pnpm build`，但仍缺页面级手工验收；2026-04-19 详情页渲染重构后 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑 | 完成 Story 3.1 / 3.4 / 3.5 review 前必须补接口或页面手工验收；后续在非受限环境复跑 `pnpm build` |
+| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、笔记详情和 `/note/publish` 发布页；发布页已接入 Markdown 编辑器、课程选择、草稿暂存、取消清草稿 / 重置状态、发布提交和 Markdown 文件导入；发布主路径已通过前后端联调；编辑模式、管理后台、AI、Markmap 流程仍未落地 | Story 3.4 已完成，编辑模式已拆分到 Story 3.2；下一阶段需继续推进编辑、删除、评论和后台治理 |
+| 验证缺口 | Story 3.1 后端发布链路和 Story 3.4 发布页已通过前后端联调；Story 3.5 合法导入并发布主路径已通过联调，但仍缺非法扩展名、空文件、读取失败提示的异常场景验收；2026-04-19 发布页状态复核后 `pnpm type-check` 通过，完整构建仍受当前沙箱 `spawn EPERM` 限制失败 | 补齐 Story 3.5 异常场景手工验收；后续在非受限环境复跑 `pnpm build` |
 | 前端性能 | 2026-04-18 `pnpm build` 通过，但 Vite 提示 `NotePublishView` 和主 chunk 超过 500 kB；详情页已改用 `md-editor-v3` `MdPreview` 并清理项目显式 Markdown / KaTeX 直接依赖，但 `md-editor-v3` 仍可能保留相关传递依赖 | 后续可考虑对编辑器、预览器、语言包或 Markdown 相关依赖做动态加载 / manual chunks |
 | AI 集成 | 还没有 Spring AI、基于笔记的对话流或 Markmap 渲染 | 更新后的课程项目目标尚未实现 |
 | 异常处理 | 已存在 `GlobalExceptionHandler` 和 `BusinessException`，但仍缺少更完整的业务接口场景联调 | 接口增长后仍需持续验证失败响应是否稳定、可被前端消费 |

@@ -56,7 +56,7 @@
 
 - Story 3.1 笔记发布接口
 - Story 1.4 笔记与评论归属校验（随编辑、删除和评论写接口分阶段落地）
-- Story 3.4 前端笔记发布 / 编辑页面
+- Story 3.4 前端笔记发布页面
 - Story 3.2 笔记编辑与归属校验
 - Story 3.3 笔记删除与归属校验
 - Story 3.5 Markdown 文件导入
@@ -188,16 +188,17 @@
 - `App.vue` 已向已登录用户展示“发布笔记”入口并指向 `/note/publish`。
 - `frontend/src/router/index.ts` 已注册 `/note/publish`，并通过 `meta.requireAuth` 做前端登录守卫。
 - `frontend/src/views/users/NotePublishView.vue` 已落地发布页面，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页。
-- Story 3.4 当前为 `in-progress`：发布页已落地，`pnpm build` 已通过；编辑模式尚未落地，仍需页面手工验收。
+- 发布页取消操作当前会清理本机草稿并重置标题、正文、课程、导入文件名和拖拽态。
+- Story 3.4 当前为 `done`：发布页已落地，2026-04-19 `pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境仍受 `spawn EPERM` 限制失败。前后端联调测试确认 `/note/publish` 可创建笔记，选择课程，编辑 Markdown 正文，导入 Markdown 文件，提交到 `POST /api/note`，成功后跳转到笔记详情页并可读取内容。编辑模式已明确拆分到 Story 3.2。
 
 Markdown 导入状态：
 
-- Story 3.5 当前为 `review`：发布页已实现前端 `FileReader` 导入 `.md` / `.markdown`，包含扩展名、2MB 大小、空文件和读取失败提示；`pnpm build` 已通过。
+- Story 3.5 当前为 `review`：发布页已实现前端 `FileReader` 导入 `.md` / `.markdown`，包含扩展名、2MB 大小、空文件和读取失败提示；`pnpm build` 已通过。合法导入并发布主路径已通过前后端联调，仍需补异常场景手工验收。
 - Markdown 导入保持前端读取并回填编辑器，不新增后端导入接口、对象存储或附件中心。
 
 当前 Story 3.1 状态：
 
-1. Story 3.1 发布笔记接口：`review`
+1. Story 3.1 发布笔记接口：`done`
 
 已核对代码事实：
 
@@ -206,25 +207,26 @@ Markdown 导入状态：
 - `NoteServiceImpl.create()` 已从 `UserContextHolder` 读取当前用户，不信任前端作者 ID。
 - 发布前已通过 `CourseMapper.countById()` 校验课程存在。
 - `NoteMapper.insert()` 已写入 `title`、`content`、`user_id`、`course_id`、`view_count`、`create_time`、`update_time` 并回填新笔记 ID。
-- 当前自动化未完成测试验证：`mvnw.cmd test` 在 PowerShell 环境中未能启动 Maven wrapper，系统 `mvn` 不可用。
+- 当前自动化测试仍受环境限制：`mvnw.cmd test` 在 PowerShell 环境中未能启动 Maven wrapper，系统 `mvn` 不可用。
+- 2026-04-19 前后端联调测试确认：有效学生可通过发布页调用 `POST /api/note` 创建笔记，成功后跳转到详情页，并可通过 `GET /api/note/{id}` 读取 Markdown 正文。
 
 当前进行中 Story：
 
-1. Story 3.4 前端笔记发布 / 编辑页面：`in-progress`（发布页已落地，编辑模式和验收未完成）
+- 暂无。
 
 当前待验收 Story：
 
-1. Story 3.1 发布笔记接口：`review`
-2. Story 3.5 Markdown 文件导入：`review`
+1. Story 3.5 Markdown 文件导入：`review`（合法导入并发布主路径已通过联调，仍需补非法扩展名、空文件、读取失败提示验收）
 
 原因：
 
 - Story 2.3 已完成“课程 -> 笔记列表 -> 笔记详情”的公共浏览闭环，Sprint 1 目标已经具备可演示路径。
 - 本地注册补充已经对齐到当前代码和文档，身份基础不再阻塞学生发布笔记。
-- Story 3.1 后端发布能力已实现但仍待验收；验收通过后，系统即可从只读浏览推进到学生可发布内容。
-- 当前发布入口、发布路由、发布页面和后端发布接口都已实现；下一步应收尾 Story 3.4 的编辑模式边界和页面手工验收，同时补 Story 3.1 的后端接口验收。
-- Story 1.4 已补回为跨写接口安全 Story；它不抢占 Story 3.1，但在 Story 3.2、3.3 和评论删除能力落地时必须同步验收。
-- Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计或 Story 3.1。
+- Story 3.1 后端发布能力已实现并通过前后端联调验收，系统已从只读浏览推进到学生可发布内容。
+- 当前发布入口、发布路由、发布页面和后端发布接口都已实现并通过联调；Story 3.4 的编辑模式边界已明确拆分到 Story 3.2。
+- Story 3.5 合法导入并发布主路径已通过联调，下一步应补非法扩展名、空文件、读取失败提示验收；补齐后进入 Story 3.2。
+- Story 1.4 已补回为跨写接口安全 Story；它将在 Story 3.2、3.3 和评论删除能力落地时同步验收。
+- Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议
 
