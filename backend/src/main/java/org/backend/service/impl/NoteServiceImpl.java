@@ -4,6 +4,7 @@ import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
+import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.CourseMapper;
@@ -100,6 +101,67 @@ public class NoteServiceImpl implements NoteService {
         }
 
         return new NoteCreateResponse(note.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(Integer id, NoteUpdateRequest request) {
+        if (id == null || id < 1) {
+            throw new BusinessException("笔记不存在！");
+        }
+        Integer currentUserId = UserContextHolder.getUserId();
+        if (currentUserId == null) {
+            throw new BusinessException("未登录");
+        }
+
+        Integer noteAuthorId = noteMapper.selectUserIdById(id);
+
+        if (noteAuthorId == null) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        if (!currentUserId.equals(noteAuthorId)) {
+            throw new BusinessException("无权限编辑该笔记");
+        }
+
+        if (courseMapper.countById(request.getCourseId()) == 0) {
+            throw new BusinessException("课程不存在");
+        }
+
+        Note note = new Note();
+        note.setId(id);
+        note.setTitle(request.getTitle().trim());
+        note.setContent(request.getContent());
+        note.setCourseId(request.getCourseId());
+        note.setUpdateTime(LocalDateTime.now());
+
+        int affectedRows = noteMapper.update(note);
+        if (affectedRows == 0) {
+            throw new BusinessException("更新笔记失败");
+        }
+    }
+
+    @Override
+    public NoteDetailVO editDetail(Integer id) {
+        if (id == null || id < 1) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        Integer currentUserId = UserContextHolder.getUserId();
+        if (currentUserId == null) {
+            throw new BusinessException("未登录");
+        }
+
+        NoteDetailVO noteDetail = noteMapper.selectById(id);
+        if (noteDetail == null) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        if (!currentUserId.equals(noteDetail.getUserId())) {
+            throw new BusinessException("无权限编辑该笔记");
+        }
+
+        return noteDetail;
     }
 
     private int normalizePage(Integer page) {

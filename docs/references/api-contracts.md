@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-18。
+已根据当前代码实现进度更新到 2026-04-19。
 
 ## 响应包裹结构
 
@@ -65,6 +65,8 @@
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
 | `POST` | `/api/note` | 已实现并通过联调验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
+| `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 | 通过 `NoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
+| `PUT` | `/api/note/{id}` | 已实现并通过联调验收 | 通过 `NoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属 |
 
 响应数据说明：
 - 返回 `Result.success(data)` 包装。
@@ -84,6 +86,11 @@
 - 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
 - 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
 - 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/note`，发布成功后跳转到 `/notes/{id}`。
+- 编辑回显接口返回 `NoteDetailVO`，字段与详情接口一致，但必须登录且仅作者可访问，不调用 `incrementViewCount(id)`。
+- 编辑笔记请求体使用 `NoteUpdateRequest`，字段为 `title`、`content`、`courseId`。
+- 编辑保存仅更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`，不修改 `note.user_id`、`note.view_count` 或 `note.create_time`。
+- 编辑保存前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属，并通过 `CourseMapper.countById()` 校验课程存在。
+- 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入编辑回显，通过 `updateNote()` 接入 `PUT /api/note/{id}`，保存成功后跳转回 `/notes/{id}`。
 
 ### 认证测试 / 登录态验证
 
@@ -107,6 +114,7 @@
   - `POST /api/comment**`
   - `PUT /api/comment**`
   - `DELETE /api/comment**`
+- 当前会对 `GET /api/note/{id}/edit` 进行登录校验，用于编辑页回显并写入当前用户上下文。
 - 当前会对 `/api/admin/**` 进行登录校验，并将当前用户信息写入 `UserContextHolder`。
 - `AdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员角色校验。
 - Token 通过 `AuthTokenResolver` 解析。
@@ -121,8 +129,8 @@
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，但正式评论发布接口尚未实现。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增和发布笔记接口；编辑、删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
-- 当前前端已实现 `/note/publish` 发布页，包含课程选择、Markdown 编辑器、发布提交和前端 Markdown 文件导入；编辑模式尚未实现。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口和编辑保存接口；删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
+- 当前前端已实现 `/note/publish` 发布页和 `/notes/:id/edit` 编辑页，包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存和前端 Markdown 文件导入；个人中心 / 我的笔记入口尚未实现。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
 
 ## 目标 MVP 接口
@@ -161,7 +169,8 @@
 | `GET` | `/api/note` | 已实现，需继续联调前端列表页 |
 | `GET` | `/api/note/{id}` | 已实现并接入前端详情页 |
 | `POST` | `/api/note` | 已实现并通过联调验收 |
-| `PUT` | `/api/note/{id}` | 计划纳入 MVP |
+| `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 |
+| `PUT` | `/api/note/{id}` | 已实现并通过联调验收 |
 | `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
 
 ### 评论

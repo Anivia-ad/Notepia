@@ -24,9 +24,19 @@
         #{updateTime}
         )
     </insert>
+
     <update id="incrementViewCount">
         update note
         set view_count = view_count + 1
+        where id = #{id}
+    </update>
+
+    <update id="update" parameterType="org.backend.entity.Note">
+        update note
+        set title = #{title},
+        content = #{content},
+        course_id = #{courseId},
+        update_time = #{updateTime}
         where id = #{id}
     </update>
 
@@ -67,6 +77,12 @@
         join course c on n.course_id = c.id
         join user u on n.user_id = u.id
         where n.id = #{id}
+    </select>
+
+    <select id="selectUserIdById" resultType="java.lang.Integer">
+        select user_id
+        from note
+        where id = #{id}
     </select>
 
 

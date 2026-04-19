@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
+import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Result;
 import org.backend.service.NoteService;
 import org.backend.vo.NoteCreateResponse;
@@ -42,4 +43,32 @@ public class NoteController {
         NoteCreateResponse response = noteService.create(request);
         return Result.success(response);
     }
+
+    /**
+     * 笔记回显
+     *
+     * @param id
+     * @return
+     */
+    @GetMapping("/{id}/edit")
+    public Result editDetail(@PathVariable Integer id) {
+        log.info("查询笔记编辑详情(笔记回显)：{}", id);
+        NoteDetailVO noteDetailVO = noteService.editDetail(id);
+        return Result.success(noteDetailVO);
+    }
+
+    /**
+     * 更新用户自己的笔记内容
+     *
+     * @param id
+     * @param request
+     * @return
+     */
+    @PutMapping("/{id}")
+    public Result update(@PathVariable Integer id, @Valid @RequestBody NoteUpdateRequest request) {
+        log.info("编辑笔记：id={}, title={}, courseId={}", id, request.getTitle(), request.getCourseId());
+        noteService.update(id, request);
+        return Result.success();
+    }
+
 }

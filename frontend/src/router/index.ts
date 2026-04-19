@@ -47,6 +47,14 @@ const router = createRouter({
         requireAuth: true,
       },
     },
+    {
+      path: '/notes/:id/edit',
+      name: 'noteEdit',
+      component: () => import('@/views/users/NoteEditView.vue'),
+      meta: {
+        requireAuth: true,
+      },
+    },
   ],
 })
 

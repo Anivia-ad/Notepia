@@ -77,4 +77,32 @@ export async function post<T, D = unknown>(
   return result.data
 }
 
+export async function put<T, D = unknown>(
+  url: string,
+  data?: D,
+  config?: AxiosRequestConfig,
+): Promise<T> {
+  const response = await request.put<ApiResult<T>>(url, data, config)
+  const result = response.data
+
+  if (result.code !== 1) {
+    ElMessage.error(result.message || '请求失败')
+    throw new Error(result.message || '请求失败')
+  }
+
+  return result.data
+}
+
+export async function del<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  const response = await request.delete<ApiResult<T>>(url, config)
+  const result = response.data
+
+  if (result.code !== 1) {
+    ElMessage.error(result.message || '请求失败')
+    throw new Error(result.message || '请求失败')
+  }
+
+  return result.data
+}
+
 export default request

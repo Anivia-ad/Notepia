@@ -76,6 +76,10 @@ public class LoginInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        if ("GET".equalsIgnoreCase(method) && requestURI.matches("^/api/note/\\d+/edit$")) {
+            return true;
+        }
+
         if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method)) {
             return requestURI.startsWith("/api/note") || requestURI.startsWith("/api/comment");
         }

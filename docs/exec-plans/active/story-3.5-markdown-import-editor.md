@@ -1,6 +1,6 @@
 # Story 3.5: Markdown 文件导入
 
-Status: review
+Status: done
 
 ## Story
 
@@ -29,12 +29,12 @@ Status: review
 - [x] 处理读取失败。
 - [x] 导入后回填编辑器，并在标题为空时从文件名生成标题。
 - [x] 前端构建通过。
-- [ ] 手工验收选择导入、拖拽导入、非法文件、空文件和发布提交。
+- [x] 手工验收选择导入、拖拽导入、非法文件、空文件、读取失败和发布提交。
 
 ### Review Findings
 
 - [x] [Review][Patch] Markdown 导入工具文件仍是未跟踪文件，发布页依赖这些 imports，提交或交付时必须纳入变更集 [frontend/src/views/users/NotePublishView.vue:13]
-- [ ] [Review][Patch] Story 3.5 仍缺异常场景验收记录：非法扩展名、空文件和读取失败提示尚未完成 [docs/exec-plans/active/story-3.5-markdown-import-editor.md:34]
+- [x] [Review][Patch] Story 3.5 异常场景验收已完成：非法扩展名、空文件和读取失败提示均正常 [docs/exec-plans/active/story-3.5-markdown-import-editor.md:34]
 
 ## Current Implementation Facts
 
@@ -47,5 +47,5 @@ Status: review
 - 2026-04-18：`pnpm build` 通过，包含 `vue-tsc --build` 与 `vite build`。
 - 构建提示：Markdown 编辑器相关 chunk 偏大，后续性能优化可考虑延迟加载或手动分包。
 - 2026-04-19：前后端联调测试确认合法 Markdown 文件可导入发布页，内容可回填编辑器，并可继续走 `POST /api/note` 发布到详情页。
-- 2026-04-19：code review 确认非法扩展名、2MB 大小限制、空文件和 `FileReader.onerror` 均有对应提示路径；仍需在浏览器中补一次读取失败事件的实际手工验收。
-- 待手工验收：读取失败提示；如需严格页面级验收，非法扩展名和空文件提示也可在浏览器中复核。
+- 2026-04-19：code review 确认非法扩展名、2MB 大小限制、空文件和 `FileReader.onerror` 均有对应提示路径。
+- 2026-04-19：手工验收确认非法扩展名、空文件和读取失败提示均正常；Story 3.5 关闭为 `done`。

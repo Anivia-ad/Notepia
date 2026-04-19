@@ -23,3 +23,5 @@ export interface NoteCreateRequest {
 export interface NoteCreateResponse {
   id: number
 }
+
+export type NoteUpdateRequest = NoteCreateRequest

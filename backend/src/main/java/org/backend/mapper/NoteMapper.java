@@ -17,4 +17,8 @@ public interface NoteMapper {
     int incrementViewCount(Integer id);
 
     int insert(Note note);
+
+    Integer selectUserIdById(Integer id);
+
+    int update(Note note);
 }

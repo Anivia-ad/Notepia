@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-18。
+已根据当前代码实现进度更新到 2026-04-19。
 
 ## 当前后端技术栈
 
@@ -138,6 +138,21 @@
 - 返回：`NoteCreateResponse`，包含新建笔记 ID
 - 状态：后端实现已落地，仍需测试或手工验收
 
+### 笔记编辑流程
+
+- `GET /api/note/{id}/edit`
+- `PUT /api/note/{id}`
+- Controller：`NoteController`
+- DTO：`NoteUpdateRequest`
+- Service：`NoteServiceImpl`
+- Mapper：`NoteMapper`、`CourseMapper`
+- SQL：`NoteMapper.xml`、`CourseMapper.xml`
+- 登录：`GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 均命中 `LoginInterceptor`
+- 回显：`editDetail(id)` 查询 `NoteDetailVO`，校验当前用户是笔记作者，不递增浏览量
+- 更新：`update(id, request)` 校验当前用户、笔记存在性、作者归属和课程存在性
+- 写入：更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`
+- 状态：前后端联调已确认编辑回显和编辑保存均正常
+
 ### 登录态验证流程
 
 - 写操作命中 `LoginInterceptor`
@@ -169,7 +184,7 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 笔记发布接口已实现待验收，笔记编辑、删除接口尚未实现
+- 笔记发布和编辑接口已实现并通过前后端联调验收，笔记删除接口尚未实现
 - 评论正式查询与发布接口
 - 管理员治理接口
 - AI 问答 / 总结 / 思维导图接口
