@@ -68,7 +68,7 @@
           <div class="note-meta">
             <div class="publish-time">
               <el-icon><Clock /></el-icon>
-              {{ formatDate(note.publishTime) }}
+              {{ formatDate(note.createTime) }}
             </div>
           </div>
           
@@ -129,7 +129,7 @@ const router = useRouter()
 interface UserNote {
   id: number
   title: string
-  publishTime: string | Date
+  createTime: string | Date
 }
 
 // ==================== 用户相关 ====================
@@ -157,11 +157,11 @@ const fetchUserNotes = async () => {
   notesLoading.value = true
   try {
     const data = await getUserNotes()
-    // 将 publishTime 字符串转为 Date 对象
+    // 将 createTime 字符串转为 Date 对象
     notes.value = (data || []).map(note => ({
       id: note.id,
       title: note.title,
-      publishTime: note.publishTime ? new Date(note.publishTime) : new Date()
+      createTime: note.createTime ? new Date(note.createTime) : new Date()
     }))
   } catch (error) {
     ElMessage.error('笔记加载失败')
