@@ -1,4 +1,5 @@
 import type { LoginUser, LoginRequest, RegisterRequest, UserProfile, UserStats } from '@/types/user'
+import type { NoteListItem } from '@/types/note'
 import { get, post } from '@/utils/request'
 
 export const login = (data: LoginRequest) => {
@@ -15,4 +16,8 @@ export const getUserProfile = () => {
 
 export const getUserStats = () => {
   return get<UserStats>('/user/stats')
+}
+
+export const getUserNotes = () => {
+  return get<NoteListItem[]>('/user/notes')
 }

@@ -119,8 +119,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
-import { getUserProfile, getUserStats } from '@/api/user'
+import { getUserProfile, getUserStats, getUserNotes } from '@/api/user'
 import type { UserProfile, UserStats } from '@/types/user'
 
 const router = useRouter()
@@ -157,21 +156,15 @@ const notesLoading = ref(false)
 const fetchUserNotes = async () => {
   notesLoading.value = true
   try {
-    const response = await axios.get<{ code: number; message: string; data: UserNote[] }>('/api/user/notes')
-    const { code, message, data } = response.data
-    
-    if (code === 1) {
-      // 将 publishTime 字符串转为 Date 对象
-      notes.value = (data || []).map(note => ({
-        id: note.id,
-        title: note.title,
-        publishTime: note.publishTime ? new Date(note.publishTime) : new Date()
-      }))
-    } else {
-      ElMessage.error(message || '笔记加载失败')
-    }
+    const data = await getUserNotes()
+    // 将 publishTime 字符串转为 Date 对象
+    notes.value = (data || []).map(note => ({
+      id: note.id,
+      title: note.title,
+      publishTime: note.publishTime ? new Date(note.publishTime) : new Date()
+    }))
   } catch (error) {
-    ElMessage.error('网络错误，请稍后重试')
+    ElMessage.error('笔记加载失败')
     console.error('获取用户笔记失败:', error)
   } finally {
     notesLoading.value = false

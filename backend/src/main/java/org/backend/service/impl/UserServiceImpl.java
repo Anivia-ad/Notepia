@@ -8,10 +8,12 @@ import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.entity.User;
 import org.backend.exception.BusinessException;
+import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.BeanUtils;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -28,6 +31,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private NoteMapper noteMapper;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -110,6 +116,18 @@ public class UserServiceImpl implements UserService {
     public UserStatsVO getUserStats(Integer userId) {
         UserStatsVO statsVO = userMapper.getUserStatsById(userId);
         return statsVO;
+    }
+
+    /**
+     * 获取当前登录用户的笔记列表
+     *
+     * @param userId
+     * @return List<NoteListItemVO>
+     */
+    @Override
+    public List<NoteListItemVO> getUserNotes(Integer userId) {
+        List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId);
+        return notes;
     }
 
     private LoginResponse buildLoginResponse(User user) {

@@ -1,6 +1,7 @@
 package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
@@ -24,4 +25,8 @@ public interface NoteMapper {
     Integer selectUserIdById(Integer id);
 
     int update(Note note);
+
+    @Select("SELECT note.id, title, course_id, user_id, user.username, view_count, " +
+            "note.create_time FROM note , user WHERE user_id = #{userId} and user.id = user_id;")
+    List<NoteListItemVO> getNotesByUserId(Integer userId);
 }

@@ -12,10 +12,13 @@ import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -51,5 +54,12 @@ public class UserController {
         Integer userId = UserContextHolder.getUserId();
         UserStatsVO stats = userService.getUserStats(userId);
         return Result.success(stats);
+    }
+
+    @GetMapping("/notes")
+    public Result<List<NoteListItemVO>> getUserNotes() {
+        Integer userId = UserContextHolder.getUserId();
+        List<NoteListItemVO> notes = userService.getUserNotes(userId);
+        return Result.success(notes);
     }
 }
