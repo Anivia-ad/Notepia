@@ -21,10 +21,9 @@ export interface LoginUser {
 export interface UserProfile {
   userId: number
   username: string
-  signature: string
+  email: string
   avatar: string
-  followers: number
-  following: number
+  role: number
 }
 
 export interface UserStats {

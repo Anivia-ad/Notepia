@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.backend.entity.User;
-import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 
 @Mapper
@@ -24,9 +23,9 @@ public interface UserMapper {
 
     int insert(User user);
 
-    @Select("select username, email, password, avatar, role, create_time, update_time, signature, followers, following from user where id = #{userId}")
+    @Select("select id, username, email, password, avatar, role, create_time, update_time from user where id = #{userId}")
     User getUserById(Integer userId);
 
-    @Select("select total_notes,total_views,total_collections from user_status where user_id = #{userId}")
+    @Select("select count(*) as total_notes, coalesce(sum(view_count), 0) as total_views, 0 as total_collections from note where user_id = #{userId}")
     UserStatsVO getUserStatsById(Integer userId);
 }

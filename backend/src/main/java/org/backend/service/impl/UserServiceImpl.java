@@ -16,7 +16,6 @@ import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -107,9 +106,17 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserProfileVO getUserProfile(Integer userId) {
         final User user = userMapper.getUserById(userId);
-        UserProfileVO profileVO = new UserProfileVO();
-        BeanUtils.copyProperties(user, profileVO);
-        return profileVO;
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        return new UserProfileVO(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getAvatar(),
+                user.getRole()
+        );
     }
 
     @Override

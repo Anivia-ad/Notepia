@@ -30,6 +30,7 @@
   - `/notes/:id`
   - `/notes/:id/edit`
   - `/note/publish`
+  - `/user/personal-center`
 - 当前 `/` 重定向到 `/courses`。
 - 当前正式业务页面包括：
   - `src/views/users/CourseListView.vue`
@@ -37,6 +38,7 @@
   - `src/views/users/NoteDetailView.vue`
   - `src/views/users/NoteEditView.vue`
   - `src/views/users/NotePublishView.vue`
+  - `src/views/users/PersonalCenter.vue`
   - `src/views/users/LoginView.vue`
   - `src/views/users/RegisterView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
@@ -44,6 +46,7 @@
 - 当前发布页已接入课程选择、Markdown 编辑器、草稿暂存、`POST /api/note` 提交和成功后跳转详情页。
 - 当前编辑页已接入 `GET /api/note/{id}/edit` 回显和 `PUT /api/note/{id}` 保存，保存成功后跳转详情页。
 - 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search` 获取后端分页搜索结果；下拉面板每页展示 6 条并使用紧凑分页，不再使用 Fuse.js 本地全局搜索。
+- 当前个人中心已接入 `/user/personal-center` 路由，通过 `GET /api/user/profile`、`GET /api/user/stats` 和 `GET /api/user/notes` 展示当前用户基础资料、统计数据和本人笔记列表。
 - 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前详情页已使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留对种子数据缩进正文的规范化处理。
 - 当前已建立前端请求和类型基础设施：
@@ -83,7 +86,6 @@
 
 当前还没有正式落地：
 
-- 个人中心 / 我的笔记入口
 - 管理后台路由与布局
 - AI 对话 UI
 - Markmap 思维导图渲染页面

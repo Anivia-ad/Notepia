@@ -34,6 +34,9 @@
 | --- | --- | --- | --- |
 | `POST` | `/api/user/login` | 已实现 | 通过 `LoginController.login()` 接收用户名密码并返回登录结果 |
 | `POST` | `/api/user/register` | 已实现 | 通过 `UserController.register()` 创建本地学生账号并返回登录结果 |
+| `GET` | `/api/user/profile` | 已实现 | 返回当前登录用户基础资料 |
+| `GET` | `/api/user/stats` | 已实现 | 返回当前登录用户笔记统计 |
+| `GET` | `/api/user/notes` | 已实现 | 返回当前登录用户发布的笔记列表 |
 
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
@@ -46,6 +49,13 @@
 - JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
 - Better Auth 不作为当前项目认证方案；第三方登录目标方案为 Spring Security OAuth2 Client + 项目自签 JWT。
 - Google / GitHub 第三方登录尚未实现。
+
+个人中心接口补充说明：
+- `/api/user/profile` 必须登录访问，返回 `UserProfileVO`，字段包含 `userId`、`username`、`email`、`avatar`、`role`。
+- `/api/user/profile` 当前只返回现有用户表可支撑的基础资料。
+- `/api/user/stats` 必须登录访问，返回 `UserStatsVO`，字段包含 `totalNotes`、`totalViews`、`totalCollections`。
+- `/api/user/stats` 当前基于 `note` 表聚合当前用户的笔记数量和浏览量；收藏量在收藏能力落地前返回 `0`。
+- `/api/user/notes` 必须登录访问，返回 `List<NoteListItemVO>`，用于个人中心展示当前用户发布的笔记。
 
 ### 课程
 
@@ -120,6 +130,7 @@
   - `PUT /api/comment**`
   - `DELETE /api/comment**`
 - 当前会对 `GET /api/note/{id}/edit` 进行登录校验，用于编辑页回显并写入当前用户上下文。
+- 当前会对 `/api/user/profile`、`/api/user/stats`、`/api/user/notes` 进行登录校验，用于个人中心读取当前登录用户资料、统计和笔记列表。
 - 当前会对 `/api/admin/**` 进行登录校验，并将当前用户信息写入 `UserContextHolder`。
 - `AdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员角色校验。
 - Token 通过 `AuthTokenResolver` 解析。
@@ -135,7 +146,7 @@
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
 - 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口和编辑保存接口；删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
-- 当前前端已实现 `/note/publish` 发布页和 `/notes/:id/edit` 编辑页，包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存和前端 Markdown 文件导入；个人中心 / 我的笔记入口尚未实现。
+- 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心页面；发布和编辑包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存和前端 Markdown 文件导入。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
 
 ## 目标 MVP 接口

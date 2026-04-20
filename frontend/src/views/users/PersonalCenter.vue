@@ -9,11 +9,11 @@
         <div class="user-details">
           <p class="profile-kicker">个人中心</p>
           <h1 class="nickname">{{ userInfo.username }}</h1>
-          <p class="signature">{{ userInfo.signature || '记录课程重点，沉淀自己的知识路径。' }}</p>
+          <p class="profile-email">{{ userInfo.email || '邮箱暂未设置' }}</p>
           <div class="profile-stats">
-            <span>粉丝 {{ formatNumber(userInfo.followers) }}</span>
-            <span>关注 {{ userInfo.following }}</span>
+            <span>{{ roleLabel }}</span>
             <span>笔记 {{ userStats.totalNotes }}</span>
+            <span>阅读 {{ formatNumber(userStats.totalViews) }}</span>
           </div>
         </div>
       </div>
@@ -137,10 +137,9 @@ interface UserNote {
 const userInfo = ref<UserProfile>({
   userId: 0,
   username: '',
-  signature: '',
+  email: '',
   avatar: '',
-  followers: 0,
-  following: 0
+  role: 0
 })
 
 const userStats = ref<UserStats>({
@@ -186,6 +185,8 @@ const displayedNotes = computed(() => {
 })
 
 const activeTab = ref('home')
+
+const roleLabel = computed(() => userInfo.value.role === 1 ? '管理员' : '学生')
 
 async function loadUserProfile() {
   try {
@@ -349,7 +350,7 @@ const viewNote = (id: number) => {
   overflow-wrap: anywhere;
 }
 
-.user-details .signature {
+.user-details .profile-email {
   max-width: 620px;
   margin: 12px 0 0;
   color: var(--pc-muted);
