@@ -19,9 +19,9 @@
 
 ### 3.1 当前现实
 
-- 后端当前已实现 `GET /api/course`、`POST /api/user/login`、`POST /api/user/register`、`GET /api/note`、`GET /api/note/search-index`、`GET /api/note/{id}`、`POST /api/note`、`GET /api/note/{id}/edit` 和 `PUT /api/note/{id}`，并具备基础 JWT / 管理员拦截能力
+- 后端当前已实现 `GET /api/course`、`POST /api/user/login`、`POST /api/user/register`、`GET /api/note`、`GET /api/note/search`、`GET /api/note/{id}`、`POST /api/note`、`GET /api/note/{id}/edit` 和 `PUT /api/note/{id}`，并具备基础 JWT / 管理员拦截能力
 - 后端已有 `Course`、`Note`、`Comment`、`User`、`Result` 等基础实体
-- 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入登录、注册、课程列表、笔记列表、笔记详情、顶部笔记搜索、`/note/publish` 发布页和 `/notes/:id/edit` 编辑页；发布页已支持 Markdown 编辑和前端文件导入
+- 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入登录、注册、课程列表、笔记列表、笔记详情、顶部后端分页笔记搜索、`/note/publish` 发布页和 `/notes/:id/edit` 编辑页；发布页已支持 Markdown 编辑和前端文件导入
 
 ### 3.2 目标形态
 

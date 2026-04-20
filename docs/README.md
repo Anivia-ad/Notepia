@@ -49,7 +49,7 @@
 - 前端已有 `/login` 和 `/register` 页面
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
 - 前端已接入笔记列表业务页：`/notes` 调用 `GET /api/note` 展示分页笔记列表，`/courses` 的 `查看笔记` 入口会跳转到 `/notes?courseId=`
-- 前端顶部导航已接入笔记搜索：`GET /api/note/search-index` 返回最近 100 篇公开笔记索引，前端做本地模糊搜索且不会递增浏览量
+- 前端顶部导航已接入笔记搜索：`GET /api/note/search` 返回后端分页搜索结果，前端下拉面板每页展示 6 条且不会递增浏览量
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐

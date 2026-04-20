@@ -4,6 +4,7 @@ import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
+import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
@@ -52,8 +53,19 @@ public class NoteServiceImpl implements NoteService {
     }
 
     @Override
-    public List<NoteSearchItemVO> searchIndex() {
-        return noteMapper.searchIndex(100);
+    public PageResult<NoteSearchItemVO> search(NoteSearchQueryParam queryParam) {
+        String keyword = queryParam.getKeyword() == null ? "" : queryParam.getKeyword().trim();
+        if (keyword.isEmpty()) {
+            return new PageResult<>(0L, List.of());
+        }
+
+        int page = normalizePage(queryParam.getPage());
+        int pageSize = normalizeSearchPageSize(queryParam.getPageSize());
+        PageHelper.startPage(page, pageSize);
+
+        List<NoteSearchItemVO> noteList = noteMapper.search(keyword);
+        Page<NoteSearchItemVO> p = (Page<NoteSearchItemVO>) noteList;
+        return new PageResult<>(p.getTotal(), p.getResult());
     }
 
     @Override
@@ -177,6 +189,14 @@ public class NoteServiceImpl implements NoteService {
     private int normalizePageSize(Integer pageSize) {
         if (pageSize == null || pageSize < 1) {
             return 10;
+        }
+
+        return Math.min(pageSize, 50);
+    }
+
+    private int normalizeSearchPageSize(Integer pageSize) {
+        if (pageSize == null || pageSize < 1) {
+            return 6;
         }
 
         return Math.min(pageSize, 50);

@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 顶部搜索使用的公开索引项，不递增浏览量。
+ * 顶部搜索使用的公开搜索结果项，不递增浏览量。
  */
 @Data
 @NoArgsConstructor

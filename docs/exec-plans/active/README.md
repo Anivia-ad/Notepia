@@ -35,6 +35,7 @@
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
+- 顶部搜索已按当前代码从 `GET /api/note/search-index` + Fuse.js 本地索引，调整为 `GET /api/note/search` 后端分页搜索；`GlobalNoteSearch` 通过组合式函数请求搜索结果，下拉面板每页展示 6 条，并继续避免调用详情接口递增浏览量。
 - `POST /api/note` 后端发布链路已在当前 main 工作区代码中落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteService.create()`、课程存在性校验和 `NoteMapper.insert()`，并已通过前后端联调验收。
 - `/note/publish` 前端发布页已在当前 main 工作区代码中落地，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页，并已通过前后端联调验收。
 - Markdown 文件导入已在发布页中落地，采用前端 `FileReader` 回填编辑器，不涉及后端上传或对象存储；合法导入并发布主路径已通过前后端联调。

@@ -1,124 +1,111 @@
 <script setup lang="ts">
-import Fuse from 'fuse.js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
-import { listNoteSearchIndex } from '@/api/note'
-import type { NoteSearchItem } from '@/types/note'
+import { useNoteSearch } from '@/composables/useNoteSearch'
 
 const route = useRoute()
 const router = useRouter()
-const searchKeyword = ref('')
 const searchFocused = ref(false)
-const searchLoading = ref(false)
-const searchError = ref('')
-const searchIndex = ref<NoteSearchItem[]>([])
-
-const searchFuse = computed(() => {
-  return new Fuse(searchIndex.value, {
-    keys: [
-      { name: 'title', weight: 0.5 },
-      { name: 'username', weight: 0.25 },
-      { name: 'content', weight: 0.25 },
-    ],
-    threshold: 0.35,
-    ignoreLocation: true,
-    includeMatches: true,
-    minMatchCharLength: 1,
-  })
-})
-
-const searchResults = computed(() => {
-  const keyword = searchKeyword.value.trim()
-
-  if (!keyword) {
-    return []
-  }
-
-  return searchFuse.value.search(keyword, { limit: 6 }).map((result) => ({
-    note: result.item,
-    matchedField: getMatchedField(result.matches),
-    snippet: getSearchSnippet(result.item, result.matches),
-  }))
-})
+let searchBlurTimer: ReturnType<typeof window.setTimeout> | undefined
+let searchPointerInside = false
+const {
+  keyword: searchKeyword,
+  loading: searchLoading,
+  error: searchError,
+  results: searchResults,
+  total: searchTotal,
+  page: searchPage,
+  pageSize: searchPageSize,
+  scheduleSearch,
+  reset: resetSearchResults,
+} = useNoteSearch()
 
 const showSearchPanel = computed(() => {
   return searchFocused.value && Boolean(searchKeyword.value.trim())
 })
 
-onMounted(() => {
-  void loadSearchIndex()
-})
-
 watch(
   () => route.fullPath,
   () => {
+    cancelSearchBlurTimer()
     searchFocused.value = false
   },
 )
 
-async function loadSearchIndex() {
-  searchLoading.value = true
-  searchError.value = ''
+onUnmounted(() => {
+  cancelSearchBlurTimer()
+})
 
-  try {
-    searchIndex.value = await listNoteSearchIndex()
-  } catch (error) {
-    searchIndex.value = []
-    searchError.value = error instanceof Error ? error.message : '搜索索引加载失败'
-  } finally {
-    searchLoading.value = false
+function cancelSearchBlurTimer() {
+  if (searchBlurTimer !== undefined) {
+    window.clearTimeout(searchBlurTimer)
+    searchBlurTimer = undefined
   }
 }
 
-function getMatchedField(matches: unknown) {
-  const matchList = Array.isArray(matches) ? matches : []
-  const firstMatch = matchList[0] as { key?: string } | undefined
-
-  if (firstMatch?.key === 'title') {
-    return '标题'
-  }
-
-  if (firstMatch?.key === 'username') {
-    return '作者'
-  }
-
-  return '正文'
+function closeSearchPanel() {
+  cancelSearchBlurTimer()
+  searchFocused.value = false
 }
 
-function getSearchSnippet(note: NoteSearchItem, matches: unknown) {
-  const matchList = Array.isArray(matches) ? matches : []
-  const contentMatch = matchList.find((match) => {
-    return (match as { key?: string }).key === 'content'
-  }) as { indices?: [number, number][] } | undefined
-
-  if (contentMatch?.indices?.[0]) {
-    return excerptText(note.content, contentMatch.indices[0][0])
-  }
-
-  return excerptText(note.content || note.title, 0)
-}
-
-function excerptText(value: string, matchStart: number) {
-  const plainText = value
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#>*_`[\]()~-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  const start = Math.max(0, matchStart - 24)
-  const snippet = plainText.slice(start, start + 76)
-
-  return `${start > 0 ? '...' : ''}${snippet}${start + 76 < plainText.length ? '...' : ''}`
-}
-
-function handleSearchBlur() {
-  window.setTimeout(() => {
-    searchFocused.value = false
+function scheduleSearchBlur() {
+  cancelSearchBlurTimer()
+  searchBlurTimer = window.setTimeout(() => {
+    if (!searchPointerInside) {
+      searchFocused.value = false
+    }
+    searchBlurTimer = undefined
   }, 160)
 }
 
+function handleSearchFocusIn() {
+  cancelSearchBlurTimer()
+  searchFocused.value = true
+}
+
+function handleSearchPointerDown() {
+  cancelSearchBlurTimer()
+  searchFocused.value = true
+}
+
+function handleSearchFocusOut(event: FocusEvent) {
+  const nextTarget = event.relatedTarget
+
+  if (event.currentTarget instanceof HTMLElement && nextTarget instanceof Node) {
+    if (event.currentTarget.contains(nextTarget)) {
+      return
+    }
+  }
+
+  scheduleSearchBlur()
+}
+
+function handleSearchPointerEnter() {
+  searchPointerInside = true
+  cancelSearchBlurTimer()
+}
+
+function handleSearchPointerLeave() {
+  searchPointerInside = false
+
+  if (!hasSearchFocus()) {
+    scheduleSearchBlur()
+  }
+}
+
+function hasSearchFocus() {
+  return (
+    document.activeElement instanceof HTMLElement &&
+    Boolean(document.activeElement.closest('.global-search'))
+  )
+}
+
 async function handleSearchSubmit() {
+  if (searchLoading.value) {
+    return
+  }
+
   const firstResult = searchResults.value[0]
 
   if (!firstResult) {
@@ -130,25 +117,42 @@ async function handleSearchSubmit() {
 
 async function openSearchResult(id: number) {
   searchKeyword.value = ''
-  searchFocused.value = false
+  closeSearchPanel()
+  resetSearchResults()
   await router.push(`/notes/${id}`)
+}
+
+function handleSearchFocus() {
+  cancelSearchBlurTimer()
+  searchFocused.value = true
+  if (searchKeyword.value.trim()) {
+    scheduleSearch(0)
+  }
 }
 </script>
 
 <template>
-  <form class="global-search" role="search" @submit.prevent="handleSearchSubmit">
+  <form
+    class="global-search"
+    role="search"
+    @submit.prevent="handleSearchSubmit"
+    @focusin="handleSearchFocusIn"
+    @focusout="handleSearchFocusOut"
+    @pointerdown="handleSearchPointerDown"
+    @pointerenter="handleSearchPointerEnter"
+    @pointerleave="handleSearchPointerLeave"
+  >
     <el-input
       v-model="searchKeyword"
       clearable
       :prefix-icon="Search"
       placeholder="搜索标题、作者、正文"
-      @focus="searchFocused = true"
-      @blur="handleSearchBlur"
-      @clear="searchFocused = false"
+      @focus="handleSearchFocus"
+      @clear="closeSearchPanel"
     />
 
     <div v-if="showSearchPanel" class="search-panel">
-      <p v-if="searchLoading" class="search-state">正在建立搜索索引...</p>
+      <p v-if="searchLoading" class="search-state">正在搜索笔记...</p>
       <p v-else-if="searchError" class="search-state search-error">{{ searchError }}</p>
 
       <template v-else-if="searchResults.length">
@@ -162,10 +166,22 @@ async function openSearchResult(id: number) {
         >
           <span class="search-result-title">{{ result.note.title }}</span>
           <span class="search-result-meta">
-            {{ result.matchedField }} · {{ result.note.username }} · {{ result.note.courseName }}
+            {{ result.note.username }} · {{ result.note.courseName }}
           </span>
           <span class="search-result-snippet">{{ result.snippet }}</span>
         </button>
+
+        <el-pagination
+          v-if="searchTotal > searchPageSize"
+          v-model:current-page="searchPage"
+          small
+          :page-size="searchPageSize"
+          :pager-count="5"
+          :total="searchTotal"
+          layout="prev, pager, next"
+          class="search-pagination"
+          @mousedown.prevent
+        />
       </template>
 
       <p v-else class="search-state">没有匹配的笔记</p>
@@ -258,6 +274,12 @@ async function openSearchResult(id: number) {
 .search-result-meta {
   color: #2f6f73;
   font-weight: 700;
+}
+
+.search-pagination {
+  justify-content: center;
+  padding: 8px 10px 10px;
+  border-top: 1px solid #edf1f5;
 }
 
 @media (max-width: 640px) {
