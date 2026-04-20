@@ -43,13 +43,13 @@
 - 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；该路由和正式发布页面已经落地，并通过 `meta.requireAuth` 做前端登录守卫。
 - 当前发布页已接入课程选择、Markdown 编辑器、草稿暂存、`POST /api/note` 提交和成功后跳转详情页。
 - 当前编辑页已接入 `GET /api/note/{id}/edit` 回显和 `PUT /api/note/{id}` 保存，保存成功后跳转详情页。
-- 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search-index` 拉取最近笔记索引并做本地模糊搜索。
+- 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search` 获取后端分页搜索结果；下拉面板每页展示 6 条并使用紧凑分页，不再使用 Fuse.js 本地全局搜索。
 - 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前详情页已使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留对种子数据缩进正文的规范化处理。
 - 当前已建立前端请求和类型基础设施：
   - `src/utils/request.ts`：Axios + Element Plus 的请求封装
   - `src/api/course.ts`：课程列表 API 封装
-  - `src/api/note.ts`：分页笔记列表、顶部搜索索引、笔记详情、发布、编辑回显和编辑保存 API 封装
+  - `src/api/note.ts`：分页笔记列表、顶部后端分页搜索、笔记详情、发布、编辑回显和编辑保存 API 封装
   - `src/api/user.ts`：登录与注册 API 封装
   - `src/types/apiResult.ts`：后端 `Result` 响应包装类型
   - `src/types/course.ts`：课程类型

@@ -61,8 +61,8 @@
         order by n.create_time desc, n.id desc
     </select>
 
-    <!--顶部搜索索引需要正文，但不能调用详情接口，避免递增浏览量-->
-    <select id="searchIndex" resultType="org.backend.vo.NoteSearchItemVO">
+    <!--顶部搜索结果需要正文生成摘要，但不能调用详情接口，避免递增浏览量-->
+    <select id="search" resultType="org.backend.vo.NoteSearchItemVO">
         select n.id,
         n.title,
         n.content,
@@ -75,8 +75,10 @@
         from note n
         join course c on n.course_id = c.id
         join user u on n.user_id = u.id
+        where n.title like concat('%', #{keyword}, '%')
+        or n.content like concat('%', #{keyword}, '%')
+        or u.username like concat('%', #{keyword}, '%')
         order by n.create_time desc, n.id desc
-        limit #{limit}
     </select>
 
     <select id="selectById" resultType="org.backend.vo.NoteDetailVO">

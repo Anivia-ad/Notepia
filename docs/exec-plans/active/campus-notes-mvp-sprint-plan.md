@@ -177,6 +177,13 @@
 - `GET /api/note/{id}` 当前会先递增 `note.view_count`，再返回包含最新 `viewCount` 的详情数据。
 - `Story 2.4` 不再作为后台统计前的独立 backlog 项；后续统计接口复用现有 `note.view_count` 口径。
 
+顶部搜索补充状态：
+
+- `GET /api/note/search-index` 已被当前代码替换为 `GET /api/note/search` 后端分页搜索接口。
+- 搜索接口支持 `keyword`、`page`、`pageSize`，匹配标题、正文和作者名，返回 `PageResult<NoteSearchItemVO>`，不调用详情逻辑，也不递增浏览量。
+- 前端 `GlobalNoteSearch` 已移除 Fuse.js 本地全量索引方案，改由 `useNoteSearch()` 请求后端搜索结果并在下拉面板中分页展示。
+- 该改动属于公共浏览体验和性能边界收敛，不改变 Sprint 2 当前主线；下一条实现型 Story 仍是 Story 3.3。
+
 笔记详情渲染补充状态：
 
 - `frontend/src/views/users/NoteDetailView.vue` 当前使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并继续保留 `normalizeMarkdownContent()` 处理种子数据中的缩进正文。

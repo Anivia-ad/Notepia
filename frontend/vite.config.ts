@@ -42,10 +42,6 @@ export default defineConfig({
             return 'http-client'
           }
 
-          if (id.includes('fuse.js')) {
-            return 'search'
-          }
-
           if (id.includes('element-plus') || id.includes('@element-plus')) {
             return 'element-plus'
           }

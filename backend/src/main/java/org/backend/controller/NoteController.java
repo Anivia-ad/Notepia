@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
+import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Result;
 import org.backend.service.NoteService;
@@ -14,8 +15,6 @@ import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -33,11 +32,11 @@ public class NoteController {
         return Result.success(pageResult);
     }
 
-    @GetMapping("/search-index")
-    public Result searchIndex() {
-        log.info("查询顶部搜索索引");
-        List<NoteSearchItemVO> notes = noteService.searchIndex();
-        return Result.success(notes);
+    @GetMapping("/search")
+    public Result search(NoteSearchQueryParam queryParam) {
+        log.info("分页搜索笔记：{}", queryParam);
+        PageResult<NoteSearchItemVO> pageResult = noteService.search(queryParam);
+        return Result.success(pageResult);
     }
 
     @GetMapping("/{id}")

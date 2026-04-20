@@ -18,6 +18,7 @@
 - 2026-04-16 文档漂移核对确认：`Story 1.4` 归属校验已补回 Epic / Story 文档和 Sprint 2 安全边界说明；它不改变下一推荐 Story，仍随编辑、删除和评论写接口分阶段验收
 - 2026-04-17 当前代码核对确认：`App.vue` 已显示“发布笔记”入口并指向 `/note/publish`；2026-04-18 重新核对确认正式路由和发布页面已落地，原 Story 3.4 deferred work 已关闭
 - 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
+- 2026-04-20 当前代码核对确认：顶部搜索已从 `GET /api/note/search-index` + Fuse.js 本地索引调整为 `GET /api/note/search` 后端分页搜索；前端通过 `useNoteSearch()` 调用后端并在下拉面板分页展示，搜索不调用详情接口、不递增浏览量
 - 2026-04-19 当前代码核对确认：`NoteDetailView.vue` 已改用 `md-editor-v3` `MdPreview` 渲染 Markdown 正文，并移除项目显式维护的 `markdown-it`、`markdown-it-texmath`、`katex` 直接依赖；Story 2.3 保持已完成，属于实现收敛和样式优化
 - 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；2026-04-19 前后端联调已确认发布成功并可读取详情
 - 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；2026-04-19 前后端联调已确认发布主路径成功，编辑模式拆分到 Story 3.2

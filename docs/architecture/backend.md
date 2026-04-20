@@ -114,14 +114,17 @@
 - SQL：`NoteMapper.xml`
 - 返回：`PageResult<NoteListItemVO>`，列表项不包含 `content` Markdown 正文
 
-### 顶部笔记搜索索引流程
+### 顶部笔记后端分页搜索流程
 
-- `GET /api/note/search-index`
+- `GET /api/note/search`
 - Controller：`NoteController`
+- DTO：`NoteSearchQueryParam`
 - Service：`NoteServiceImpl`
 - Mapper：`NoteMapper`
 - SQL：`NoteMapper.xml`
-- 返回：`List<NoteSearchItemVO>`，包含最近 100 篇笔记的标题、正文、课程、作者、浏览量和创建时间
+- 参数：`keyword`、`page`、`pageSize`
+- 返回：`PageResult<NoteSearchItemVO>`，搜索结果包含标题、正文、课程、作者、浏览量和创建时间
+- 匹配范围：`note.title`、`note.content`、`user.username`
 - 该接口用于前端顶部搜索，不调用详情逻辑，不递增 `note.view_count`
 
 ### 笔记详情流程

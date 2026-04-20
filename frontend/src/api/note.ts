@@ -15,10 +15,17 @@ export interface ListNoteParams {
   courseId?: number
 }
 
+export interface SearchNoteParams {
+  keyword: string
+  page?: number
+  pageSize?: number
+}
+
 export const listNote = (params: ListNoteParams) =>
   get<PageResult<NoteListItem>>('/note', { params })
 
-export const listNoteSearchIndex = () => get<NoteSearchItem[]>('/note/search-index')
+export const searchNote = (params: SearchNoteParams) =>
+  get<PageResult<NoteSearchItem>>('/note/search', { params })
 
 export const getNoteDetail = (id: number) => get<NoteDetail>(`/note/${id}`)
 

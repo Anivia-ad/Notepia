@@ -2,6 +2,7 @@ package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
@@ -14,7 +15,7 @@ public interface NoteMapper {
 
     List<NoteListItemVO> list(Integer courseId);
 
-    List<NoteSearchItemVO> searchIndex(Integer limit);
+    List<NoteSearchItemVO> search(@Param("keyword") String keyword);
 
     NoteDetailVO selectById(Integer id);
 
