@@ -7,6 +7,62 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), vueDevTools()],
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) {
+            return
+          }
+
+          if (id.includes('md-editor-v3')) {
+            return 'markdown-editor'
+          }
+
+          if (id.includes('@codemirror/')) {
+            const packageName = id.split('@codemirror/')[1]?.split('/')[0]
+            return packageName ? `codemirror-${packageName}` : 'codemirror'
+          }
+
+          if (id.includes('@lezer/')) {
+            const packageName = id.split('@lezer/')[1]?.split('/')[0]
+            return packageName ? `lezer-${packageName}` : 'lezer'
+          }
+
+          if (id.includes('highlight.js')) {
+            return 'highlight'
+          }
+
+          if (id.includes('lodash-es')) {
+            return 'lodash'
+          }
+
+          if (id.includes('axios')) {
+            return 'http-client'
+          }
+
+          if (id.includes('fuse.js')) {
+            return 'search'
+          }
+
+          if (id.includes('element-plus') || id.includes('@element-plus')) {
+            return 'element-plus'
+          }
+
+          if (id.includes('echarts') || id.includes('zrender')) {
+            return 'charts'
+          }
+
+          if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router')) {
+            return 'vue-vendor'
+          }
+
+          return 'vendor'
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

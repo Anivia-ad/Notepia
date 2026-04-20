@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-19。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-20。
 
 ## 知识地图
 
@@ -49,6 +49,7 @@
 - 前端已有 `/login` 和 `/register` 页面
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
 - 前端已接入笔记列表业务页：`/notes` 调用 `GET /api/note` 展示分页笔记列表，`/courses` 的 `查看笔记` 入口会跳转到 `/notes?courseId=`
+- 前端顶部导航已接入笔记搜索：`GET /api/note/search-index` 返回最近 100 篇公开笔记索引，前端做本地模糊搜索且不会递增浏览量
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
@@ -59,6 +60,7 @@
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 / 我的笔记入口后续补齐
+- 当前下一条实现型 Story 是 `Story 3.3` 删除自己的笔记；`docs/exec-plans/active/story-3.3-note-delete-own.md` 已补齐为 ready-for-dev 输入
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

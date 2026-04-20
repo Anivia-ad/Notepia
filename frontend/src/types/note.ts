@@ -14,6 +14,10 @@ export interface NoteDetail extends NoteListItem {
   updateTime: string
 }
 
+export interface NoteSearchItem extends NoteListItem {
+  content: string
+}
+
 export interface NoteCreateRequest {
   title: string
   content: string

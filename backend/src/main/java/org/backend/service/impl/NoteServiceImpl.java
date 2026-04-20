@@ -14,6 +14,7 @@ import org.backend.utils.UserContextHolder;
 import org.backend.vo.NoteCreateResponse;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,11 @@ public class NoteServiceImpl implements NoteService {
         //3. 解析查询结果并封装
         Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
         return new PageResult<>(p.getTotal(), p.getResult());
+    }
+
+    @Override
+    public List<NoteSearchItemVO> searchIndex() {
+        return noteMapper.searchIndex(100);
     }
 
     @Override

@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
 
 import java.util.List;
 
@@ -11,6 +12,8 @@ import java.util.List;
 public interface NoteMapper {
 
     List<NoteListItemVO> list(Integer courseId);
+
+    List<NoteSearchItemVO> searchIndex(Integer limit);
 
     NoteDetailVO selectById(Integer id);
 

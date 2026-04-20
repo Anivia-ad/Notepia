@@ -63,6 +63,7 @@
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
+| `GET` | `/api/note/search-index` | 已实现 | 通过 `NoteController.searchIndex()` 返回顶部栏模糊搜索索引，包含最近 100 篇笔记的标题、作者、课程与 Markdown 正文，不递增浏览量 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
 | `POST` | `/api/note` | 已实现并通过联调验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
 | `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 | 通过 `NoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
@@ -74,6 +75,9 @@
 - `data.rows` 表示当前页笔记列表。
 - 列表项包含 `id`、`title`、`courseId`、`courseName`、`userId`、`username`、`viewCount`、`createTime`。
 - 列表项不返回 `content` Markdown 正文。
+- 顶部栏搜索索引接口返回数组，数组项包含 `id`、`title`、`content`、`courseId`、`courseName`、`userId`、`username`、`viewCount`、`createTime`。
+- 顶部栏搜索索引接口按 `createTime desc, id desc` 返回最近 100 篇笔记，用于前端 Fuse.js 对标题、作者和 Markdown 正文做本地模糊搜索。
+- 顶部栏搜索索引接口不会调用详情逻辑，也不会递增 `note.view_count`。
 - 详情接口返回 `Result.success(data)` 包装。
 - 详情 `data` 包含 `id`、`title`、`content`、`courseId`、`courseName`、`userId`、`username`、`viewCount`、`createTime`、`updateTime`。
 - 详情查询使用 `note` 关联 `course`、`user`，按主键读取单篇笔记。

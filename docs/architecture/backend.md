@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-19。
+已根据当前代码实现进度更新到 2026-04-20。
 
 ## 当前后端技术栈
 
@@ -114,6 +114,16 @@
 - SQL：`NoteMapper.xml`
 - 返回：`PageResult<NoteListItemVO>`，列表项不包含 `content` Markdown 正文
 
+### 顶部笔记搜索索引流程
+
+- `GET /api/note/search-index`
+- Controller：`NoteController`
+- Service：`NoteServiceImpl`
+- Mapper：`NoteMapper`
+- SQL：`NoteMapper.xml`
+- 返回：`List<NoteSearchItemVO>`，包含最近 100 篇笔记的标题、正文、课程、作者、浏览量和创建时间
+- 该接口用于前端顶部搜索，不调用详情逻辑，不递增 `note.view_count`
+
 ### 笔记详情流程
 
 - `GET /api/note/{id}`
@@ -136,7 +146,7 @@
 - 校验：`title`、`content`、`courseId` 必填，课程必须存在
 - 写入：`note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`
 - 返回：`NoteCreateResponse`，包含新建笔记 ID
-- 状态：后端实现已落地，仍需测试或手工验收
+- 状态：后端实现已落地，并已通过前后端联调验收
 
 ### 笔记编辑流程
 

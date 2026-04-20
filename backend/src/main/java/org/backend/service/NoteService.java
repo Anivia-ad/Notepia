@@ -7,10 +7,15 @@ import org.backend.dto.NoteUpdateRequest;
 import org.backend.vo.NoteCreateResponse;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
+
+import java.util.List;
 
 public interface NoteService {
     PageResult<NoteListItemVO> list(NotePageQueryParam queryParam);
+
+    List<NoteSearchItemVO> searchIndex();
 
     NoteDetailVO detail(Integer id);
 

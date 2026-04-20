@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 和当前项目代码现实整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-04-19 按当前代码、Sprint 状态、deferred work、发布入口路由、Story 1.4 文档漂移、Story 2.4 浏览量落地状态、Story 3.1 后端发布链路、Story 3.4 发布页联调验收、Story 3.5 Markdown 导入、Story 3.2 编辑链路和 Story 3.3 ready-for-dev 状态重新对齐。
+初版创建于 2026-04-04；2026-04-20 按当前代码、Sprint 状态、deferred work、发布入口路由、Story 1.4 文档漂移、Story 2.4 浏览量落地状态、Story 3.1 后端发布链路、Story 3.4 发布页联调验收、Story 3.5 Markdown 导入、Story 3.2 编辑链路和 Story 3.3 ready-for-dev 状态重新对齐。
 
 ## 排序原则
 - 优先打通最小可运行闭环
@@ -52,7 +52,7 @@
 ### 第 3 批：评论互动
 14. Story 4.1 评论列表查询
 15. Story 4.2 发表评论
-16. Story 4.3 管理员删除评论
+16. Story 5.4 管理员删除评论
 
 说明：
 - 评论展示和发布直接增强笔记详情页的活跃度。
@@ -70,9 +70,8 @@
 
 ### 第 5 批：AI 学习助手
 21. Story 6.1 基于笔记内容的 AI 对话
-22. Story 6.2 无依据问题的限制提示
-23. Story 6.3 学习总结生成
-24. Story 6.4 思维导图渲染
+22. Story 6.2 学习总结生成
+23. Story 6.3 思维导图渲染
 
 说明：
 - AI 不是最先做的功能，它依赖稳定的笔记详情和真实内容数据。

@@ -144,7 +144,7 @@
 
 ## 9. 当前推荐状态标记
 
-建议使用以下状态管理，并与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 保持一致：
+建议使用以下状态管理，并与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 保持一致。当前已确认该状态文件存在，Sprint 状态同步以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
 
 - `backlog`
 - `ready-for-dev`
@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-19 的当前状态：
+截至 2026-04-20 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -234,10 +234,10 @@ Markdown 导入状态：
 - 本地注册补充已经对齐到当前代码和文档，身份基础不再阻塞学生发布笔记。
 - Story 3.1 后端发布能力已实现并通过前后端联调验收，系统已从只读浏览推进到学生可发布内容。
 - 当前发布入口、发布路由、发布页面和后端发布接口都已实现并通过联调；Story 3.4 的编辑模式边界已明确拆分到 Story 3.2。
-- Story 3.5 合法导入并发布主路径已通过联调，非法扩展名、空文件、读取失败提示验收已补齐；下一步进入 Story 3.2。
+- Story 3.5 合法导入并发布主路径已通过联调，非法扩展名、空文件、读取失败提示验收已补齐；随后已进入并完成 Story 3.2。
 - Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；下一步进入 Story 3.3 删除自己的笔记。
 - Story 1.4 已补回为跨写接口安全 Story；笔记编辑归属校验已随 Story 3.2 部分完成，删除和评论相关归属校验将在 Story 3.3 和评论删除能力中继续验收。
-- 2026-04-19：Sprint 状态已重新对齐，`epic-2` 标记为 `done`，`3-3-note-delete-own` 标记为 `ready-for-dev`；当前推荐工作流为 `dev-story` 执行 Story 3.3。
+- 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐并标记为 `ready-for-dev`。当前推荐工作流为 `dev-story` 执行 Story 3.3。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

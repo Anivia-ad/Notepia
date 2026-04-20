@@ -10,9 +10,12 @@ import org.backend.service.NoteService;
 import org.backend.vo.NoteCreateResponse;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -28,6 +31,13 @@ public class NoteController {
 
         PageResult<NoteListItemVO> pageResult = noteService.list(queryParam);
         return Result.success(pageResult);
+    }
+
+    @GetMapping("/search-index")
+    public Result searchIndex() {
+        log.info("查询顶部搜索索引");
+        List<NoteSearchItemVO> notes = noteService.searchIndex();
+        return Result.success(notes);
     }
 
     @GetMapping("/{id}")

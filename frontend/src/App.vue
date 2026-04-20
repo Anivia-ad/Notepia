@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
+import GlobalNoteSearch from '@/components/GlobalNoteSearch.vue'
 import { getLoginUser, removeLoginUser } from '@/utils/auth'
 import type { LoginUser } from '@/types/user'
 
@@ -40,6 +41,8 @@ async function handleUserCommand(command: string) {
   <div class="app-shell">
     <header class="app-header">
       <RouterLink class="brand" to="/courses">Notepia</RouterLink>
+
+      <GlobalNoteSearch />
 
       <div class="header-right">
         <nav>
@@ -108,11 +111,13 @@ async function handleUserCommand(command: string) {
 }
 
 .brand {
+  flex: 0 0 auto;
   color: #172026;
   font-weight: 700;
 }
 
 .header-right {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 20px;

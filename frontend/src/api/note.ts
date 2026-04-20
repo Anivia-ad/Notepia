@@ -1,6 +1,7 @@
 import type {
   NoteDetail,
   NoteListItem,
+  NoteSearchItem,
   NoteCreateRequest,
   NoteCreateResponse,
   NoteUpdateRequest,
@@ -16,6 +17,8 @@ export interface ListNoteParams {
 
 export const listNote = (params: ListNoteParams) =>
   get<PageResult<NoteListItem>>('/note', { params })
+
+export const listNoteSearchIndex = () => get<NoteSearchItem[]>('/note/search-index')
 
 export const getNoteDetail = (id: number) => get<NoteDetail>(`/note/${id}`)
 
