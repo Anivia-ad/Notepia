@@ -28,21 +28,60 @@
 
     <!-- 功能导航栏 -->
     <nav class="navigation">
-      <el-tabs v-model="activeTab" class="tab-container" @tab-change="handleTabChange">
+      <el-tabs v-model="activeTab" class="tab-container">
         <el-tab-pane label="主页" name="home"></el-tab-pane>
         <el-tab-pane label="动态" name="activity"></el-tab-pane>
         <el-tab-pane label="合集与系列" name="collections"></el-tab-pane>
       </el-tabs>
+    </nav>
+
+    <!-- 筛选栏 (仅主页显示) -->
+    <div class="filter-bar" v-show="activeTab === 'home'">
       <el-input 
         v-model="searchQuery" 
-        placeholder="搜索笔记/用户" 
+        placeholder="搜索笔记" 
         prefix-icon="Search"
         class="search-box"
       />
-    </nav>
+    </div>
 
-    <!-- 右侧边栏 -->
-    <aside class="sidebar">
+    <!-- 笔记列表 (仅主页显示) -->
+    <main class="content-main" v-show="activeTab === 'home'">
+      <!-- 加载状态 -->
+      <div v-if="notesLoading" class="loading-container">
+        <el-skeleton :rows="5" animated />
+      </div>
+      <!-- 笔记网格 -->
+      <div v-else class="notes-grid">
+        <el-card 
+          v-for="note in displayedNotes" 
+          :key="note.id" 
+          class="note-card"
+          shadow="hover"
+        >
+          <template #header>
+            <div class="card-header">
+              <h3 class="note-title">{{ note.title }}</h3>
+            </div>
+          </template>
+          
+          <div class="note-meta">
+            <div class="publish-time">
+              <el-icon><Clock /></el-icon>
+              {{ formatDate(note.publishTime) }}
+            </div>
+          </div>
+          
+          <div class="note-actions">
+            <el-button size="small" @click="editNote(note.id)">编辑</el-button>
+            <el-button size="small" type="danger" @click="deleteNote(note.id)">删除</el-button>
+          </div>
+        </el-card>
+      </div>
+    </main>
+
+    <!-- 右侧边栏 (仅主页显示) -->
+    <aside class="sidebar" v-show="activeTab === 'home'">
       <!-- 数据概览 -->
       <el-card class="data-overview">
         <template #header>
@@ -60,52 +99,19 @@
             <div class="stat-value">{{ formatNumber(userStats.totalViews) }}</div>
             <div class="stat-label">总阅读量</div>
           </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ formatNumber(userStats.totalCollections) }}</div>
-            <div class="stat-label">总收藏量</div>
-          </div>
         </div>
       </el-card>
-
-      <!-- 热门笔记 -->
-      <el-card class="popular-notes">
-        <template #header>
-          <div class="card-header">
-            <el-icon><HotWater /></el-icon>
-            <span>热门笔记（TOP3）</span>
-          </div>
-        </template>
-        <ul class="notes-list">
-          <li 
-            v-for="(note, index) in popularNotes" 
-            :key="note.id" 
-            class="note-item"
-            @click="viewNote(note.id)"
-          >
-            <span class="index">{{ index + 1 }}</span>
-            <span class="title">{{ note.title }}</span>
-          </li>
-        </ul>
-      </el-card>
-
-      <!-- 最新评论 -->
-      <el-card class="recent-comments">
-        <template #header>
-          <div class="card-header">
-            <el-icon><ChatLineRound /></el-icon>
-            <span>最新评论</span>
-          </div>
-        </template>
-        <ul class="comments-list">
-          <li v-for="comment in recentComments" :key="comment.id" class="comment-item">
-            <div class="comment-content">{{ comment.content }}</div>
-            <div class="comment-author">
-              —— {{ comment.author }} · {{ formatDate(comment.time) }}
-            </div>
-          </li>
-        </ul>
-      </el-card>
     </aside>
+
+    <!-- 动态占位区域 -->
+    <div class="tab-placeholder" v-show="activeTab === 'activity'">
+      <el-empty description="动态内容开发中，敬请期待~" :image-size="120" />
+    </div>
+
+    <!-- 合集与系列占位区域 -->
+    <div class="tab-placeholder" v-show="activeTab === 'collections'">
+      <el-empty description="合集与系列功能开发中，即将上线..." :image-size="120" />
+    </div>
   </div>
 </template>
 
@@ -113,132 +119,92 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { 
-  Bell, 
-  Setting, 
-  Plus, 
-  Search, 
-  Star, 
-  Clock, 
-  View, 
-  Comment, 
-  TrendCharts, 
-  HotWater, 
-  ChatLineRound 
-} from '@element-plus/icons-vue'
+import axios from 'axios'
 import { getUserProfile, getUserStats } from '@/api/user'
 import type { UserProfile, UserStats } from '@/types/user'
 
 const router = useRouter()
 
-// 用户信息
+// ==================== 类型定义 ====================
+/** 用户笔记数据结构（与后端约定） */
+interface UserNote {
+  id: number
+  title: string
+  publishTime: string | Date
+}
+
+// ==================== 用户相关 ====================
 const userInfo = ref<UserProfile>({
   userId: 0,
   username: '',
-  nickname: '',
   signature: '',
   avatar: '',
   followers: 0,
   following: 0
 })
 
-// 用户统计数据
 const userStats = ref<UserStats>({
   totalNotes: 0,
   totalViews: 0,
   totalCollections: 0
 })
 
-// 加载状态
-const loading = ref(false)
-const errorMessage = ref('')
+// ==================== 笔记数据 ====================
+const notes = ref<UserNote[]>([])
+const notesLoading = ref(false)
 
-// 导航状态
-const activeTab = ref('home')
+// 加载用户笔记列表
+const fetchUserNotes = async () => {
+  notesLoading.value = true
+  try {
+    const response = await axios.get<{ code: number; message: string; data: UserNote[] }>('/api/user/notes')
+    const { code, message, data } = response.data
+    
+    if (code === 1) {
+      // 将 publishTime 字符串转为 Date 对象
+      notes.value = (data || []).map(note => ({
+        id: note.id,
+        title: note.title,
+        publishTime: note.publishTime ? new Date(note.publishTime) : new Date()
+      }))
+    } else {
+      ElMessage.error(message || '笔记加载失败')
+    }
+  } catch (error) {
+    ElMessage.error('网络错误，请稍后重试')
+    console.error('获取用户笔记失败:', error)
+  } finally {
+    notesLoading.value = false
+  }
+}
+
+// ==================== 筛选与搜索 ====================
 const searchQuery = ref('')
 
-// 筛选状态
-const filterType = ref('all')
-const showTopOnly = ref(false)
-const sortOrder = ref('latest')
-
-// 示例笔记数据（后续可以从 API 获取）
-const notes = ref([
-  {
-    id: 1,
-    title: 'Python 数据结构与算法实战笔记（附 LeetCode 刷题总结）',
-    coverImage: 'https://via.placeholder.com/300x180',
-    publishTime: new Date('2026-04-15'),
-    description: '梳理了数组、链表、树等核心数据结构，搭配 50+ 道高频算法题解析，适合算法入门到进阶...',
-    views: 1200,
-    likes: 86,
-    collections: 152,
-    comments: 23,
-    type: 'original',
-    isTop: true
-  },
-  {
-    id: 2,
-    title: '计算机网络自顶向下方法（第 8 版）重点整理',
-    coverImage: 'https://via.placeholder.com/300x180',
-    publishTime: new Date('2026-03-20'),
-    description: '基于教材核心章节，提炼 TCP/IP 协议栈、网络层路由算法等考点，标注考试高频范围...',
-    views: 980,
-    likes: 72,
-    collections: 118,
-    comments: 15,
-    type: 'original',
-    isTop: false
-  },
-  {
-    id: 3,
-    title: 'Markdown 高效写作教程（附语法速查表）',
-    coverImage: 'https://via.placeholder.com/300x180',
-    publishTime: new Date('2026-02-10'),
-    description: '新手快速上手 Markdown 语法，包含排版技巧、代码块高亮、公式编辑等实用内容...',
-    views: 2500,
-    likes: 198,
-    collections: 320,
-    comments: 45,
-    type: 'original',
-    isTop: false
-  },
-  {
-    id: 4,
-    title: 'Vue3 Composition API 实践指南',
-    coverImage: 'https://via.placeholder.com/300x180',
-    publishTime: new Date('2026-01-25'),
-    description: '深入讲解 Vue3 的 Composition API，从基础用法到高级模式，提升开发效率...',
-    views: 1800,
-    likes: 142,
-    collections: 220,
-    comments: 38,
-    type: 'original',
-    isTop: false
-  },
-  {
-    id: 5,
-    title: '前端性能优化最佳实践',
-    coverImage: 'https://via.placeholder.com/300x180',
-    publishTime: new Date('2025-12-30'),
-    description: '涵盖 Webpack 优化、懒加载、缓存策略等前端性能优化技巧，提升用户体验...',
-    views: 3200,
-    likes: 256,
-    collections: 410,
-    comments: 67,
-    type: 'original',
-    isTop: true
+// 计算显示的笔记（搜索过滤）
+const displayedNotes = computed(() => {
+  let result = [...notes.value]
+  
+  // 搜索过滤（基于标题）
+  if (searchQuery.value.trim()) {
+    const keyword = searchQuery.value.trim().toLowerCase()
+    result = result.filter(note => 
+      note.title.toLowerCase().includes(keyword)
+    )
   }
-])
-
-// 热门笔记
-const popularNotes = computed(() => {
-  return [...notes.value]
-    .sort((a, b) => b.views - a.views)
-    .slice(0, 3)
+  
+  return result
 })
 
-// 最新评论
+// ==================== 导航 ====================
+const activeTab = ref('home')
+
+// 热门笔记（基于已加载笔记）
+const popularNotes = computed(() => {
+  return []
+})
+
+// 最新评论（静态占位，后续可接入API）
 const recentComments = ref([
   {
     id: 1,
@@ -260,62 +226,17 @@ const recentComments = ref([
   }
 ])
 
-// 计算显示的笔记
-const filteredNotes = computed(() => {
-  let result = [...notes.value]
-  
-  // 类型过滤
-  if (filterType.value !== 'all') {
-    result = result.filter(note => note.type === filterType.value)
-  }
-  
-  // 置顶过滤
-  if (showTopOnly.value) {
-    result = result.filter(note => note.isTop)
-  }
-  
-  return result
-})
-
-// 排序后的笔记
-const displayedNotes = computed(() => {
-  let result = [...filteredNotes.value]
-  
-  switch (sortOrder.value) {
-    case 'latest':
-      result.sort((a, b) => b.publishTime.getTime() - a.publishTime.getTime())
-      break
-    case 'earliest':
-      result.sort((a, b) => a.publishTime.getTime() - b.publishTime.getTime())
-      break
-    case 'most-read':
-      result.sort((a, b) => b.views - a.views)
-      break
-    case 'most-liked':
-      result.sort((a, b) => b.likes - a.likes)
-      break
-  }
-  
-  return result
-})
-
-// 加载用户信息
+// ==================== 加载用户信息 ====================
 async function loadUserProfile() {
-  loading.value = true
-  errorMessage.value = ''
-  
   try {
     const profile = await getUserProfile()
     userInfo.value = profile
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : '用户信息加载失败'
-    ElMessage.error(errorMessage.value)
-  } finally {
-    loading.value = false
+    const msg = error instanceof Error ? error.message : '用户信息加载失败'
+    ElMessage.error(msg)
   }
 }
 
-// 加载用户统计数据
 async function loadUserStats() {
   try {
     const stats = await getUserStats()
@@ -325,25 +246,14 @@ async function loadUserStats() {
   }
 }
 
-// 页面加载时获取数据
+// ==================== 生命周期 ====================
 onMounted(() => {
   loadUserProfile()
   loadUserStats()
+  fetchUserNotes() // 加载笔记数据
 })
 
-// 方法
-const setFilter = (type: string) => {
-  filterType.value = type
-}
-
-const toggleTopFilter = () => {
-  showTopOnly.value = !showTopOnly.value
-}
-
-const applySorting = () => {
-  // 排序已在computed中处理
-}
-
+// ==================== 方法 ====================
 const formatNumber = (num: number): string => {
   if (num >= 10000) {
     return `${(num / 10000).toFixed(1)}万`
@@ -354,8 +264,9 @@ const formatNumber = (num: number): string => {
   return num.toString()
 }
 
-const formatDate = (date: Date): string => {
-  return date.toLocaleDateString('zh-CN', {
+const formatDate = (date: Date | string): string => {
+  const d = typeof date === 'string' ? new Date(date) : date
+  return d.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -380,33 +291,27 @@ const editNote = (id: number) => {
 
 const deleteNote = (id: number) => {
   console.log(`删除笔记 ${id}`)
+  // 可调用删除 API 并刷新列表
 }
 
 const viewNote = (id: number) => {
   router.push(`/notes/${id}`)
 }
-
-// 处理标签切换
-const handleTabChange = (tabName: string) => {
-  console.log('切换到标签:', tabName)
-  // 这里可以添加切换标签时的逻辑，比如加载不同标签的数据
-}
-
 </script>
 
 <style scoped>
 .personal-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: auto auto auto 1fr;
+  gap: 20px;
   min-height: 100vh;
   padding: 20px;
   background-color: #f5f5f5;
 }
 
 .user-header {
-  width: 100%;
-  max-width: 800px;
+  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -464,11 +369,7 @@ const handleTabChange = (tabName: string) => {
 }
 
 .navigation {
-  width: 100%;
-  max-width: 800px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  grid-column: 1 / -1;
   padding: 15px 20px;
   background: white;
   border-radius: 10px;
@@ -479,18 +380,19 @@ const handleTabChange = (tabName: string) => {
   flex: 1;
 }
 
-.search-box {
-  width: 250px;
+
+.content-main {
+  grid-column: 1;
 }
 
-.filter-bar {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 20px;
+.sidebar {
+  grid-column: 2;
+}
+
+.loading-container {
   background: white;
   border-radius: 10px;
+  padding: 20px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
@@ -531,6 +433,16 @@ const handleTabChange = (tabName: string) => {
   overflow: hidden;
 }
 
+.image-error {
+  width: 100%;
+  height: 180px;
+  background-color: #f2f2f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+}
+
 .note-meta {
   display: flex;
   align-items: center;
@@ -540,33 +452,6 @@ const handleTabChange = (tabName: string) => {
   margin-bottom: 10px;
 }
 
-.note-description {
-  line-height: 1.5;
-  color: #606266;
-  margin: 10px 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.note-stats {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-top: 1px solid #eee;
-  border-bottom: 1px solid #eee;
-  margin: 10px 0;
-}
-
-.stat {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #909399;
-}
-
 .note-actions {
   display: flex;
   justify-content: flex-end;
@@ -574,8 +459,6 @@ const handleTabChange = (tabName: string) => {
 }
 
 .sidebar {
-  width: 100%;
-  max-width: 800px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -661,19 +544,23 @@ const handleTabChange = (tabName: string) => {
   color: #909399;
 }
 
+/* 占位区域样式 */
+.tab-placeholder {
+  grid-column: 1 / -1;
+  background: white;
+  border-radius: 10px;
+  padding: 60px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
 @media (max-width: 1200px) {
   .personal-center {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "header"
-      "nav"
-      "filter"
-      "content"
-      "sidebar";
   }
   
   .sidebar {
-    grid-area: sidebar;
+    grid-column: 1;
   }
   
   .notes-grid {
