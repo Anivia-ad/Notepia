@@ -18,11 +18,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <el-button icon="Bell" @click="openNotifications">消息</el-button>
-        <el-button icon="Setting" @click="openSettings">设置</el-button>
-        <el-button type="primary" icon="Plus" @click="publishNote" class="publish-btn">
-          发布新笔记
-        </el-button>
+        <el-button type="primary" icon="Edit" @click="editProfile">修改个人信息</el-button>
       </div>
     </header>
 
@@ -99,10 +95,6 @@
           <div class="stat-item">
             <div class="stat-value">{{ formatNumber(userStats.totalViews) }}</div>
             <div class="stat-label">总阅读量</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ formatNumber(userStats.totalCollections) }}</div>
-            <div class="stat-label">总收藏量</div>
           </div>
         </div>
         <p class="overview-note">保持更新节奏，让课程复盘更容易被再次检索。</p>
@@ -232,16 +224,8 @@ const formatDate = (date: Date | string): string => {
   })
 }
 
-const openNotifications = () => {
-  console.log('打开消息通知')
-}
-
-const openSettings = () => {
-  console.log('打开账号设置')
-}
-
-const publishNote = () => {
-  router.push('/note/publish')
+const editProfile = () => {
+  router.push('/profile/edit')
 }
 
 const editNote = (id: number) => {
@@ -255,6 +239,7 @@ const deleteNote = (id: number) => {
 const viewNote = (id: number) => {
   router.push(`/notes/${id}`)
 }
+
 </script>
 
 <style scoped>
@@ -385,14 +370,6 @@ const viewNote = (id: number) => {
 
 .header-actions :deep(.el-button) {
   border-radius: 8px;
-}
-
-.publish-btn {
-  --el-button-bg-color: var(--pc-accent);
-  --el-button-border-color: var(--pc-accent);
-  --el-button-hover-bg-color: var(--pc-accent-strong);
-  --el-button-hover-border-color: var(--pc-accent-strong);
-  box-shadow: 0 10px 22px rgba(22, 125, 104, 0.22);
 }
 
 .navigation {
