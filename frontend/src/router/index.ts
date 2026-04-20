@@ -1,5 +1,6 @@
 import { isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
+import PersonalCenter from '@/views/users/PersonalCenter.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -51,6 +52,14 @@ const router = createRouter({
       path: '/notes/:id/edit',
       name: 'noteEdit',
       component: () => import('@/views/users/NoteEditView.vue'),
+      meta: {
+        requireAuth: true,
+      },
+    },
+    {
+      path: '/user/personal-center',
+      name: 'PersonalCenter',
+      component: PersonalCenter,
       meta: {
         requireAuth: true,
       },

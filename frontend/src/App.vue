@@ -24,7 +24,7 @@ const avatarText = computed(() => {
 
 async function handleUserCommand(command: string) {
   if (command === 'profile') {
-    ElMessage.info('个人中心暂未开放')
+    await router.push('/user/personal-center')
     return
   }
 

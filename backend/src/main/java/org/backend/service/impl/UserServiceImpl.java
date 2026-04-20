@@ -12,6 +12,9 @@ import org.backend.mapper.UserMapper;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.UserProfileVO;
+import org.backend.vo.UserStatsVO;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -87,6 +90,26 @@ public class UserServiceImpl implements UserService {
         userMapper.insert(user);
 
         return buildLoginResponse(user);
+    }
+
+    /**
+     * 获取当前登录用户的个人信息
+     *
+     * @param userId
+     * @return UserProfileVO
+     */
+    @Override
+    public UserProfileVO getUserProfile(Integer userId) {
+        final User user = userMapper.getUserById(userId);
+        UserProfileVO profileVO = new UserProfileVO();
+        BeanUtils.copyProperties(user, profileVO);
+        return profileVO;
+    }
+
+    @Override
+    public UserStatsVO getUserStats(Integer userId) {
+        UserStatsVO statsVO = userMapper.getUserStatsById(userId);
+        return statsVO;
     }
 
     private LoginResponse buildLoginResponse(User user) {

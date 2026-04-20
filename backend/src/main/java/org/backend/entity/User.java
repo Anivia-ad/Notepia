@@ -20,6 +20,9 @@ public class User {
     private String password;
     private String avatar;
     private Integer role;
+    private String signature;      // 个人签名
+    private Integer followers;     // 粉丝数
+    private Integer following;     // 关注数
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }
