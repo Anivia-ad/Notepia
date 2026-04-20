@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/Notepia.iml" filepath="$PROJECT_DIR$/.idea/Notepia.iml" />
+      <module fileurl="file://$PROJECT_DIR$/SaaS.iml" filepath="$PROJECT_DIR$/SaaS.iml" />
     </modules>
   </component>
 </project>
