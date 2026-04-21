@@ -9,12 +9,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.RegisterRequest;
 import org.backend.entity.Result;
 import org.backend.service.UserService;
+import org.backend.utils.JwtUtils;
+import org.backend.utils.UserContextHolder;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.UserProfileVO;
+import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -22,11 +26,40 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     @Autowired
+    private JwtUtils jwtUtils;
+    @Autowired
     private UserService userService;
 
     @PostMapping("/register")
     public Result register(@Valid @RequestBody RegisterRequest request) {
         LoginResponse loginResponse = userService.register(request);
         return Result.success(loginResponse);
+    }
+
+    /**
+     * 获取当前登录用户的个人信息
+     */
+    @GetMapping("/profile")
+    public Result<UserProfileVO> getUserProfile() {
+        Integer userId = UserContextHolder.getUserId();
+        UserProfileVO profile = userService.getUserProfile(userId);
+        return Result.success(profile);
+    }
+
+    /**
+     * 获取当前登录用户的统计数据
+     */
+    @GetMapping("/stats")
+    public Result<UserStatsVO> getUserStats() {
+        Integer userId = UserContextHolder.getUserId();
+        UserStatsVO stats = userService.getUserStats(userId);
+        return Result.success(stats);
+    }
+
+    @GetMapping("/notes")
+    public Result<List<NoteListItemVO>> getUserNotes() {
+        Integer userId = UserContextHolder.getUserId();
+        List<NoteListItemVO> notes = userService.getUserNotes(userId);
+        return Result.success(notes);
     }
 }

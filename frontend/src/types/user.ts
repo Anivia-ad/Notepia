@@ -17,3 +17,17 @@ export interface LoginUser {
   role: number
   avatar?: string | null
 }
+
+export interface UserProfile {
+  userId: number
+  username: string
+  email: string
+  avatar: string
+  role: number
+}
+
+export interface UserStats {
+  totalNotes: number
+  totalViews: number
+  totalCollections: number
+}

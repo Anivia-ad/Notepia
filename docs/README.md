@@ -59,7 +59,7 @@
 - `Story 1.4` 归属校验作为后续写接口安全补强项同步推进；笔记编辑归属校验已随 `Story 3.2` 落地，删除和评论相关归属校验后续继续补齐
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
-- 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 / 我的笔记入口后续补齐
+- 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计和我的笔记列表
 - 当前下一条实现型 Story 是 `Story 3.3` 删除自己的笔记；`docs/exec-plans/active/story-3.3-note-delete-own.md` 已补齐为 ready-for-dev 输入
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装

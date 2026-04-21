@@ -8,9 +8,20 @@ import jakarta.validation.Valid;
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.UserProfileVO;
+import org.backend.vo.UserStatsVO;
+
+import java.util.List;
 
 public interface UserService {
     LoginResponse login(@Valid LoginRequest request);
 
     LoginResponse register(@Valid RegisterRequest request);
+
+    UserProfileVO getUserProfile(Integer userId);
+
+    UserStatsVO getUserStats(Integer userId);
+
+    List<NoteListItemVO> getUserNotes(Integer userId);
 }

@@ -56,7 +56,7 @@
 - `GET /api/note/{id}/edit` 编辑回显接口已实现并通过前后端联调验收，匿名请求应返回 `401`，非作者请求返回无权限业务失败。
 - `PUT /api/note/{id}` 编辑保存接口已实现并通过前后端联调验收，Service 层校验当前用户是否为笔记作者。
 - 前端 `/note/publish` 发布页已注册 `meta.requireAuth`；该守卫只作为体验保护，后端登录校验仍是强制边界。
-- 前端 `/notes/:id/edit` 编辑页已注册 `meta.requireAuth`；个人中心 / 我的笔记入口后续补齐。
+- 前端 `/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心已注册 `meta.requireAuth`。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID。
 - `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
 - `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。

@@ -76,6 +76,11 @@ public class LoginInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // 用户个人信息、统计数据和笔记列表需要登录
+        if (requestURI.startsWith("/api/user/profile") || requestURI.startsWith("/api/user/stats") || requestURI.startsWith("/api/user/notes")) {
+            return true;
+        }
+
         if ("GET".equalsIgnoreCase(method) && requestURI.matches("^/api/note/\\d+/edit$")) {
             return true;
         }

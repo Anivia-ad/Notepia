@@ -8,16 +8,21 @@ import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.entity.User;
 import org.backend.exception.BusinessException;
+import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.UserProfileVO;
+import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -25,6 +30,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private NoteMapper noteMapper;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -87,6 +95,46 @@ public class UserServiceImpl implements UserService {
         userMapper.insert(user);
 
         return buildLoginResponse(user);
+    }
+
+    /**
+     * 获取当前登录用户的个人信息
+     *
+     * @param userId
+     * @return UserProfileVO
+     */
+    @Override
+    public UserProfileVO getUserProfile(Integer userId) {
+        final User user = userMapper.getUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        return new UserProfileVO(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getAvatar(),
+                user.getRole()
+        );
+    }
+
+    @Override
+    public UserStatsVO getUserStats(Integer userId) {
+        UserStatsVO statsVO = userMapper.getUserStatsById(userId);
+        return statsVO;
+    }
+
+    /**
+     * 获取当前登录用户的笔记列表
+     *
+     * @param userId
+     * @return List<NoteListItemVO>
+     */
+    @Override
+    public List<NoteListItemVO> getUserNotes(Integer userId) {
+        List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId);
+        return notes;
     }
 
     private LoginResponse buildLoginResponse(User user) {
