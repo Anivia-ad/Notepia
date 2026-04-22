@@ -80,4 +80,17 @@ public class NoteController {
         return Result.success();
     }
 
+    /**
+     * 删除用户自己的笔记
+     *
+     * @param id
+     * @return
+     */
+    @DeleteMapping("/{id}")
+    public Result delete(@PathVariable Integer id) {
+        log.info("删除笔记：id={}", id);
+        noteService.delete(id);
+        return Result.success();
+    }
+
 }

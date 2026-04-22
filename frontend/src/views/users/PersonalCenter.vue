@@ -7,6 +7,7 @@
       :role-label="roleLabel"
       @edit-avatar="editAvatar"
       @edit-profile="editProfile"
+      @security-settings="goToSecuritySettings"
     />
 
     <nav class="navigation">
@@ -46,11 +47,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import PersonalHeader from '@/components/personal/PersonalHeader.vue'
 import UserNotesPanel from '@/components/personal/UserNotesPanel.vue'
 import UserStatsCard from '@/components/personal/UserStatsCard.vue'
 import { usePersonalCenter } from '@/composables/usePersonalCenter'
+import { deleteNote as deleteNoteApi } from '@/api/note'
 
 const router = useRouter()
 
@@ -70,6 +72,7 @@ const {
   displayedNotes,
   hasNotes,
   notesLoading,
+  refreshUserNotes,
   roleLabel,
   searchQuery,
   userInfo,
@@ -77,7 +80,12 @@ const {
 } = usePersonalCenter()
 
 const editProfile = () => {
-  router.push('/profile/edit')
+  router.push('/user/update')
+}
+
+const goToSecuritySettings = () => {
+  console.log('点击了安全设置按钮')
+  router.push('/user/security')
 }
 
 const editAvatar = () => {
@@ -88,8 +96,27 @@ const editNote = (id: number) => {
   router.push(`/notes/${id}/edit`)
 }
 
-const deleteNote = (id: number) => {
-  ElMessage.info(`删除笔记 #${id} 功能开发中`)
+const deleteNote = async (id: number) => {
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除这篇笔记吗？删除后无法恢复。',
+      '确认删除',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    )
+
+    await deleteNoteApi(id)
+    ElMessage.success('笔记删除成功')
+    refreshUserNotes()
+  } catch (error) {
+    if (error !== 'cancel') {
+      const msg = error instanceof Error ? error.message : '删除失败，请重试'
+      ElMessage.error(msg)
+    }
+  }
 }
 
 const viewNote = (id: number) => {

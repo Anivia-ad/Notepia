@@ -23,9 +23,14 @@ public interface UserMapper {
 
     int insert(User user);
 
-    @Select("select id, username, email, password, avatar, role, create_time, update_time from user where id = #{userId}")
+    @Select("select id, username, email, password, avatar, nickname, bio, role, create_time, update_time from user where id = #{userId}")
     User getUserById(Integer userId);
+
+    @Select("select id, username, email, password, avatar, nickname, bio, role, create_time, update_time from user where email = #{email}")
+    User getUserByEmail(String email);
 
     @Select("select count(*) as total_notes, coalesce(sum(view_count), 0) as total_views, 0 as total_collections from note where user_id = #{userId}")
     UserStatsVO getUserStatsById(Integer userId);
+
+    int update(User user);
 }

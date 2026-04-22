@@ -19,6 +19,8 @@ public class User {
     private String email;
     private String password;
     private String avatar;
+    private String nickname;
+    private String bio;
     private Integer role;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

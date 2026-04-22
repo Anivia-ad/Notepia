@@ -18,6 +18,24 @@ spring:
       max-file-size: 10MB
       #请求总大小限制
       max-request-size: 100MB
+  
+  # 邮件配置
+  mail:
+    host: smtp.163.com
+    port: 465
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    protocol: smtp
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+            port: 465
 
 # mybatis配置
 mybatis:

@@ -17,15 +17,19 @@
       </div>
     </div>
     <div class="header-actions">
+      <el-button :icon="Lock" @click="handleSecuritySettings">安全设置</el-button>
       <el-button type="primary" :icon="Edit" @click="$emit('edit-profile')">修改个人信息</el-button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { Edit } from '@element-plus/icons-vue'
+import { Edit, Lock } from '@element-plus/icons-vue'
 import type { UserProfile, UserStats } from '@/types/user'
 import { formatCompactNumber } from '@/utils/format'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 defineProps<{
   roleLabel: string
@@ -33,10 +37,18 @@ defineProps<{
   userStats: UserStats
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   'edit-avatar': []
   'edit-profile': []
+  'security-settings': []
 }>()
+
+const handleSecuritySettings = () => {
+  console.log('PersonalHeader: 点击了安全设置按钮')
+  emit('security-settings')
+  // 直接跳转作为备用方案
+  router.push('/user/security')
+}
 </script>
 
 <style scoped>

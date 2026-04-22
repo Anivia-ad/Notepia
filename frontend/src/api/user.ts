@@ -1,6 +1,6 @@
-import type { LoginUser, LoginRequest, RegisterRequest, UserProfile, UserStats } from '@/types/user'
+import type { LoginUser, LoginRequest, RegisterRequest, UserProfile, UserStats, UpdateUserRequest } from '@/types/user'
 import type { NoteListItem } from '@/types/note'
-import { get, post } from '@/utils/request'
+import { get, post, put } from '@/utils/request'
 
 export const login = (data: LoginRequest) => {
   return post<LoginUser, LoginRequest>('/user/login', data)
@@ -20,4 +20,16 @@ export const getUserStats = () => {
 
 export const getUserNotes = () => {
   return get<NoteListItem[]>('/user/notes')
+}
+
+export const updateUserProfile = (data: UpdateUserRequest) => {
+  return put<void, UpdateUserRequest>('/user/profile', data)
+}
+
+export const sendVerificationCode = (email: string) => {
+  return post<void>('/verification/send-code', { email })
+}
+
+export const verifyCode = (email: string, code: string) => {
+  return post<void>('/verification/verify-code', { email, code })
 }

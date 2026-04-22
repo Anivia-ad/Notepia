@@ -27,6 +27,8 @@ public interface NoteMapper {
 
     int update(Note note);
 
+    int deleteById(Integer id);
+
     @Select("SELECT note.id, title, course_id, user_id, user.username, view_count, " +
             "note.create_time FROM note , user WHERE user_id = #{userId} and user.id = user_id;")
     List<NoteListItemVO> getNotesByUserId(Integer userId);

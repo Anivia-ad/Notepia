@@ -23,4 +23,6 @@ public interface NoteService {
     void update(Integer id, @Valid NoteUpdateRequest request);
 
     NoteDetailVO editDetail(Integer id);
+
+    void delete(Integer id);
 }
