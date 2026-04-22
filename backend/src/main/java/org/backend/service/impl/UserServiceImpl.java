@@ -219,6 +219,33 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAccount(Integer userId, String password) {
+        // 1. 查询用户是否存在
+        User user = userMapper.getUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // 2. 验证密码
+        boolean matches = passwordEncoder.matches(password, user.getPassword());
+        if (!matches) {
+            throw new BusinessException("密码错误");
+        }
+
+        // 3. 删除用户（由于外键约束，需要先删除关联数据）
+        // note 表有外键指向 user，且 comment 表有外键指向 note（带级联删除）
+        // 所以先删除用户的笔记，comment 会级联删除
+        noteMapper.deleteByUserId(userId);
+
+        // 4. 删除用户
+        int affectedRows = userMapper.deleteUser(userId);
+        if (affectedRows == 0) {
+            throw new BusinessException("注销账号失败");
+        }
+    }
+
     private LoginResponse buildLoginResponse(User user) {
         HashMap<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());

@@ -30,4 +30,6 @@ public interface UserService {
     void updateUser(Integer userId, UpdateUserRequest request);
 
     void resetPassword(@Valid ResetPasswordRequest request);
+
+    void deleteAccount(Integer userId, String password);
 }

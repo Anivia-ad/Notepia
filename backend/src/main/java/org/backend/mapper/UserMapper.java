@@ -33,4 +33,6 @@ public interface UserMapper {
     UserStatsVO getUserStatsById(Integer userId);
 
     int update(User user);
+
+    int deleteUser(Integer userId);
 }

@@ -108,5 +108,9 @@
         where id = #{id}
     </select>
 
+    <delete id="deleteByUserId">
+        delete from note where user_id = #{userId}
+    </delete>
+
 
 </mapper>

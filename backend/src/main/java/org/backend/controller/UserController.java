@@ -84,4 +84,20 @@ public class UserController {
         userService.resetPassword(request);
         return Result.success();
     }
+
+    /**
+     * 注销账号
+     */
+    @DeleteMapping("/account")
+    public Result deleteAccount(@RequestParam String password) {
+        Integer userId = UserContextHolder.getUserId();
+        
+        if (password == null || password.isEmpty()) {
+            return Result.error("请输入密码");
+        }
+        
+        log.info("用户申请注销账号：userId={}", userId);
+        userService.deleteAccount(userId, password);
+        return Result.success();
+    }
 }
