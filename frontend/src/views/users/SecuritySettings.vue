@@ -66,15 +66,9 @@
               />
             </el-form-item>
 
-            <el-form-item label="邮箱验证" prop="email">
+            <el-form-item label="邮箱验证">
               <div class="email-verification-group">
-                <el-input
-                  v-model="passwordForm.email"
-                  placeholder="请输入绑定邮箱"
-                  type="email"
-                  :disabled="true"
-                  style="flex: 1; margin-right: 12px"
-                />
+                <div class="verification-email">{{ userInfo.email || '未绑定邮箱' }}</div>
                 <el-button
                   type="primary"
                   plain
@@ -234,7 +228,6 @@ interface PasswordForm {
   oldPassword: string
   newPassword: string
   confirmPassword: string
-  email: string
   verificationCode: string
 }
 
@@ -269,21 +262,10 @@ const passwordForm = reactive<PasswordForm>({
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
-  email: '',
   verificationCode: ''
 })
 
 // 表单验证规则
-const validateEmail: FormFieldValidator = (_rule, value, callback) => {
-  if (!value) {
-    callback(new Error('请输入邮箱'))
-  } else if (value !== userInfo.email) {
-    callback(new Error('邮箱与绑定邮箱不一致'))
-  } else {
-    callback()
-  }
-}
-
 const validateVerificationCode: FormFieldValidator = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请输入验证码'))
@@ -314,10 +296,6 @@ const passwordRules: FormRules<PasswordForm> = {
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
     { validator: validatePasswordConfirmation, trigger: 'blur' }
   ],
-  email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { validator: validateEmail, trigger: 'blur' }
-  ],
   verificationCode: [
     { required: true, message: '请输入验证码', trigger: 'blur' },
     { validator: validateVerificationCode, trigger: 'blur' }
@@ -343,9 +321,6 @@ async function loadUserInfo() {
       createTime: '',
       lastLoginTime: ''
     })
-    
-    // 初始化密码表单中的邮箱
-    passwordForm.email = profile.email
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '加载用户信息失败'
   } finally {
@@ -355,16 +330,11 @@ async function loadUserInfo() {
 
 // 发送验证码
 async function handleSendCode() {
-  if (!passwordForm.email) {
-    ElMessage.error('请先输入邮箱')
+  if (!userInfo.email) {
+    ElMessage.error('当前账号未绑定邮箱')
     return
   }
-  
-  if (passwordForm.email !== userInfo.email) {
-    ElMessage.error('邮箱必须与绑定邮箱一致')
-    return
-  }
-  
+
   sendingCode.value = true
   try {
     await sendVerificationCode('PASSWORD_CHANGE')
@@ -578,6 +548,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   width: 100%;
+}
+
+.verification-email {
+  flex: 1;
+  min-height: 32px;
+  margin-right: 12px;
+  padding: 0 11px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  line-height: 32px;
 }
 
 /* 安全信息 */

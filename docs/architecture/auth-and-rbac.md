@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-19。
+已根据当前代码实现进度更新到 2026-04-23。
 
 ## 当前现实
 
@@ -65,6 +65,9 @@
 - 未登录或 Token 无效时返回 `401`
 - `POST /api/note` 发布笔记业务接口已复用该上下文读取当前用户 ID，并已通过前后端联调验收
 - `GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
+- 邮箱验证码当前收敛为一个公开发送接口 `POST /api/verification/send-code`
+- 验证码校验与消费不再额外暴露独立校验接口，而是在 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password` 业务流程内完成
+- 邮箱验证码用途当前仅保留 `PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
 
 ## 当前登录拦截范围
 

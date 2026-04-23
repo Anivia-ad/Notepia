@@ -6,6 +6,5 @@ package org.backend.enums;
 public enum VerificationPurpose {
     PASSWORD_CHANGE,
     PASSWORD_RESET,
-    EMAIL_CHANGE,
-    ACCOUNT_DELETE
+    EMAIL_CHANGE
 }

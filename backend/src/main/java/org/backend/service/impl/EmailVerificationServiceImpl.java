@@ -1,8 +1,6 @@
 package org.backend.service.impl;
 
 import lombok.extern.slf4j.Slf4j;
-import org.backend.dto.VerificationCodeInfo;
-import org.backend.dto.VerificationScene;
 import org.backend.enums.VerificationPurpose;
 import org.backend.exception.BusinessException;
 import org.backend.service.EmailVerificationService;
@@ -14,96 +12,84 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 邮箱验证码服务实现（使用 Redis 存储验证码）
+ * 邮箱验证码服务实现（使用 Redis 存储验证码）。
  */
 @Slf4j
 @Service
 public class EmailVerificationServiceImpl implements EmailVerificationService {
-    
+
+    private static final String VERIFICATION_CODE_KEY_PREFIX = "notepia:verification:code:";
+    private static final String VERIFICATION_COOLDOWN_KEY_PREFIX = "notepia:verification:cooldown:";
+    private static final long CODE_EXPIRATION_SECONDS = 5 * 60;
+    private static final long SEND_INTERVAL_SECONDS = 60;
+
     @Autowired(required = false)
     private JavaMailSender mailSender;
-    
+
     @Value("${spring.mail.username:}")
     private String fromEmail;
-    
+
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
-    // Redis key 前缀
-    private static final String VERIFICATION_CODE_KEY_PREFIX = "notepia:verification:code:";
-
-    // 验证码有效期（5分钟）
-    private static final long CODE_EXPIRATION_SECONDS = 5 * 60;
-
-    // 发送间隔限制（60秒）
-    private static final long SEND_INTERVAL_MS = 60 * 1000;
-
     @Override
-    public void sendCode(VerificationScene scene) {
-        validateScene(scene);
-        String redisKey = buildRedisKey(scene);
+    public void sendCode(VerificationPurpose purpose, Integer userId, String targetEmail) {
+        validateTarget(purpose, targetEmail);
+        String codeKey = buildCodeKey(purpose, userId, targetEmail);
+        String cooldownKey = buildCooldownKey(purpose, userId, targetEmail);
 
-        VerificationCodeInfo existingInfo = loadVerificationCodeInfo(redisKey);
-        if (existingInfo != null) {
-            long timeSinceLastSend = System.currentTimeMillis() - existingInfo.getSendTime();
-            if (timeSinceLastSend < SEND_INTERVAL_MS) {
-                long remainingSeconds = Math.max(1, (SEND_INTERVAL_MS - timeSinceLastSend + 999) / 1000);
-                throw new BusinessException("验证码发送过于频繁，请" + remainingSeconds + "秒后再试");
-            }
+        Long ttlSeconds = getExpireSeconds(cooldownKey);
+        if (ttlSeconds != null && ttlSeconds > 0) {
+            throw new BusinessException("验证码发送过于频繁，请" + ttlSeconds + "秒后再试");
         }
 
-        // 生成6位随机验证码
         String code = generateVerificationCode();
+        log.info("向邮箱 {} 发送 {} 验证码", targetEmail, purpose);
 
-        log.info("向邮箱 {} 发送 {} 验证码", scene.getTargetEmail(), scene.getPurpose());
-
-        // 发送邮件
-        sendEmail(scene, code);
-
-        long now = System.currentTimeMillis();
-        storeVerificationCodeInfo(redisKey, new VerificationCodeInfo(
-                code,
-                now
-        ));
+        sendEmail(purpose, targetEmail, code);
+        storeValue(codeKey, code, CODE_EXPIRATION_SECONDS);
+        storeValue(cooldownKey, "1", SEND_INTERVAL_SECONDS);
     }
 
     @Override
-    public boolean checkCode(VerificationScene scene, String code) {
-        validateScene(scene);
-        String redisKey = buildRedisKey(scene);
-        VerificationCodeInfo info = loadVerificationCodeInfo(redisKey);
-        return isCodeValid(redisKey, scene, code, info);
+    public boolean checkCode(VerificationPurpose purpose, Integer userId, String targetEmail, String code) {
+        validateTarget(purpose, targetEmail);
+        String codeKey = buildCodeKey(purpose, userId, targetEmail);
+        String cachedCode = loadCode(codeKey);
+        if (!StringUtils.hasText(cachedCode)) {
+            log.warn("场景 {} 下邮箱 {} 没有发送过验证码或验证码已过期", purpose, targetEmail);
+            return false;
+        }
+
+        boolean isValid = cachedCode.equals(code);
+        if (!isValid) {
+            log.warn("邮箱 {} 验证码验证失败", targetEmail);
+        }
+        return isValid;
     }
 
     @Override
-    public void consumeCode(VerificationScene scene, String code) {
-        validateScene(scene);
-        String redisKey = buildRedisKey(scene);
-        if (!checkCode(scene, code)) {
+    public void consumeCode(VerificationPurpose purpose, Integer userId, String targetEmail, String code) {
+        String codeKey = buildCodeKey(purpose, userId, targetEmail);
+        if (!checkCode(purpose, userId, targetEmail, code)) {
             throw new BusinessException("验证码错误或已过期");
         }
 
-        deleteVerificationCode(redisKey, true);
+        deleteCode(codeKey, true);
     }
-    
-    /**
-     * 生成6位随机数字验证码
-     */
+
     private String generateVerificationCode() {
-        Random random = new Random();
-        int code = random.nextInt(900000) + 100000; // 100000-999999
+        int code = ThreadLocalRandom.current().nextInt(100000, 1000000);
         return String.valueOf(code);
     }
-    
-    /**
-     * 发送邮件
-     */
-    private void sendEmail(VerificationScene scene, String code) {
+
+    private void sendEmail(VerificationPurpose purpose, String targetEmail, String code) {
         if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
             log.warn("邮件服务未配置，仅在控制台输出验证码: {}", code);
             return;
@@ -112,94 +98,63 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
-            message.setTo(scene.getTargetEmail());
-            message.setSubject(buildSubject(scene.getPurpose()));
-            message.setText(buildContent(scene.getPurpose(), code));
-            
+            message.setTo(targetEmail);
+            message.setSubject(buildSubject(purpose));
+            message.setText(buildContent(purpose, code));
+
             mailSender.send(message);
-            log.info("验证码邮件已发送至: {}", scene.getTargetEmail());
+            log.info("验证码邮件已发送至: {}", targetEmail);
         } catch (MailException e) {
             log.error("发送邮件失败", e);
             throw new BusinessException("邮件服务暂时不可用，请稍后重试");
         }
     }
 
-    private VerificationCodeInfo loadVerificationCodeInfo(String redisKey) {
+    private String loadCode(String codeKey) {
         try {
-            Object cachedValue = redisTemplate.opsForValue().get(redisKey);
-            if (!(cachedValue instanceof String codeValue) || codeValue.isBlank()) {
-                return null;
+            Object cachedValue = redisTemplate.opsForValue().get(codeKey);
+            if (cachedValue instanceof String codeValue && StringUtils.hasText(codeValue)) {
+                return codeValue;
             }
-
-            Long ttlSeconds = redisTemplate.getExpire(redisKey, TimeUnit.SECONDS);
-            long sendTime = estimateSendTime(ttlSeconds);
-            return new VerificationCodeInfo(codeValue, sendTime);
+            return null;
         } catch (DataAccessException e) {
             log.error("读取验证码缓存失败", e);
             throw new BusinessException("验证码服务暂时不可用，请稍后重试");
         }
     }
 
-    private void storeVerificationCodeInfo(String redisKey, VerificationCodeInfo info) {
+    private void storeValue(String key, String value, long ttlSeconds) {
         try {
-            redisTemplate.opsForValue().set(redisKey, info.getCode(), CODE_EXPIRATION_SECONDS, TimeUnit.SECONDS);
+            redisTemplate.opsForValue().set(key, value, ttlSeconds, TimeUnit.SECONDS);
         } catch (DataAccessException e) {
-            log.error("写入验证码缓存失败", e);
+            log.error("写入验证码缓存失败。key={}", key, e);
             throw new BusinessException("验证码服务暂时不可用，请稍后重试");
         }
     }
 
-    private boolean isCodeValid(String redisKey, VerificationScene scene, String code, VerificationCodeInfo info) {
-        if (info == null) {
-            log.warn("场景 {} 下邮箱 {} 没有发送过验证码或验证码已过期", scene.getPurpose(), scene.getTargetEmail());
-            return false;
-        }
-
-        if (isExpired(redisKey)) {
-            log.warn("邮箱 {} 的验证码已过期", scene.getTargetEmail());
-            deleteVerificationCode(redisKey, false);
-            return false;
-        }
-
-        boolean isValid = info.getCode().equals(code);
-        if (!isValid) {
-            log.warn("邮箱 {} 验证码验证失败", scene.getTargetEmail());
-            return false;
-        }
-
-        return true;
-    }
-
-    private long estimateSendTime(Long ttlSeconds) {
-        if (ttlSeconds == null || ttlSeconds < 0) {
-            return System.currentTimeMillis();
-        }
-        return System.currentTimeMillis() - ((CODE_EXPIRATION_SECONDS - ttlSeconds) * 1000);
-    }
-
-    private boolean isExpired(String redisKey) {
+    private Long getExpireSeconds(String key) {
         try {
-            Long ttlSeconds = redisTemplate.getExpire(redisKey, TimeUnit.SECONDS);
-            return ttlSeconds == null || ttlSeconds <= 0;
+            return redisTemplate.getExpire(key, TimeUnit.SECONDS);
         } catch (DataAccessException e) {
-            log.error("读取验证码过期时间失败。key={}", redisKey, e);
+            log.error("读取验证码过期时间失败。key={}", key, e);
             throw new BusinessException("验证码服务暂时不可用，请稍后重试");
         }
     }
 
-    private String buildRedisKey(VerificationScene scene) {
-        if (scene.getUserId() != null) {
-            return String.format("%s%s:%s:%s",
-                    VERIFICATION_CODE_KEY_PREFIX,
-                    scene.getPurpose().name(),
-                    scene.getUserId(),
-                    scene.getTargetEmail());
+    private String buildCodeKey(VerificationPurpose purpose, Integer userId, String targetEmail) {
+        return buildKey(VERIFICATION_CODE_KEY_PREFIX, purpose, userId, targetEmail);
+    }
+
+    private String buildCooldownKey(VerificationPurpose purpose, Integer userId, String targetEmail) {
+        return buildKey(VERIFICATION_COOLDOWN_KEY_PREFIX, purpose, userId, targetEmail);
+    }
+
+    private String buildKey(String prefix, VerificationPurpose purpose, Integer userId, String targetEmail) {
+        if (userId != null) {
+            return String.format("%s%s:%s:%s", prefix, purpose.name(), userId, targetEmail);
         }
 
-        return String.format("%s%s:%s",
-                VERIFICATION_CODE_KEY_PREFIX,
-                scene.getPurpose().name(),
-                scene.getTargetEmail());
+        return String.format("%s%s:%s", prefix, purpose.name(), targetEmail);
     }
 
     private String buildSubject(VerificationPurpose purpose) {
@@ -207,7 +162,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             case PASSWORD_CHANGE -> "【Notepia校园笔记系统】修改密码验证码";
             case PASSWORD_RESET -> "【Notepia校园笔记系统】重置密码验证码";
             case EMAIL_CHANGE -> "【Notepia校园笔记系统】修改邮箱验证码";
-            case ACCOUNT_DELETE -> "【Notepia校园笔记系统】账号注销验证码";
         };
     }
 
@@ -216,32 +170,31 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             case PASSWORD_CHANGE -> "修改密码";
             case PASSWORD_RESET -> "重置密码";
             case EMAIL_CHANGE -> "修改邮箱";
-            case ACCOUNT_DELETE -> "注销账号";
         };
 
-        return "尊敬的用户：\n\n" +
-                "您正在进行" + action + "操作，验证码为：" + code + "\n\n" +
-                "验证码有效期为5分钟，请尽快使用。\n" +
-                "如果不是您本人操作，请忽略此邮件。\n\n" +
-                "Notepia校园笔记系统团队";
+        return "尊敬的用户：\n\n"
+                + "您正在进行" + action + "操作，验证码为：" + code + "\n\n"
+                + "验证码有效期为5分钟，请尽快使用。\n"
+                + "如果不是您本人操作，请忽略此邮件。\n\n"
+                + "Notepia校园笔记系统团队";
     }
 
-    private void validateScene(VerificationScene scene) {
-        if (scene == null || scene.getPurpose() == null || scene.getTargetEmail() == null || scene.getTargetEmail().isBlank()) {
+    private void validateTarget(VerificationPurpose purpose, String targetEmail) {
+        if (purpose == null || !StringUtils.hasText(targetEmail)) {
             throw new BusinessException("验证码场景不合法");
         }
     }
 
-    private void deleteVerificationCode(String redisKey, boolean required) {
+    private void deleteCode(String codeKey, boolean required) {
         try {
-            redisTemplate.delete(redisKey);
+            redisTemplate.delete(codeKey);
         } catch (DataAccessException e) {
             if (required) {
-                log.error("删除验证码缓存失败。key={}", redisKey, e);
+                log.error("删除验证码缓存失败。key={}", codeKey, e);
                 throw new BusinessException("验证码服务暂时不可用，请稍后重试");
             }
 
-            log.warn("删除验证码缓存失败。key={}", redisKey, e);
+            log.warn("删除验证码缓存失败。key={}", codeKey, e);
         }
     }
 }

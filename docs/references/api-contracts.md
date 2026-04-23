@@ -41,9 +41,7 @@
 | `GET` | `/api/user/notes` | 已实现 | 返回当前登录用户发布的笔记列表 |
 | `PUT` | `/api/user/reset-password` | 已实现 | 通过邮箱验证码重置密码，无需登录 |
 | `DELETE` | `/api/user/account` | 已实现 | 注销当前登录账号，请求体提交密码，不再通过查询参数传递敏感信息 |
-| `POST` | `/api/verification/send-code` | 已实现 | 按业务用途发送验证码，依赖 Redis 保存验证码与发送频率限制 |
-| `POST` | `/api/verification/check-code` | 已实现 | 校验邮箱验证码是否有效，不消费验证码 |
-| `POST` | `/api/verification/verify-code` | 兼容保留 | 与 `check-code` 语义一致，仅用于兼容旧调用方 |
+| `POST` | `/api/verification/send-code` | 已实现 | 按业务用途发送邮箱验证码，依赖 Redis 保存验证码与发送频率限制 |
 
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
@@ -68,8 +66,8 @@
 - `/api/user/notes` 必须登录访问，返回 `List<NoteListItemVO>`，用于个人中心展示当前用户发布的笔记。
 - `PUT /api/user/reset-password` 请求体使用 `ResetPasswordRequest`，字段为 `email`、`verificationCode`、`newPassword`。
 - `DELETE /api/user/account` 必须登录访问，请求体使用 `DeleteAccountRequest`，字段为 `password`。
-- `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=PASSWORD_CHANGE` 或 `ACCOUNT_DELETE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
-- `POST /api/verification/check-code` 请求体使用 `CheckVerificationCodeRequest`，字段为 `purpose`、`email`、`code`；接口仅校验，不消费验证码。
+- `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=PASSWORD_CHANGE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
+- 邮箱验证码当前只保留 `send-code` 对外接口；验证码校验与消费统一在用户业务接口内部完成，不再额外暴露独立校验接口。
 - 验证码接口当前依赖 Redis；Redis 连接信息通过环境变量 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_DATABASE` 配置。
 
 ### 课程

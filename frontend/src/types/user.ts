@@ -19,7 +19,6 @@ export type VerificationPurpose =
   | 'PASSWORD_CHANGE'
   | 'PASSWORD_RESET'
   | 'EMAIL_CHANGE'
-  | 'ACCOUNT_DELETE'
 
 export interface LoginUser {
   token: string

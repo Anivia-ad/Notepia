@@ -9,14 +9,13 @@ import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.dto.ResetPasswordRequest;
 import org.backend.dto.UpdateUserRequest;
-import org.backend.dto.VerificationScene;
 import org.backend.entity.User;
+import org.backend.enums.VerificationPurpose;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
 import org.backend.service.EmailVerificationService;
 import org.backend.service.UserService;
-import org.backend.service.VerificationSceneFactory;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
@@ -49,9 +48,6 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private EmailVerificationService emailVerificationService;
-
-    @Autowired
-    private VerificationSceneFactory verificationSceneFactory;
 
     /**
      * 用户登录
@@ -182,7 +178,6 @@ public class UserServiceImpl implements UserService {
         }
 
         // 更新密码（如果提供新密码）
-        VerificationScene passwordChangeScene = verificationSceneFactory.buildForPasswordChange(user);
         if (hasPasswordChange) {
             if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
                 throw new BusinessException("修改密码需要输入旧密码");
@@ -197,7 +192,12 @@ public class UserServiceImpl implements UserService {
                 throw new BusinessException("旧密码错误");
             }
 
-            boolean isCodeValid = emailVerificationService.checkCode(passwordChangeScene, request.getVerificationCode());
+            boolean isCodeValid = emailVerificationService.checkCode(
+                    VerificationPurpose.PASSWORD_CHANGE,
+                    user.getId(),
+                    user.getEmail(),
+                    request.getVerificationCode()
+            );
             if (!isCodeValid) {
                 throw new BusinessException("验证码错误或已过期");
             }
@@ -213,7 +213,12 @@ public class UserServiceImpl implements UserService {
         }
 
         if (hasPasswordChange) {
-            emailVerificationService.consumeCode(passwordChangeScene, request.getVerificationCode());
+            emailVerificationService.consumeCode(
+                    VerificationPurpose.PASSWORD_CHANGE,
+                    user.getId(),
+                    user.getEmail(),
+                    request.getVerificationCode()
+            );
         }
     }
 
@@ -225,9 +230,14 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("用户不存在");
         }
 
-        VerificationScene emailChangeScene = verificationSceneFactory.buildForEmailChange(userId, request.getNewEmail());
+        validateNewEmailAvailable(request.getNewEmail(), user.getEmail());
 
-        boolean isCodeValid = emailVerificationService.checkCode(emailChangeScene, request.getVerificationCode());
+        boolean isCodeValid = emailVerificationService.checkCode(
+                VerificationPurpose.EMAIL_CHANGE,
+                userId,
+                request.getNewEmail(),
+                request.getVerificationCode()
+        );
         if (!isCodeValid) {
             throw new BusinessException("验证码错误或已过期");
         }
@@ -240,7 +250,12 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("修改邮箱失败");
         }
 
-        emailVerificationService.consumeCode(emailChangeScene, request.getVerificationCode());
+        emailVerificationService.consumeCode(
+                VerificationPurpose.EMAIL_CHANGE,
+                userId,
+                request.getNewEmail(),
+                request.getVerificationCode()
+        );
     }
 
     @Override
@@ -252,10 +267,13 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("该邮箱未注册");
         }
 
-        VerificationScene passwordResetScene = verificationSceneFactory.buildForPasswordReset(request.getEmail());
-
         // 2. 校验邮箱验证码，但仅在密码更新成功后才消费
-        boolean isCodeValid = emailVerificationService.checkCode(passwordResetScene, request.getVerificationCode());
+        boolean isCodeValid = emailVerificationService.checkCode(
+                VerificationPurpose.PASSWORD_RESET,
+                null,
+                user.getEmail(),
+                request.getVerificationCode()
+        );
         if (!isCodeValid) {
             throw new BusinessException("验证码错误或已过期");
         }
@@ -270,7 +288,12 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("密码重置失败");
         }
 
-        emailVerificationService.consumeCode(passwordResetScene, request.getVerificationCode());
+        emailVerificationService.consumeCode(
+                VerificationPurpose.PASSWORD_RESET,
+                null,
+                user.getEmail(),
+                request.getVerificationCode()
+        );
     }
 
     @Override
@@ -316,5 +339,20 @@ public class UserServiceImpl implements UserService {
                 user.getAvatar()
         );
 
+    }
+
+    private void validateNewEmailAvailable(String newEmail, String currentEmail) {
+        if (newEmail == null || newEmail.isBlank()) {
+            throw new BusinessException("邮箱不能为空");
+        }
+
+        if (newEmail.equals(currentEmail)) {
+            throw new BusinessException("新邮箱不能与当前邮箱相同");
+        }
+
+        Integer emailCount = userMapper.countByEmail(newEmail);
+        if (emailCount != null && emailCount > 0) {
+            throw new BusinessException("新邮箱已被使用");
+        }
     }
 }
