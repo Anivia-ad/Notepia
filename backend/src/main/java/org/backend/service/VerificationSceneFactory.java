@@ -18,6 +18,4 @@ public interface VerificationSceneFactory {
     VerificationScene buildForPasswordReset(String email);
 
     VerificationScene buildForEmailChange(Integer userId, String newEmail);
-
-    VerificationScene buildForAccountDelete(User user);
 }

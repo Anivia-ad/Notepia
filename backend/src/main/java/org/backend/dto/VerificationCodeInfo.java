@@ -14,11 +14,7 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class VerificationCodeInfo implements Serializable {
     private static final long serialVersionUID = 1L;
-    
+
     private String code;
     private Long sendTime;
-    private String purpose;
-    private Integer userId;
-    private String targetEmail;
-    private Long expireAt;
 }

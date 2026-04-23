@@ -21,12 +21,12 @@ public class VerificationSceneFactoryImpl implements VerificationSceneFactory {
 
     @Override
     public VerificationScene buildForSend(Integer currentUserId, VerificationPurpose purpose, String email) {
-        return buildScene(currentUserId, purpose, email);
+        return resolveScene(currentUserId, purpose, email);
     }
 
     @Override
     public VerificationScene buildForCheck(Integer currentUserId, VerificationPurpose purpose, String email) {
-        return buildScene(currentUserId, purpose, email);
+        return resolveScene(currentUserId, purpose, email);
     }
 
     @Override
@@ -47,12 +47,7 @@ public class VerificationSceneFactoryImpl implements VerificationSceneFactory {
         return new VerificationScene(VerificationPurpose.EMAIL_CHANGE, userId, newEmail);
     }
 
-    @Override
-    public VerificationScene buildForAccountDelete(User user) {
-        return new VerificationScene(VerificationPurpose.ACCOUNT_DELETE, user.getId(), user.getEmail());
-    }
-
-    private VerificationScene buildScene(Integer currentUserId, VerificationPurpose purpose, String email) {
+    private VerificationScene resolveScene(Integer currentUserId, VerificationPurpose purpose, String email) {
         if (purpose == null) {
             throw new BusinessException("验证码用途不能为空");
         }
@@ -63,15 +58,10 @@ public class VerificationSceneFactoryImpl implements VerificationSceneFactory {
                 yield buildForPasswordChange(user);
             }
             case PASSWORD_RESET -> buildForPasswordReset(email);
-            case EMAIL_CHANGE -> {
-                User user = requireUserById(currentUserId);
-                validateRequiredEmail(email);
-                validateNewEmailAvailable(email, user.getEmail());
-                yield new VerificationScene(VerificationPurpose.EMAIL_CHANGE, user.getId(), email);
-            }
+            case EMAIL_CHANGE -> buildForEmailChange(currentUserId, email);
             case ACCOUNT_DELETE -> {
                 User user = requireUserById(currentUserId);
-                yield buildForAccountDelete(user);
+                yield new VerificationScene(VerificationPurpose.ACCOUNT_DELETE, user.getId(), user.getEmail());
             }
         };
     }
