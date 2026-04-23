@@ -46,7 +46,7 @@
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
 - 登录逻辑由 `UserService.login()` / `UserServiceImpl.login()` 执行。
-- 注册请求使用 `RegisterRequest` DTO，包含 `username`、`email`、`password`。
+- 注册请求使用 `RegisterRequest` DTO，包含 `username`、`email`、`password`、`verificationCode`。
 - 登录 / 注册成功返回 `LoginResponse`，用于承载登录结果，包含 `token`、`userId`、`username`、`email`、`role`、`avatar`。
 - 注册新用户默认 `role = 0`，头像由后端写入默认头像。
 - 注册时用户名或邮箱重复返回业务失败。
@@ -66,7 +66,7 @@
 - `/api/user/notes` 必须登录访问，返回 `List<NoteListItemVO>`，用于个人中心展示当前用户发布的笔记。
 - `PUT /api/user/reset-password` 请求体使用 `ResetPasswordRequest`，字段为 `email`、`verificationCode`、`newPassword`。
 - `DELETE /api/user/account` 必须登录访问，请求体使用 `DeleteAccountRequest`，字段为 `password`。
-- `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=PASSWORD_CHANGE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
+- `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=REGISTER` 时要求邮箱未注册；`purpose=PASSWORD_CHANGE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
 - 邮箱验证码当前只保留 `send-code` 对外接口；验证码校验与消费统一在用户业务接口内部完成，不再额外暴露独立校验接口。
 - 验证码接口当前依赖 Redis；Redis 连接信息通过环境变量 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_DATABASE` 配置。
 

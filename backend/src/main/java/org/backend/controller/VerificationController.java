@@ -46,6 +46,10 @@ public class VerificationController {
         }
 
         return switch (purpose) {
+            case REGISTER -> {
+                validateNewEmailAvailable(email, null);
+                yield new VerificationTarget(null, email);
+            }
             case PASSWORD_CHANGE -> {
                 User user = requireUserById(currentUserId);
                 yield new VerificationTarget(user.getId(), user.getEmail());
@@ -87,7 +91,7 @@ public class VerificationController {
     private void validateNewEmailAvailable(String newEmail, String currentEmail) {
         validateRequiredEmail(newEmail);
 
-        if (newEmail.equals(currentEmail)) {
+        if (currentEmail != null && newEmail.equals(currentEmail)) {
             throw new BusinessException("新邮箱不能与当前邮箱相同");
         }
 

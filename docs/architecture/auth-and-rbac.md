@@ -42,7 +42,7 @@
 
 - 路径：`POST /api/user/register`
 - 请求体：`RegisterRequest`
-- 请求字段：`username`、`email`、`password`
+- 请求字段：`username`、`email`、`password`、`verificationCode`
 - 返回体：`LoginResponse`（包装在 `Result` 中）
 - 新注册用户默认 `role = 0`
 - 头像由后端写入默认头像，后续通过个人中心修改
@@ -67,7 +67,7 @@
 - `GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
 - 邮箱验证码当前收敛为一个公开发送接口 `POST /api/verification/send-code`
 - 验证码校验与消费不再额外暴露独立校验接口，而是在 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password` 业务流程内完成
-- 邮箱验证码用途当前仅保留 `PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
+- 邮箱验证码用途当前包含 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
 
 ## 当前登录拦截范围
 
@@ -119,7 +119,8 @@
 ### 本地注册
 
 - `POST /api/user/register` 已作为本地注册接口落地。
-- 请求体包含 `username`、`email`、`password`。
+- 请求体包含 `username`、`email`、`password`、`verificationCode`。
+- 注册前需先向填写邮箱发送注册验证码，校验通过后才允许创建账号。
 - 后端必须用 BCrypt 保存密码哈希。
 - 新注册用户默认 `role = 0`。
 - 注册成功后直接返回 `LoginResponse` 并签发 JWT。

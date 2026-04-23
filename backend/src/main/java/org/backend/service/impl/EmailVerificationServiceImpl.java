@@ -159,6 +159,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private String buildSubject(VerificationPurpose purpose) {
         return switch (purpose) {
+            case REGISTER -> "【Notepia校园笔记系统】注册验证码";
             case PASSWORD_CHANGE -> "【Notepia校园笔记系统】修改密码验证码";
             case PASSWORD_RESET -> "【Notepia校园笔记系统】重置密码验证码";
             case EMAIL_CHANGE -> "【Notepia校园笔记系统】修改邮箱验证码";
@@ -167,6 +168,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private String buildContent(VerificationPurpose purpose, String code) {
         String action = switch (purpose) {
+            case REGISTER -> "注册账号";
             case PASSWORD_CHANGE -> "修改密码";
             case PASSWORD_RESET -> "重置密码";
             case EMAIL_CHANGE -> "修改邮箱";

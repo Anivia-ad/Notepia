@@ -77,6 +77,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public LoginResponse register(RegisterRequest request) {
         Integer usernameCount = userMapper.countByUsername(request.getUsername());
         Integer emailCount = userMapper.countByEmail(request.getEmail());
@@ -87,6 +88,16 @@ public class UserServiceImpl implements UserService {
 
         if (emailCount != null && emailCount > 0) {
             throw new BusinessException("邮箱已存在");
+        }
+
+        boolean isCodeValid = emailVerificationService.checkCode(
+                VerificationPurpose.REGISTER,
+                null,
+                request.getEmail(),
+                request.getVerificationCode()
+        );
+        if (!isCodeValid) {
+            throw new BusinessException("验证码错误或已过期");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -102,6 +113,12 @@ public class UserServiceImpl implements UserService {
                 .build();
 
         userMapper.insert(user);
+        emailVerificationService.consumeCode(
+                VerificationPurpose.REGISTER,
+                null,
+                request.getEmail(),
+                request.getVerificationCode()
+        );
 
         return buildLoginResponse(user);
     }
