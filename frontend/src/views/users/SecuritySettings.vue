@@ -251,7 +251,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import {
   Lock,
   Key,
@@ -279,6 +279,8 @@ interface LoginLog {
   location: string
   success: boolean
 }
+
+type FormFieldValidator = (_rule: unknown, value: string, callback: (error?: Error) => void) => void
 
 const router = useRouter()
 const passwordFormRef = ref<FormInstance>()
@@ -330,7 +332,7 @@ const loginLogs = ref<LoginLog[]>([
 ])
 
 // 表单验证规则
-const validateEmail = (_rule: any, value: string, callback: any) => {
+const validateEmail: FormFieldValidator = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请输入邮箱'))
   } else if (value !== userInfo.email) {
@@ -340,7 +342,7 @@ const validateEmail = (_rule: any, value: string, callback: any) => {
   }
 }
 
-const validateVerificationCode = (_rule: any, value: string, callback: any) => {
+const validateVerificationCode: FormFieldValidator = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请输入验证码'))
   } else if (!/^\d{6}$/.test(value)) {
@@ -350,7 +352,7 @@ const validateVerificationCode = (_rule: any, value: string, callback: any) => {
   }
 }
 
-const validatePasswordConfirmation = (_rule: any, value: string, callback: any) => {
+const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback) => {
   if (passwordForm.newPassword && value !== passwordForm.newPassword) {
     callback(new Error('两次输入的密码不一致'))
   } else {
@@ -458,7 +460,7 @@ async function handlePasswordChange() {
   // 先验证邮箱验证码
   try {
     await verifyCode(passwordForm.email, passwordForm.verificationCode)
-  } catch (error) {
+  } catch {
     ElMessage.error('验证码验证失败，请重新获取')
     return
   }

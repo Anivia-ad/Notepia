@@ -24,7 +24,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
     
-    @Value("${spring.mail.username}")
+    @Value("${spring.mail.username:}")
     private String fromEmail;
     
     @Autowired
@@ -133,7 +133,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
      * 发送邮件
      */
     private void sendEmail(String toEmail, String code) {
-        if (mailSender == null) {
+        if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
             log.warn("邮件服务未配置，仅在控制台输出验证码: {}", code);
             return;
         }

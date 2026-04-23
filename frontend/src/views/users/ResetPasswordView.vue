@@ -20,6 +20,8 @@ interface ResetPasswordForm {
   confirmPassword: string
 }
 
+type FormFieldValidator = (_rule: unknown, value: string, callback: (error?: Error) => void) => void
+
 const form = reactive<ResetPasswordForm>({
   email: '',
   verificationCode: '',
@@ -27,7 +29,7 @@ const form = reactive<ResetPasswordForm>({
   confirmPassword: '',
 })
 
-const validateEmail = (_rule: any, value: string, callback: any) => {
+const validateEmail: FormFieldValidator = (_rule, value, callback) => {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!value) {
     callback(new Error('请输入邮箱'))
@@ -40,7 +42,7 @@ const validateEmail = (_rule: any, value: string, callback: any) => {
   }
 }
 
-const validateVerificationCode = (_rule: any, value: string, callback: any) => {
+const validateVerificationCode: FormFieldValidator = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请输入验证码'))
   } else if (!/^\d{6}$/.test(value)) {
@@ -50,7 +52,7 @@ const validateVerificationCode = (_rule: any, value: string, callback: any) => {
   }
 }
 
-const validatePasswordConfirmation = (_rule: any, value: string, callback: any) => {
+const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback) => {
   if (form.newPassword && value !== form.newPassword) {
     callback(new Error('两次输入的密码不一致'))
   } else {
