@@ -123,6 +123,7 @@ import type { UpdateUserRequest } from '@/types/user'
 
 interface UpdateForm {
   username: string
+  email: string
   nickname: string
   bio: string
   avatar?: File
@@ -138,6 +139,7 @@ const errorMessage = ref('')
 
 const form = reactive<UpdateForm>({
   username: '',
+  email: '',
   nickname: '',
   bio: '',
   avatar: undefined
@@ -168,6 +170,7 @@ async function loadUserInfo() {
     const profile = await getUserProfile()
     
     form.username = profile.username
+    form.email = profile.email
     form.nickname = profile.nickname || ''
     form.bio = profile.bio || ''
     
@@ -228,6 +231,7 @@ async function handleSubmit() {
   
   try {
     const updateData: UpdateUserRequest = {
+      email: form.email,
       nickname: form.nickname || undefined,
       bio: form.bio || undefined
     }
