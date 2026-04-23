@@ -15,6 +15,12 @@ export interface ResetPasswordRequest {
   newPassword: string
 }
 
+export type VerificationPurpose =
+  | 'PASSWORD_CHANGE'
+  | 'PASSWORD_RESET'
+  | 'EMAIL_CHANGE'
+  | 'ACCOUNT_DELETE'
+
 export interface LoginUser {
   token: string
   userId: number
@@ -35,11 +41,17 @@ export interface UserProfile {
 }
 
 export interface UpdateUserRequest {
-  email: string
+  email?: string
   nickname?: string
   bio?: string
   oldPassword?: string
   newPassword?: string
+  verificationCode?: string
+}
+
+export interface ChangeEmailRequest {
+  newEmail: string
+  verificationCode: string
 }
 
 export interface UserStats {

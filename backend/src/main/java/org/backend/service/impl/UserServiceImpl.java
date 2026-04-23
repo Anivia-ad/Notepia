@@ -4,16 +4,19 @@ package org.backend.service.impl;
  * 用户业务服务实现，处理登录校验与令牌生成。
  */
 
+import org.backend.dto.ChangeEmailRequest;
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.dto.ResetPasswordRequest;
 import org.backend.dto.UpdateUserRequest;
+import org.backend.dto.VerificationScene;
 import org.backend.entity.User;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
 import org.backend.service.EmailVerificationService;
 import org.backend.service.UserService;
+import org.backend.service.VerificationSceneFactory;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
@@ -46,6 +49,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private EmailVerificationService emailVerificationService;
+
+    @Autowired
+    private VerificationSceneFactory verificationSceneFactory;
 
     /**
      * 用户登录
@@ -147,19 +153,22 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateUser(Integer userId, UpdateUserRequest request) {
         User user = userMapper.getUserById(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
 
-        // 更新邮箱（如果提供且不同）
-        if (request.getEmail() != null && !request.getEmail().equals(user.getEmail())) {
-            Integer emailCount = userMapper.countByEmail(request.getEmail());
-            if (emailCount != null && emailCount > 0) {
-                throw new BusinessException("邮箱已被使用");
-            }
-            user.setEmail(request.getEmail());
+        boolean hasEmailChange = request.getEmail() != null && !request.getEmail().isBlank();
+        boolean hasPasswordChange = request.getNewPassword() != null && !request.getNewPassword().isEmpty();
+
+        if (hasEmailChange && hasPasswordChange) {
+            throw new BusinessException("请分开修改邮箱和密码");
+        }
+
+        if (hasEmailChange) {
+            throw new BusinessException("请使用独立的邮箱修改接口");
         }
 
         // 更新昵称
@@ -173,14 +182,24 @@ public class UserServiceImpl implements UserService {
         }
 
         // 更新密码（如果提供新密码）
-        if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
+        VerificationScene passwordChangeScene = verificationSceneFactory.buildForPasswordChange(user);
+        if (hasPasswordChange) {
             if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
                 throw new BusinessException("修改密码需要输入旧密码");
+            }
+
+            if (request.getVerificationCode() == null || request.getVerificationCode().isEmpty()) {
+                throw new BusinessException("修改密码需要输入验证码");
             }
 
             boolean matches = passwordEncoder.matches(request.getOldPassword(), user.getPassword());
             if (!matches) {
                 throw new BusinessException("旧密码错误");
+            }
+
+            boolean isCodeValid = emailVerificationService.checkCode(passwordChangeScene, request.getVerificationCode());
+            if (!isCodeValid) {
+                throw new BusinessException("验证码错误或已过期");
             }
 
             user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -192,21 +211,53 @@ public class UserServiceImpl implements UserService {
         if (affectedRows == 0) {
             throw new BusinessException("更新用户信息失败");
         }
+
+        if (hasPasswordChange) {
+            emailVerificationService.consumeCode(passwordChangeScene, request.getVerificationCode());
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void changeEmail(Integer userId, ChangeEmailRequest request) {
+        User user = userMapper.getUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        VerificationScene emailChangeScene = verificationSceneFactory.buildForEmailChange(userId, request.getNewEmail());
+
+        boolean isCodeValid = emailVerificationService.checkCode(emailChangeScene, request.getVerificationCode());
+        if (!isCodeValid) {
+            throw new BusinessException("验证码错误或已过期");
+        }
+
+        user.setEmail(request.getNewEmail());
+        user.setUpdateTime(LocalDateTime.now());
+
+        int affectedRows = userMapper.update(user);
+        if (affectedRows == 0) {
+            throw new BusinessException("修改邮箱失败");
+        }
+
+        emailVerificationService.consumeCode(emailChangeScene, request.getVerificationCode());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void resetPassword(ResetPasswordRequest request) {
-        // 1. 验证邮箱验证码
-        boolean isCodeValid = emailVerificationService.verifyCode(request.getEmail(), request.getVerificationCode());
-        if (!isCodeValid) {
-            throw new BusinessException("验证码错误或已过期");
-        }
-
-        // 2. 查询用户是否存在
+        // 1. 查询用户是否存在
         User user = userMapper.getUserByEmail(request.getEmail());
         if (user == null) {
             throw new BusinessException("该邮箱未注册");
+        }
+
+        VerificationScene passwordResetScene = verificationSceneFactory.buildForPasswordReset(request.getEmail());
+
+        // 2. 校验邮箱验证码，但仅在密码更新成功后才消费
+        boolean isCodeValid = emailVerificationService.checkCode(passwordResetScene, request.getVerificationCode());
+        if (!isCodeValid) {
+            throw new BusinessException("验证码错误或已过期");
         }
 
         // 3. 更新密码
@@ -218,6 +269,8 @@ public class UserServiceImpl implements UserService {
         if (affectedRows == 0) {
             throw new BusinessException("密码重置失败");
         }
+
+        emailVerificationService.consumeCode(passwordResetScene, request.getVerificationCode());
     }
 
     @Override

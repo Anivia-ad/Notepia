@@ -88,7 +88,7 @@ async function handleSendCode() {
 
   sendingCode.value = true
   try {
-    await sendVerificationCode(form.email)
+    await sendVerificationCode('PASSWORD_RESET', form.email)
     ElMessage.success('验证码已发送，请查收邮件')
     codeSent.value = true
 

@@ -231,7 +231,6 @@ async function handleSubmit() {
   
   try {
     const updateData: UpdateUserRequest = {
-      email: form.email,
       nickname: form.nickname || undefined,
       bio: form.bio || undefined
     }

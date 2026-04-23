@@ -17,4 +17,8 @@ public class VerificationCodeInfo implements Serializable {
     
     private String code;
     private Long sendTime;
+    private String purpose;
+    private Integer userId;
+    private String targetEmail;
+    private Long expireAt;
 }

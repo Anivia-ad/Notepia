@@ -94,7 +94,7 @@
                 maxlength="6"
                 style="width: 200px"
               />
-              <p class="form-hint">验证码已发送至你的邮箱，有效期5分钟</p>
+              <p v-if="codeSent" class="form-hint">验证码已发送至你的邮箱，有效期5分钟</p>
             </el-form-item>
 
             <el-form-item>
@@ -144,7 +144,7 @@
                 <el-icon><Clock /></el-icon>
                 <span>注册时间</span>
               </div>
-              <div class="info-value">{{ formatDate(userInfo.createTime) }}</div>
+              <div class="info-value">{{ formatDate(userInfo.createTime) || '暂未提供' }}</div>
             </div>
 
             <div class="info-item">
@@ -152,43 +152,9 @@
                 <el-icon><Key /></el-icon>
                 <span>最后登录</span>
               </div>
-              <div class="info-value">{{ formatDate(userInfo.lastLoginTime) || '未知' }}</div>
+              <div class="info-value">{{ formatDate(userInfo.lastLoginTime) || '暂未提供' }}</div>
             </div>
           </div>
-        </el-card>
-
-        <!-- 操作日志卡片 -->
-        <el-card class="security-card" shadow="hover">
-          <template #header>
-            <div class="card-header">
-              <el-icon class="card-icon"><Document /></el-icon>
-              <span>最近登录记录</span>
-            </div>
-          </template>
-
-          <el-empty 
-            v-if="!loginLogs || loginLogs.length === 0"
-            description="暂无登录记录" 
-            :image-size="80"
-          />
-
-          <el-timeline v-else class="login-timeline">
-            <el-timeline-item
-              v-for="(log, index) in loginLogs"
-              :key="index"
-              :timestamp="formatDate(log.time)"
-              placement="top"
-              :type="index === 0 ? 'primary' : 'info'"
-            >
-              <div class="log-content">
-                <span class="log-ip">{{ log.ip }}</span>
-                <span class="log-location">{{ log.location }}</span>
-                <el-tag size="small" :type="log.success ? 'success' : 'danger'">
-                  {{ log.success ? '成功' : '失败' }}
-                </el-tag>
-              </div>
-            </el-timeline-item>
-          </el-timeline>
         </el-card>
 
         <!-- 危险操作区域 -->
@@ -258,10 +224,9 @@ import {
   User,
   Message,
   Clock,
-  Document,
   WarningFilled
 } from '@element-plus/icons-vue'
-import { getUserProfile, sendVerificationCode, verifyCode, deleteAccount } from '@/api/user'
+import { getUserProfile, sendVerificationCode, deleteAccount, updateUserProfile } from '@/api/user'
 import type { UserProfile } from '@/types/user'
 import { removeLoginUser } from '@/utils/auth'
 
@@ -271,13 +236,6 @@ interface PasswordForm {
   confirmPassword: string
   email: string
   verificationCode: string
-}
-
-interface LoginLog {
-  time: string
-  ip: string
-  location: string
-  success: boolean
 }
 
 type FormFieldValidator = (_rule: unknown, value: string, callback: (error?: Error) => void) => void
@@ -314,22 +272,6 @@ const passwordForm = reactive<PasswordForm>({
   email: '',
   verificationCode: ''
 })
-
-// 模拟登录日志数据（实际应从后端获取）
-const loginLogs = ref<LoginLog[]>([
-  {
-    time: new Date().toISOString(),
-    ip: '192.168.1.100',
-    location: '本地网络',
-    success: true
-  },
-  {
-    time: new Date(Date.now() - 86400000).toISOString(),
-    ip: '192.168.1.100',
-    location: '本地网络',
-    success: true
-  }
-])
 
 // 表单验证规则
 const validateEmail: FormFieldValidator = (_rule, value, callback) => {
@@ -387,11 +329,8 @@ async function loadUserInfo() {
   loading.value = true
   errorMessage.value = ''
   
-  console.log('开始加载用户信息...')
-  
   try {
     const profile = await getUserProfile()
-    console.log('获取到用户信息:', profile)
     
     Object.assign(userInfo, {
       userId: profile.userId,
@@ -401,19 +340,16 @@ async function loadUserInfo() {
       nickname: profile.nickname || '',
       bio: profile.bio || '',
       role: profile.role,
-      createTime: new Date().toISOString(), // 实际应从后端获取
-      lastLoginTime: new Date().toISOString() // 实际应从后端获取
+      createTime: '',
+      lastLoginTime: ''
     })
     
     // 初始化密码表单中的邮箱
     passwordForm.email = profile.email
-    console.log('用户信息加载成功')
   } catch (error) {
-    console.error('加载用户信息失败:', error)
     errorMessage.value = error instanceof Error ? error.message : '加载用户信息失败'
   } finally {
     loading.value = false
-    console.log('loading状态:', loading.value)
   }
 }
 
@@ -431,7 +367,7 @@ async function handleSendCode() {
   
   sendingCode.value = true
   try {
-    await sendVerificationCode(passwordForm.email)
+    await sendVerificationCode('PASSWORD_CHANGE')
     ElMessage.success('验证码已发送，请查收邮件')
     codeSent.value = true
     
@@ -456,29 +392,19 @@ async function handlePasswordChange() {
   
   const valid = await passwordFormRef.value.validate().catch(() => false)
   if (!valid) return
-  
-  // 先验证邮箱验证码
-  try {
-    await verifyCode(passwordForm.email, passwordForm.verificationCode)
-  } catch {
-    ElMessage.error('验证码验证失败，请重新获取')
-    return
-  }
-  
+
   changingPassword.value = true
   
   try {
-    // 这里应该调用修改密码的API
-    // await changePassword({
-    //   oldPassword: passwordForm.oldPassword,
-    //   newPassword: passwordForm.newPassword
-    // })
-    
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await updateUserProfile({
+      oldPassword: passwordForm.oldPassword,
+      newPassword: passwordForm.newPassword,
+      verificationCode: passwordForm.verificationCode
+    })
     
     ElMessage.success('密码修改成功，请重新登录')
     resetPasswordForm()
+    removeLoginUser()
     
     // 跳转到登录页
     setTimeout(() => {
@@ -696,29 +622,6 @@ onMounted(() => {
   color: #172026;
   font-size: 14px;
   font-weight: 600;
-}
-
-/* 登录时间线 */
-.login-timeline {
-  padding: 10px 0;
-}
-
-.log-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.log-ip {
-  font-family: 'Courier New', monospace;
-  color: #172026;
-  font-weight: 600;
-}
-
-.log-location {
-  color: #5f6b76;
-  font-size: 13px;
 }
 
 /* 危险操作区域 */
