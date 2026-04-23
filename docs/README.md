@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-20。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-22。
 
 ## 知识地图
 
@@ -60,7 +60,7 @@
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计和我的笔记列表
-- 当前下一条实现型 Story 是 `Story 3.3` 删除自己的笔记；`docs/exec-plans/active/story-3.3-note-delete-own.md` 已补齐为 ready-for-dev 输入
+- 当前下一条实现型 Story 仍是 `Story 3.3` 删除自己的笔记；个人中心“我的笔记”列表已出现删除按钮占位，但当前仅提示“功能开发中”，`DELETE /api/note/{id}`、删除确认与成功回跳仍待落地
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

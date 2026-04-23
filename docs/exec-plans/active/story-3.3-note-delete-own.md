@@ -46,6 +46,7 @@ Status: ready-for-dev
 - `NoteMapper.selectUserIdById(id)` 已存在，可直接用于删除前的存在性和归属校验。
 - `note` 与 `comment` 在参考 schema 中存在外键级联关系，删除笔记前应确认当前 Flyway schema 与数据库实际行为一致。
 - 前端详情页当前能读取 `note.userId`，也能通过 `getLoginUser()` 获取当前登录用户，具备作者可见按钮判断条件。
+- 个人中心“我的笔记”列表当前已渲染删除按钮，并通过 `UserNotesPanel` 向 `PersonalCenter.deleteNote(id)` 透传事件；但该处理函数仍只提示“删除笔记 #id 功能开发中”，尚未接入真实删除流程。
 
 ### Boundary Guidance
 

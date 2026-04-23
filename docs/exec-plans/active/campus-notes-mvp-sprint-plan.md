@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-20 的当前状态：
+截至 2026-04-22 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -234,6 +234,7 @@ Markdown 导入状态：
 当前 ready-for-dev Story：
 
 - Story 3.3 删除自己的笔记：补 `DELETE /api/note/{id}`，仅作者可删除，并继续收敛 Story 1.4 中的笔记归属校验。
+- 当前个人中心“我的笔记”列表已经出现删除按钮占位，但 `PersonalCenter.deleteNote()` 仍只弹出“功能开发中”，说明前端删除确认、真实 API 调用和成功后的列表刷新 / 跳转还未落地。
 
 原因：
 
@@ -245,6 +246,7 @@ Markdown 导入状态：
 - Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；下一步进入 Story 3.3 删除自己的笔记。
 - Story 1.4 已补回为跨写接口安全 Story；笔记编辑归属校验已随 Story 3.2 部分完成，删除和评论相关归属校验将在 Story 3.3 和评论删除能力中继续验收。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐并标记为 `ready-for-dev`。当前推荐工作流为 `dev-story` 执行 Story 3.3。
+- 2026-04-22：重新核对 `frontend/src/components/personal/UserNotesPanel.vue` 与 `frontend/src/views/users/PersonalCenter.vue`，确认删除入口已在个人中心 UI 占位，但后端 `DELETE /api/note/{id}`、前端删除确认和真实删除流程尚未实现；因此 Story 3.3 仍是当前唯一 `ready-for-dev` Story。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

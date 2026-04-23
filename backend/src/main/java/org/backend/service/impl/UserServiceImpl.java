@@ -83,14 +83,15 @@ public class UserServiceImpl implements UserService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode((request.getPassword())));
-        user.setAvatar(DEFAULT_AVATAR);
-        user.setRole(0);
-        user.setCreateTime(now);
-        user.setUpdateTime(now);
+        User user = User.builder()
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .avatar(DEFAULT_AVATAR)
+                .role(0)
+                .createTime(now)
+                .updateTime(now)
+                .build();
 
         userMapper.insert(user);
 

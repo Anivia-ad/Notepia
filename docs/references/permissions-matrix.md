@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-19。
+已根据当前代码实现进度更新到 2026-04-22。
 
 ## 角色模型
 
@@ -34,7 +34,7 @@
 | 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
 | 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/note` 复用写操作登录拦截和当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/note/{id}/edit` 和 `PUT /api/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
-| 删除自己的笔记 | no | yes | yes | 登录拦截基础已存在，业务接口未落地 | Service 归属校验 |
+| 删除自己的笔记 | no | yes | yes | 登录拦截基础已存在；个人中心“我的笔记”列表已有删除按钮占位，但业务接口、删除确认和成功反馈未落地 | Service 归属校验 |
 | 发表评论 | no | yes | yes | 写操作登录拦截已通过 `POST /api/comment/test` 验收，正式接口未落地 | 后端登录校验 |
 | 删除自己的评论 | no | yes | yes | 未落地 | Service 归属校验 |
 | 进入后台 UI | no | no | yes | 未落地 | 前端守卫 + 后端 API |
@@ -55,6 +55,7 @@
 - `POST /api/note` 发布笔记接口已实现并通过前后端联调验收，匿名请求应由 `LoginInterceptor` 返回 `401`，有效登录用户由后端当前用户上下文确定作者。
 - `GET /api/note/{id}/edit` 编辑回显接口已实现并通过前后端联调验收，匿名请求应返回 `401`，非作者请求返回无权限业务失败。
 - `PUT /api/note/{id}` 编辑保存接口已实现并通过前后端联调验收，Service 层校验当前用户是否为笔记作者。
+- 个人中心“我的笔记”列表当前会为笔记渲染删除按钮，但 `deleteNote()` 处理仍只返回“功能开发中”提示，真实删除能力尚未落地。
 - 前端 `/note/publish` 发布页已注册 `meta.requireAuth`；该守卫只作为体验保护，后端登录校验仍是强制边界。
 - 前端 `/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心已注册 `meta.requireAuth`。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID。

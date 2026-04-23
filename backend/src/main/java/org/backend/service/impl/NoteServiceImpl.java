@@ -104,14 +104,15 @@ public class NoteServiceImpl implements NoteService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        Note note = new Note();
-        note.setTitle(request.getTitle().trim());
-        note.setContent(request.getContent());
-        note.setUserId(userId);
-        note.setCourseId(request.getCourseId());
-        note.setViewCount(0);
-        note.setCreateTime(now);
-        note.setUpdateTime(now);
+        Note note = Note.builder()
+                .title(request.getTitle().trim())
+                .content(request.getContent())
+                .userId(userId)
+                .courseId(request.getCourseId())
+                .viewCount(0)
+                .createTime(now)
+                .updateTime(now)
+                .build();
 
         int affectedRows = noteMapper.insert(note);
         if (affectedRows == 0 || note.getId() == null) {
@@ -146,12 +147,13 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException("课程不存在");
         }
 
-        Note note = new Note();
-        note.setId(id);
-        note.setTitle(request.getTitle().trim());
-        note.setContent(request.getContent());
-        note.setCourseId(request.getCourseId());
-        note.setUpdateTime(LocalDateTime.now());
+        Note note = Note.builder()
+                .id(id)
+                .title(request.getTitle().trim())
+                .content(request.getContent())
+                .courseId(request.getCourseId())
+                .updateTime(LocalDateTime.now())
+                .build();
 
         int affectedRows = noteMapper.update(note);
         if (affectedRows == 0) {
