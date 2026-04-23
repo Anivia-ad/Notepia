@@ -73,10 +73,16 @@ export function usePersonalCenter() {
     void loadUserNotes()
   })
 
+  function refreshUserNotes() {
+    void loadUserNotes()
+    void loadUserStats()
+  }
+
   return {
     displayedNotes,
     hasNotes,
     notesLoading,
+    refreshUserNotes,
     roleLabel,
     searchQuery,
     userInfo,

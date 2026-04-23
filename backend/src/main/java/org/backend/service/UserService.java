@@ -7,6 +7,8 @@ package org.backend.service;
 import jakarta.validation.Valid;
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
+import org.backend.dto.ResetPasswordRequest;
+import org.backend.dto.UpdateUserRequest;
 import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
@@ -24,4 +26,10 @@ public interface UserService {
     UserStatsVO getUserStats(Integer userId);
 
     List<NoteListItemVO> getUserNotes(Integer userId);
+
+    void updateUser(Integer userId, UpdateUserRequest request);
+
+    void resetPassword(@Valid ResetPasswordRequest request);
+
+    void deleteAccount(Integer userId, String password);
 }

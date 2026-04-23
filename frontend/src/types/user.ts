@@ -9,6 +9,12 @@ export interface RegisterRequest {
   password: string
 }
 
+export interface ResetPasswordRequest {
+  email: string
+  verificationCode: string
+  newPassword: string
+}
+
 export interface LoginUser {
   token: string
   userId: number
@@ -23,7 +29,17 @@ export interface UserProfile {
   username: string
   email: string
   avatar: string
+  nickname?: string | null
+  bio?: string | null
   role: number
+}
+
+export interface UpdateUserRequest {
+  email: string
+  nickname?: string
+  bio?: string
+  oldPassword?: string
+  newPassword?: string
 }
 
 export interface UserStats {

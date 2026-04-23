@@ -6,10 +6,13 @@ package org.backend.service.impl;
 
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
+import org.backend.dto.ResetPasswordRequest;
+import org.backend.dto.UpdateUserRequest;
 import org.backend.entity.User;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
+import org.backend.service.EmailVerificationService;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
@@ -19,6 +22,7 @@ import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -40,6 +44,8 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private JwtUtils jwtUtils;
 
+    @Autowired
+    private EmailVerificationService emailVerificationService;
 
     /**
      * 用户登录
@@ -83,14 +89,15 @@ public class UserServiceImpl implements UserService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode((request.getPassword())));
-        user.setAvatar(DEFAULT_AVATAR);
-        user.setRole(0);
-        user.setCreateTime(now);
-        user.setUpdateTime(now);
+        User user = User.builder()
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .avatar(DEFAULT_AVATAR)
+                .role(0)
+                .createTime(now)
+                .updateTime(now)
+                .build();
 
         userMapper.insert(user);
 
@@ -115,6 +122,8 @@ public class UserServiceImpl implements UserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getAvatar(),
+                user.getNickname(),
+                user.getBio(),
                 user.getRole()
         );
     }
@@ -135,6 +144,107 @@ public class UserServiceImpl implements UserService {
     public List<NoteListItemVO> getUserNotes(Integer userId) {
         List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId);
         return notes;
+    }
+
+    @Override
+    public void updateUser(Integer userId, UpdateUserRequest request) {
+        User user = userMapper.getUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // 更新邮箱（如果提供且不同）
+        if (request.getEmail() != null && !request.getEmail().equals(user.getEmail())) {
+            Integer emailCount = userMapper.countByEmail(request.getEmail());
+            if (emailCount != null && emailCount > 0) {
+                throw new BusinessException("邮箱已被使用");
+            }
+            user.setEmail(request.getEmail());
+        }
+
+        // 更新昵称
+        if (request.getNickname() != null) {
+            user.setNickname(request.getNickname());
+        }
+
+        // 更新个人简介
+        if (request.getBio() != null) {
+            user.setBio(request.getBio());
+        }
+
+        // 更新密码（如果提供新密码）
+        if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
+            if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
+                throw new BusinessException("修改密码需要输入旧密码");
+            }
+
+            boolean matches = passwordEncoder.matches(request.getOldPassword(), user.getPassword());
+            if (!matches) {
+                throw new BusinessException("旧密码错误");
+            }
+
+            user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        }
+
+        user.setUpdateTime(LocalDateTime.now());
+
+        int affectedRows = userMapper.update(user);
+        if (affectedRows == 0) {
+            throw new BusinessException("更新用户信息失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void resetPassword(ResetPasswordRequest request) {
+        // 1. 验证邮箱验证码
+        boolean isCodeValid = emailVerificationService.verifyCode(request.getEmail(), request.getVerificationCode());
+        if (!isCodeValid) {
+            throw new BusinessException("验证码错误或已过期");
+        }
+
+        // 2. 查询用户是否存在
+        User user = userMapper.getUserByEmail(request.getEmail());
+        if (user == null) {
+            throw new BusinessException("该邮箱未注册");
+        }
+
+        // 3. 更新密码
+        String encodedPassword = passwordEncoder.encode(request.getNewPassword());
+        user.setPassword(encodedPassword);
+        user.setUpdateTime(LocalDateTime.now());
+
+        int affectedRows = userMapper.update(user);
+        if (affectedRows == 0) {
+            throw new BusinessException("密码重置失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAccount(Integer userId, String password) {
+        // 1. 查询用户是否存在
+        User user = userMapper.getUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // 2. 验证密码
+        boolean matches = passwordEncoder.matches(password, user.getPassword());
+        if (!matches) {
+            throw new BusinessException("密码错误");
+        }
+
+        // 3. 删除用户（由于外键约束，需要先删除关联数据）
+        // note 表有外键指向 user，且 comment 表有外键指向 note（带级联删除）
+        // 所以先删除用户的笔记，comment 会级联删除
+        noteMapper.deleteByUserId(userId);
+
+        // 4. 删除用户
+        int affectedRows = userMapper.deleteUser(userId);
+        if (affectedRows == 0) {
+            throw new BusinessException("注销账号失败");
+        }
     }
 
     private LoginResponse buildLoginResponse(User user) {

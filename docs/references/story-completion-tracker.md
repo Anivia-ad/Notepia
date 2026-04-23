@@ -28,6 +28,7 @@
 - 2026-04-19 当前代码核对确认：Story 3.2 已实现 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页、编辑回显与保存 API 封装；前后端联调确认笔记回显和编辑更新均正常
 - 2026-04-19 Sprint 状态重新对齐确认：`3-3-note-delete-own` 已标记为 `ready-for-dev`，当前没有 in-progress 或 review Story；下一条实现型 Story 为 `Story 3.3` 删除自己的笔记
 - 2026-04-20 当前文档漂移核对确认：仓库内存在 `_bmad-output/implementation-artifacts/sprint-status.yaml`，当前 Sprint 状态已与 active 执行计划、Sprint Plan、Story Order 和本跟踪表对齐；`story-3.3-note-delete-own.md` 已补齐为下一条可执行 Story
+- 2026-04-22 当前代码核对确认：个人中心“我的笔记”列表已出现删除按钮占位，但 `PersonalCenter.vue` 中 `deleteNote()` 仍只提示“功能开发中”；`DELETE /api/note/{id}`、删除确认和成功后的刷新 / 跳转尚未落地，因此 Story 3.3 继续保持 `ready-for-dev`
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -41,7 +42,7 @@
 | Epic 1 | 1.4 | 笔记与评论归属校验 | 进行中 | 笔记编辑归属校验已随 Story 3.2 落地；删除和评论相关归属校验仍待后续 Story 补齐 |
 | Epic 3 | 3.1 | 发布笔记接口 | 已完成 | 后端实现已落地；前后端联调已确认学生发布成功和详情可读 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 已完成 | 已实现编辑回显、编辑保存、前端编辑页和 Service 层作者归属校验；前后端联调确认笔记回显和编辑更新均正常 |
-| Epic 3 | 3.3 | 删除自己的笔记 | 可开发 | 下一条实现型 Story；需补 `DELETE /api/note/{id}`、Service 层作者归属校验、前端作者可见删除入口和 API / 权限文档同步 |
+| Epic 3 | 3.3 | 删除自己的笔记 | 可开发 | 下一条实现型 Story；个人中心“我的笔记”列表已有删除按钮占位，但仍需补 `DELETE /api/note/{id}`、Service 层作者归属校验、删除确认 / 成功回跳和 API / 权限文档同步 |
 | Epic 3 | 3.4 | 前端笔记发布页面 | 已完成 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存、取消清草稿 / 重置状态和发布提交已落地；2026-04-19 前后端联调已确认发布主路径成功；编辑模式拆分到 Story 3.2 |
 | Epic 3 | 3.5 | Markdown 文件导入 | 已完成 | `FileReader` 导入代码已落地，合法导入并发布主路径已通过联调；非法扩展名、空文件和读取失败提示手工验收均正常 |
 | Epic 4 | 4.1 | 评论列表查询 | 待开始 | 需补按笔记查询评论接口和详情页渲染 |

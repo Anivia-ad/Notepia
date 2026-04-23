@@ -26,6 +26,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/views/users/ResetPasswordView.vue'),
+      meta: {
+        publicOnly: true,
+      },
+    },
+    {
       path: '/courses',
       name: 'courses',
       component: () => import('@/views/users/CourseListView.vue'),
@@ -60,6 +68,22 @@ const router = createRouter({
       path: '/user/personal-center',
       name: 'PersonalCenter',
       component: PersonalCenter,
+      meta: {
+        requireAuth: true,
+      },
+    },
+    {
+      path: '/user/update',
+      name: 'UserUpdate',
+      component: () => import('@/views/users/UpdateView.vue'),
+      meta: {
+        requireAuth: true,
+      },
+    },
+    {
+      path: '/user/security',
+      name: 'SecuritySettings',
+      component: () => import('@/views/users/SecuritySettings.vue'),
       meta: {
         requireAuth: true,
       },

@@ -7,6 +7,8 @@ package org.backend.controller;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.RegisterRequest;
+import org.backend.dto.ResetPasswordRequest;
+import org.backend.dto.UpdateUserRequest;
 import org.backend.entity.Result;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
@@ -61,5 +63,41 @@ public class UserController {
         Integer userId = UserContextHolder.getUserId();
         List<NoteListItemVO> notes = userService.getUserNotes(userId);
         return Result.success(notes);
+    }
+
+    /**
+     * 更新当前登录用户的个人信息
+     */
+    @PutMapping("/profile")
+    public Result updateUserProfile(@Valid @RequestBody UpdateUserRequest request) {
+        Integer userId = UserContextHolder.getUserId();
+        userService.updateUser(userId, request);
+        return Result.success();
+    }
+
+    /**
+     * 重置密码（通过邮箱验证码）
+     */
+    @PutMapping("/reset-password")
+    public Result resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        log.info("重置密码：email={}", request.getEmail());
+        userService.resetPassword(request);
+        return Result.success();
+    }
+
+    /**
+     * 注销账号
+     */
+    @DeleteMapping("/account")
+    public Result deleteAccount(@RequestParam String password) {
+        Integer userId = UserContextHolder.getUserId();
+        
+        if (password == null || password.isEmpty()) {
+            return Result.error("请输入密码");
+        }
+        
+        log.info("用户申请注销账号：userId={}", userId);
+        userService.deleteAccount(userId, password);
+        return Result.success();
     }
 }

@@ -81,6 +81,11 @@ public class LoginInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // 注销账号需要登录
+        if ("DELETE".equalsIgnoreCase(method) && requestURI.equals("/api/user/account")) {
+            return true;
+        }
+
         if ("GET".equalsIgnoreCase(method) && requestURI.matches("^/api/note/\\d+/edit$")) {
             return true;
         }
