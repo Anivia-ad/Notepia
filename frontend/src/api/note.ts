@@ -7,7 +7,7 @@ import type {
   NoteUpdateRequest,
 } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
-import { get, post, put } from '@/utils/request'
+import { get, post, put, del } from '@/utils/request'
 
 export interface ListNoteParams {
   page?: number
@@ -35,3 +35,5 @@ export const createNote = (data: NoteCreateRequest) =>
 export const getNoteEditDetail = (id: number) => get<NoteDetail>(`/note/${id}/edit`)
 
 export const updateNote = (id: number, data: NoteUpdateRequest) => put(`/note/${id}`, data)
+
+export const deleteNote = (id: number) => del<void>(`/note/${id}`)

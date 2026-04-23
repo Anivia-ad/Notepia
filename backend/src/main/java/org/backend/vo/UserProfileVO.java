@@ -13,5 +13,7 @@ public class UserProfileVO {
     private String username;
     private String email;
     private String avatar;
+    private String nickname;
+    private String bio;
     private Integer role;
 }

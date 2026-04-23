@@ -184,6 +184,33 @@ public class NoteServiceImpl implements NoteService {
         return noteDetail;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Integer id) {
+        if (id == null || id < 1) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        Integer currentUserId = UserContextHolder.getUserId();
+        if (currentUserId == null) {
+            throw new BusinessException("未登录");
+        }
+
+        Integer noteAuthorId = noteMapper.selectUserIdById(id);
+        if (noteAuthorId == null) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        if (!currentUserId.equals(noteAuthorId)) {
+            throw new BusinessException("无权限删除该笔记");
+        }
+
+        int affectedRows = noteMapper.deleteById(id);
+        if (affectedRows == 0) {
+            throw new BusinessException("删除笔记失败");
+        }
+    }
+
     private int normalizePage(Integer page) {
         return page == null || page < 1 ? 1 : page;
     }

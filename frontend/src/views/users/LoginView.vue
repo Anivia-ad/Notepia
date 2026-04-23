@@ -89,6 +89,10 @@ const handleLogin = async () => {
           登录
         </el-button>
 
+        <div class="forgot-password">
+          <RouterLink to="/reset-password">忘记密码？</RouterLink>
+        </div>
+
         <div class="form-footer">
           <span>还没有账号？</span>
           <RouterLink to="/register">去注册</RouterLink>
@@ -164,6 +168,22 @@ const handleLogin = async () => {
   width: 100%;
   margin-top: 8px;
   border-radius: 8px;
+}
+
+.forgot-password {
+  text-align: right;
+  margin-top: 12px;
+}
+
+.forgot-password a {
+  color: #1167b1;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-password a:hover {
+  text-decoration: underline;
 }
 
 .form-footer {
