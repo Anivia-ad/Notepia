@@ -17,15 +17,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -66,12 +66,12 @@ jobs:
     env:
       DB_USER: root
       DB_PASSWORD: root
-      JWT_SECRET: ci-test-secret
+      JWT_SECRET: this-is-a-ci-jwt-secret-key-with-at-least-32-bytes
       TZ: Asia/Shanghai
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Java
         uses: actions/setup-java@v4
