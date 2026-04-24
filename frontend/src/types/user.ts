@@ -7,6 +7,7 @@ export interface RegisterRequest {
   username: string
   email: string
   password: string
+  verificationCode: string
 }
 
 export interface ResetPasswordRequest {
@@ -14,6 +15,12 @@ export interface ResetPasswordRequest {
   verificationCode: string
   newPassword: string
 }
+
+export type VerificationPurpose =
+  | 'REGISTER'
+  | 'PASSWORD_CHANGE'
+  | 'PASSWORD_RESET'
+  | 'EMAIL_CHANGE'
 
 export interface LoginUser {
   token: string
@@ -35,11 +42,17 @@ export interface UserProfile {
 }
 
 export interface UpdateUserRequest {
-  email: string
+  email?: string
   nickname?: string
   bio?: string
   oldPassword?: string
   newPassword?: string
+  verificationCode?: string
+}
+
+export interface ChangeEmailRequest {
+  newEmail: string
+  verificationCode: string
 }
 
 export interface UserStats {

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-22。
+已根据当前代码实现进度更新到 2026-04-23。
 
 ## 响应包裹结构
 
@@ -35,13 +35,18 @@
 | `POST` | `/api/user/login` | 已实现 | 通过 `LoginController.login()` 接收用户名密码并返回登录结果 |
 | `POST` | `/api/user/register` | 已实现 | 通过 `UserController.register()` 创建本地学生账号并返回登录结果 |
 | `GET` | `/api/user/profile` | 已实现 | 返回当前登录用户基础资料 |
+| `PUT` | `/api/user/profile` | 已实现 | 更新当前登录用户资料；修改密码时请求体提交 `oldPassword`、`newPassword` 与 `verificationCode` |
+| `PUT` | `/api/user/email` | 已实现 | 修改当前登录用户绑定邮箱，请求体提交 `newEmail` 与 `verificationCode` |
 | `GET` | `/api/user/stats` | 已实现 | 返回当前登录用户笔记统计 |
 | `GET` | `/api/user/notes` | 已实现 | 返回当前登录用户发布的笔记列表 |
+| `PUT` | `/api/user/reset-password` | 已实现 | 通过邮箱验证码重置密码，无需登录 |
+| `DELETE` | `/api/user/account` | 已实现 | 注销当前登录账号，请求体提交密码，不再通过查询参数传递敏感信息 |
+| `POST` | `/api/verification/send-code` | 已实现 | 按业务用途发送邮箱验证码，依赖 Redis 保存验证码与发送频率限制 |
 
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
 - 登录逻辑由 `UserService.login()` / `UserServiceImpl.login()` 执行。
-- 注册请求使用 `RegisterRequest` DTO，包含 `username`、`email`、`password`。
+- 注册请求使用 `RegisterRequest` DTO，包含 `username`、`email`、`password`、`verificationCode`。
 - 登录 / 注册成功返回 `LoginResponse`，用于承载登录结果，包含 `token`、`userId`、`username`、`email`、`role`、`avatar`。
 - 注册新用户默认 `role = 0`，头像由后端写入默认头像。
 - 注册时用户名或邮箱重复返回业务失败。
@@ -52,10 +57,18 @@
 
 个人中心接口补充说明：
 - `/api/user/profile` 必须登录访问，返回 `UserProfileVO`，字段包含 `userId`、`username`、`email`、`avatar`、`role`。
-- `/api/user/profile` 当前只返回现有用户表可支撑的基础资料。
+- `/api/user/profile` 当前返回 `userId`、`username`、`email`、`avatar`、`nickname`、`bio`、`role`。
+- `PUT /api/user/profile` 必须登录访问，请求体使用 `UpdateUserRequest`；当前用于更新 `nickname`、`bio`，也可通过 `oldPassword` + `newPassword` + `verificationCode` 修改密码，验证码在密码更新成功后才消费。
+- `PUT /api/user/profile` 不支持在同一个请求里同时改邮箱和密码；邮箱修改需走独立接口。
+- `PUT /api/user/email` 必须登录访问，请求体使用 `ChangeEmailRequest`，字段为 `newEmail`、`verificationCode`。
 - `/api/user/stats` 必须登录访问，返回 `UserStatsVO`，字段包含 `totalNotes`、`totalViews`、`totalCollections`。
 - `/api/user/stats` 当前基于 `note` 表聚合当前用户的笔记数量和浏览量；收藏量在收藏能力落地前返回 `0`。
 - `/api/user/notes` 必须登录访问，返回 `List<NoteListItemVO>`，用于个人中心展示当前用户发布的笔记。
+- `PUT /api/user/reset-password` 请求体使用 `ResetPasswordRequest`，字段为 `email`、`verificationCode`、`newPassword`。
+- `DELETE /api/user/account` 必须登录访问，请求体使用 `DeleteAccountRequest`，字段为 `password`。
+- `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=REGISTER` 时要求邮箱未注册；`purpose=PASSWORD_CHANGE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
+- 邮箱验证码当前只保留 `send-code` 对外接口；验证码校验与消费统一在用户业务接口内部完成，不再额外暴露独立校验接口。
+- 验证码接口当前依赖 Redis；Redis 连接信息通过环境变量 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_DATABASE` 配置。
 
 ### 课程
 
@@ -131,6 +144,7 @@
   - `DELETE /api/comment**`
 - 当前会对 `GET /api/note/{id}/edit` 进行登录校验，用于编辑页回显并写入当前用户上下文。
 - 当前会对 `/api/user/profile`、`/api/user/stats`、`/api/user/notes` 进行登录校验，用于个人中心读取当前登录用户资料、统计和笔记列表。
+- 当前会对 `PUT /api/user/profile`、`PUT /api/user/email` 和 `DELETE /api/user/account` 进行登录校验。
 - 当前会对 `/api/admin/**` 进行登录校验，并将当前用户信息写入 `UserContextHolder`。
 - `AdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员角色校验。
 - Token 通过 `AuthTokenResolver` 解析。

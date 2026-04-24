@@ -4,6 +4,8 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.entity.Result;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.mail.MailException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -47,6 +49,18 @@ public class GlobalExceptionHandler {
     public Result handleDuplicateKeyException(DuplicateKeyException e) {
         log.warn("数据库唯一约束冲突", e);
         return Result.error("数据已存在");
+    }
+
+    @ExceptionHandler(RedisConnectionFailureException.class)
+    public Result handleRedisConnectionFailureException(RedisConnectionFailureException e) {
+        log.error("Redis 连接异常", e);
+        return Result.error("验证码服务暂时不可用，请稍后重试");
+    }
+
+    @ExceptionHandler(MailException.class)
+    public Result handleMailException(MailException e) {
+        log.error("邮件服务异常", e);
+        return Result.error("邮件服务暂时不可用，请稍后重试");
     }
 
     @ExceptionHandler(Exception.class)

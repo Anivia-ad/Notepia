@@ -21,13 +21,43 @@
         values (#{username}, #{email}, #{password}, #{avatar}, #{nickname}, #{bio}, #{role}, #{createTime}, #{updateTime})
     </insert>
 
+    <select id="getUserById" resultType="org.backend.entity.User">
+        select id, username, email, password, avatar, nickname, bio, role, create_time, update_time
+        from user
+        where id = #{userId}
+    </select>
+
+    <select id="getUserByEmail" resultType="org.backend.entity.User">
+        select id, username, email, password, avatar, nickname, bio, role, create_time, update_time
+        from user
+        where email = #{email}
+    </select>
+
+    <select id="getUserStatsById" resultType="org.backend.vo.UserStatsVO">
+        select count(*) as total_notes,
+               coalesce(sum(view_count), 0) as total_views,
+               0 as total_collections
+        from note
+        where user_id = #{userId}
+    </select>
+
     <update id="update">
         update user
-        set email = #{email},
-            nickname = #{nickname},
-            bio = #{bio},
-            password = #{password},
+        <set>
+            <if test="email != null">
+                email = #{email},
+            </if>
+            <if test="nickname != null">
+                nickname = #{nickname},
+            </if>
+            <if test="bio != null">
+                bio = #{bio},
+            </if>
+            <if test="password != null">
+                password = #{password},
+            </if>
             update_time = #{updateTime}
+        </set>
         where id = #{id}
     </update>
 

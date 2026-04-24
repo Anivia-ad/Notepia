@@ -1,12 +1,12 @@
 package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Param;
 import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
+import org.backend.vo.CourseCollectionVO;
 
 import java.util.List;
 
@@ -29,9 +29,12 @@ public interface NoteMapper {
 
     int deleteById(Integer id);
 
-    @Select("SELECT note.id, title, course_id, user_id, user.username, view_count, " +
-            "note.create_time FROM note , user WHERE user_id = #{userId} and user.id = user_id;")
     List<NoteListItemVO> getNotesByUserId(Integer userId);
 
     int deleteByUserId(Integer userId);
+
+    /**
+     * 获取用户按课程分组的笔记合集统计
+     */
+    List<CourseCollectionVO> getCollectionsByUserId(Integer userId);
 }

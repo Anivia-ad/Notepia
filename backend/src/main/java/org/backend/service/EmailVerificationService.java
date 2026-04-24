@@ -1,20 +1,15 @@
 package org.backend.service;
 
+import org.backend.enums.VerificationPurpose;
+
 /**
- * 邮箱验证码服务接口
+ * 邮箱验证码服务接口。
  */
 public interface EmailVerificationService {
-    /**
-     * 发送验证码到指定邮箱
-     * @param email 目标邮箱
-     */
-    void sendVerificationCode(String email);
-    
-    /**
-     * 验证邮箱和验证码是否匹配
-     * @param email 邮箱
-     * @param code 验证码
-     * @return 验证结果
-     */
-    boolean verifyCode(String email, String code);
+
+    void sendCode(VerificationPurpose purpose, Integer userId, String targetEmail);
+
+    boolean checkCode(VerificationPurpose purpose, Integer userId, String targetEmail, String code);
+
+    void consumeCode(VerificationPurpose purpose, Integer userId, String targetEmail, String code);
 }

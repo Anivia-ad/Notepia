@@ -20,4 +20,7 @@ public class UpdateUserRequest {
 
     @Size(min = 6, max = 50, message = "密码长度应为6到50个字符")
     private String newPassword;
+
+    @Size(min = 6, max = 6, message = "验证码长度为6位")
+    private String verificationCode;
 }

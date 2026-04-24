@@ -17,6 +17,7 @@ import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
+import org.backend.vo.CourseCollectionVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -209,6 +210,16 @@ public class NoteServiceImpl implements NoteService {
         if (affectedRows == 0) {
             throw new BusinessException("删除笔记失败");
         }
+    }
+
+    @Override
+    public List<CourseCollectionVO> getUserCollections() {
+        Integer userId = UserContextHolder.getUserId();
+        if (userId == null) {
+            throw new BusinessException("未登录");
+        }
+
+        return noteMapper.getCollectionsByUserId(userId);
     }
 
     private int normalizePage(Integer page) {
