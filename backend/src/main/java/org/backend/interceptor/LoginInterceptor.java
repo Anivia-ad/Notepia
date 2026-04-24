@@ -33,13 +33,13 @@ public class LoginInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String requestURI = request.getRequestURI();
         String method = request.getMethod();
+        boolean loginRequired = shouldCheckLogin(requestURI, method);
+        String token = authTokenResolver.resolveToken(request);
 
-        if (!shouldCheckLogin(requestURI, method)) {
-            log.info("公开接口，放行 {} {}", method, requestURI);
-            return true;
+        if (!loginRequired) {
+            return handlePublicRequest(token, method, requestURI, response);
         }
 
-        String token = authTokenResolver.resolveToken(request);
         if (token == null) {
             log.info("未携带有效 Bearer Token，返回 401");
             AuthResponseWriter.writeUnauthorized(response, "未登录");
@@ -47,17 +47,9 @@ public class LoginInterceptor implements HandlerInterceptor {
         }
 
         try {
-            Integer userId = jwtUtils.getUserId(token);
-            Integer role = jwtUtils.getRole(token);
-
-            if (userId == null || role == null) {
-                log.info("JWT claims 缺少 userId 或 role，返回 401");
-                AuthResponseWriter.writeUnauthorized(response, "登录状态无效或已过期");
-                return false;
-            }
-
-            UserContextHolder.set(new CurrentUser(userId, role));
-            log.info("登录校验通过，放行 userId={}, role={}", userId, role);
+            CurrentUser currentUser = buildCurrentUser(token);
+            UserContextHolder.set(currentUser);
+            log.info("登录校验通过，放行 userId={}, role={}", currentUser.getUserId(), currentUser.getRole());
             return true;
         } catch (Exception e) {
             log.info("JWT 校验失败，返回 401", e);
@@ -69,6 +61,36 @@ public class LoginInterceptor implements HandlerInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, @Nullable Exception ex) throws Exception {
         UserContextHolder.clear();
+    }
+
+    private boolean handlePublicRequest(String token, String method, String requestURI, HttpServletResponse response) throws Exception {
+        if (token == null) {
+            log.info("公开接口匿名访问，放行 {} {}", method, requestURI);
+            return true;
+        }
+
+        try {
+            CurrentUser currentUser = buildCurrentUser(token);
+            UserContextHolder.set(currentUser);
+            log.info("公开接口识别到登录用户，写入上下文 userId={}, role={}, {} {}", currentUser.getUserId(), currentUser.getRole(), method, requestURI);
+            return true;
+        } catch (Exception e) {
+            log.info("公开接口 Bearer Token 无效，返回 401 {} {}", method, requestURI, e);
+            UserContextHolder.clear();
+            AuthResponseWriter.writeUnauthorized(response, "登录状态无效或已过期");
+            return false;
+        }
+    }
+
+    private CurrentUser buildCurrentUser(String token) {
+        Integer userId = jwtUtils.getUserId(token);
+        Integer role = jwtUtils.getRole(token);
+
+        if (userId == null || role == null) {
+            throw new IllegalStateException("JWT claims 缺少 userId 或 role");
+        }
+
+        return new CurrentUser(userId, role);
     }
 
     private boolean shouldCheckLogin(String requestURI, String method) {
