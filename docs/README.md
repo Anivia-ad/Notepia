@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-22。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-04-24。
 
 ## 知识地图
 
@@ -59,8 +59,9 @@
 - `Story 1.4` 归属校验作为后续写接口安全补强项同步推进；笔记编辑归属校验已随 `Story 3.2` 落地，删除和评论相关归属校验后续继续补齐
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
-- 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计和我的笔记列表
-- 当前下一条实现型 Story 仍是 `Story 3.3` 删除自己的笔记；个人中心“我的笔记”列表已出现删除按钮占位，但当前仅提示“功能开发中”，`DELETE /api/note/{id}`、删除确认与成功回跳仍待落地
+- 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计和我的笔记列表，并提供我的笔记编辑 / 删除入口
+- 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
+- 当前下一条具体功能 Story 为 `Story 4.1` 评论列表查询；`Story 1.4` 作为跨写接口归属校验继续保持 `in-progress`，后续随评论链路继续收口
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

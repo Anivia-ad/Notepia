@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-22。
+已根据当前代码实现进度更新到 2026-04-24。
 
 ## 响应包裹结构
 
@@ -78,6 +78,7 @@
 | `POST` | `/api/note` | 已实现并通过联调验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
 | `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 | 通过 `NoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
 | `PUT` | `/api/note/{id}` | 已实现并通过联调验收 | 通过 `NoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属 |
+| `DELETE` | `/api/note/{id}` | 已实现 | 通过 `NoteController.delete()` 删除当前用户自己的笔记，Service 层校验作者归属 |
 
 响应数据说明：
 - 返回 `Result.success(data)` 包装。
@@ -106,6 +107,9 @@
 - 编辑保存仅更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`，不修改 `note.user_id`、`note.view_count` 或 `note.create_time`。
 - 编辑保存前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属，并通过 `CourseMapper.countById()` 校验课程存在。
 - 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入编辑回显，通过 `updateNote()` 接入 `PUT /api/note/{id}`，保存成功后跳转回 `/notes/{id}`。
+- 删除笔记成功返回 `Result.success()`，当前不返回额外 `data`。
+- 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `LoginInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
+- 前端个人中心已通过 `deleteNote()` 接入 `DELETE /api/note/{id}`，删除前弹出确认框，成功后提示并刷新“我的笔记”列表。
 
 ### 认证测试 / 登录态验证
 
@@ -145,8 +149,8 @@
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，但正式评论发布接口尚未实现。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口和编辑保存接口；删除、评论正式接口、后台统计接口与 AI 接口尚未实现。
-- 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心页面；发布和编辑包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存和前端 Markdown 文件导入。个人中心“我的笔记”列表已渲染删除按钮，但当前只提示“功能开发中”，尚未调用 `DELETE /api/note/{id}`。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口和删除自己的笔记接口；评论正式接口、后台统计接口与 AI 接口尚未实现。
+- 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心页面；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
 
 ## 目标 MVP 接口
@@ -187,7 +191,7 @@
 | `POST` | `/api/note` | 已实现并通过联调验收 |
 | `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 |
 | `PUT` | `/api/note/{id}` | 已实现并通过联调验收 |
-| `DELETE` | `/api/note/{id}` | 计划纳入 MVP |
+| `DELETE` | `/api/note/{id}` | 已实现 |
 
 ### 评论
 

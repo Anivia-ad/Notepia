@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-04-22 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
+`/docs` active 执行计划已于 2026-04-24 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
 
 ## 当前状态
 当前已存在执行计划：
@@ -18,21 +18,25 @@
 - [campus-notes-mvp-epics-overview.md](./campus-notes-mvp-epics-overview.md)
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
-- [story-3.3-note-delete-own.md](./story-3.3-note-delete-own.md)（下一条 ready-for-dev Story，负责删除自己的笔记和删除归属校验）
+- [story-3.3-note-delete-own.md](./story-3.3-note-delete-own.md)（最近完成的 Story，负责删除自己的笔记和删除归属校验）
 
 当前推荐下一个动作：
-- 执行 Story 3.3：删除自己的笔记，并同步落地笔记删除归属校验。
+- 将 `Story 4.1` 评论列表查询补成独立 story 文件并进入实现；`Story 1.4` 继续作为跨写接口归属校验跟踪项，不单独阻塞评论主线。
 
 当前待验收 Story：
 - 暂无。
+
+当前进行中 Story：
+- Story 1.4：笔记与评论归属校验。笔记编辑 / 删除侧已落地，评论侧仍待后续 Story 继续收口。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
 - Story 3.4 的编辑模式已明确拆分到 Story 3.2，因为该能力依赖后续 `PUT /api/note/{id}` 与归属校验。
 - Story 3.5 剩余 deferred work 已关闭：异常场景手工验收确认非法扩展名、空文件和读取失败提示均正常。
 - Story 3.2 的编辑接口、编辑回显和编辑页直达路径已完成；应用内入口后续由个人中心 / 我的笔记承接，不阻塞当前 Story。
-- Story 3.3 的独立 Story 文件已补齐，当前可直接进入开发。
-- 个人中心“我的笔记”列表已出现删除按钮占位，但当前仍只弹出“删除笔记 #id 功能开发中”，说明删除链路尚未进入可验收状态。
+- Story 3.3 的独立 Story 文件已完成收尾并转为已完成状态。
+- 2026-04-24 关闭个人中心删除能力缺口：`DELETE /api/note/{id}`、删除确认、成功提示和列表刷新均已在当前代码中落地。
+- 2026-04-24 关闭编辑页应用内入口缺口：个人中心“我的笔记”列表已提供编辑入口并直达 `/notes/:id/edit`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
@@ -42,8 +46,9 @@
 - Markdown 文件导入已在发布页中落地，采用前端 `FileReader` 回填编辑器，不涉及后端上传或对象存储；合法导入并发布主路径已通过前后端联调。
 - 2026-04-19：Story 3.5 Markdown 导入异常场景手工验收已完成，非法扩展名、空文件和读取失败提示均正常；随后已进入并完成 Story 3.2。
 - 2026-04-19：Story 3.2 编辑自己的笔记已完成，包含 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页和编辑保存联调；下一条实现型 Story 明确为 Story 3.3。
-- 2026-04-20：已确认 `_bmad/bmm/config.yaml` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；Sprint 状态已与 active 计划、Sprint Plan、Story Order 和 Story 完成跟踪表重新对齐。当前没有进行中或待验收 Story，`3-3-note-delete-own` 是唯一 `ready-for-dev` Story，推荐直接进入 Story 3.3。
-- 2026-04-22：重新核对个人中心代码确认 `UserNotesPanel.vue` 已为当前用户笔记渲染删除按钮，但 `PersonalCenter.vue` 的 `deleteNote()` 仍只提示“功能开发中”；因此 Story 3.3 继续保持唯一 `ready-for-dev` Story，下一推荐动作不变。
+- 2026-04-20：已确认 `_bmad/bmm/config.yaml` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；Sprint 状态已与 active 计划、Sprint Plan、Story Order 和 Story 完成跟踪表重新对齐。
+- 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除自己的笔记已在当前 main 工作区代码中完成；Sprint 状态同步更新为 `3-3-note-delete-own = done`、`1-4-note-comment-ownership = in-progress`。
+- 2026-04-24：基于当前 Story 顺序和已完成范围，下一条具体功能 Story 明确调整为 Story 4.1 评论列表查询；当前仓库尚无独立 `story-4.1-*.md`，建议下一步先补 story 文件。
 - 2026-04-18：`pnpm build` 已通过；构建提示 Markdown 编辑器相关 chunk 偏大，后续可作为性能优化项处理。
 - 2026-04-19：笔记详情页 Markdown 渲染已切换到 `md-editor-v3` `MdPreview`，并清理项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 直接依赖；本轮 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 2026-04-19：发布页取消操作已改为清理本机草稿并重置表单 / 导入状态；本轮 `pnpm type-check` 通过，`pnpm build` 仍受当前沙箱 `spawn EPERM` 限制失败。
