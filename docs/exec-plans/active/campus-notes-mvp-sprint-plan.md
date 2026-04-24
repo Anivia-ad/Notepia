@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-22 的当前状态：
+截至 2026-04-24 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -209,6 +209,11 @@ Markdown 导入状态：
 - 前端已新增 `/notes/:id/edit` 编辑页，接入 `getNoteEditDetail()` 回显和 `updateNote()` 保存；前后端联调确认笔记回显与编辑更新均正常。
 - Story 3.2 code review 发现的 `update()` 未登录空值保护已修复；详情页 / 个人中心编辑入口后续作为入口增强补齐。
 
+笔记删除状态：
+
+- Story 3.3 当前为 `done`：后端已实现 `DELETE /api/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新。
+- 2026-04-24 本轮验证：`frontend` 目录下 `pnpm type-check` 通过；`backend` 目录下 `.\mvnw.cmd -q test` 仍因 Maven wrapper 启动失败未通过。
+
 当前 Story 3.1 状态：
 
 1. Story 3.1 发布笔记接口：`done`
@@ -225,7 +230,7 @@ Markdown 导入状态：
 
 当前进行中 Story：
 
-- 暂无。
+- Story 1.4 笔记与评论归属校验：笔记编辑 / 删除侧已落地，评论侧仍待后续 Story 继续补齐。
 
 当前待验收 Story：
 
@@ -233,8 +238,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- Story 3.3 删除自己的笔记：补 `DELETE /api/note/{id}`，仅作者可删除，并继续收敛 Story 1.4 中的笔记归属校验。
-- 当前个人中心“我的笔记”列表已经出现删除按钮占位，但 `PersonalCenter.deleteNote()` 仍只弹出“功能开发中”，说明前端删除确认、真实 API 调用和成功后的列表刷新 / 跳转还未落地。
+- 暂无。
+
+当前下一条具体功能 Story：
+
+- Story 4.1 评论列表查询：补 `GET /api/note/{noteId}/comments`，打通笔记详情页评论展示主链路。
 
 原因：
 
@@ -243,10 +251,10 @@ Markdown 导入状态：
 - Story 3.1 后端发布能力已实现并通过前后端联调验收，系统已从只读浏览推进到学生可发布内容。
 - 当前发布入口、发布路由、发布页面和后端发布接口都已实现并通过联调；Story 3.4 的编辑模式边界已明确拆分到 Story 3.2。
 - Story 3.5 合法导入并发布主路径已通过联调，非法扩展名、空文件、读取失败提示验收已补齐；随后已进入并完成 Story 3.2。
-- Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；下一步进入 Story 3.3 删除自己的笔记。
-- Story 1.4 已补回为跨写接口安全 Story；笔记编辑归属校验已随 Story 3.2 部分完成，删除和评论相关归属校验将在 Story 3.3 和评论删除能力中继续验收。
-- 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐并标记为 `ready-for-dev`。当前推荐工作流为 `dev-story` 执行 Story 3.3。
-- 2026-04-22：重新核对 `frontend/src/components/personal/UserNotesPanel.vue` 与 `frontend/src/views/users/PersonalCenter.vue`，确认删除入口已在个人中心 UI 占位，但后端 `DELETE /api/note/{id}`、前端删除确认和真实删除流程尚未实现；因此 Story 3.3 仍是当前唯一 `ready-for-dev` Story。
+- Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；Story 3.3 删除自己的笔记也已在当前代码中完成。
+- Story 1.4 已补回为跨写接口安全 Story；笔记编辑 / 删除归属校验已随 Story 3.2 / 3.3 落地，评论相关归属校验将在后续评论链路中继续验收。
+- 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
+- 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议
