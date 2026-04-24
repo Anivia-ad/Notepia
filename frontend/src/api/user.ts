@@ -1,4 +1,13 @@
-import type { LoginUser, LoginRequest, RegisterRequest, UserProfile, UserStats, UpdateUserRequest } from '@/types/user'
+import type {
+  ChangeEmailRequest,
+  LoginUser,
+  LoginRequest,
+  RegisterRequest,
+  UserProfile,
+  UserStats,
+  UpdateUserRequest,
+  VerificationPurpose
+} from '@/types/user'
 import type { NoteListItem } from '@/types/note'
 import { get, post, put, del } from '@/utils/request'
 
@@ -26,14 +35,16 @@ export const updateUserProfile = (data: UpdateUserRequest) => {
   return put<void, UpdateUserRequest>('/user/profile', data)
 }
 
-export const sendVerificationCode = (email: string) => {
-  return post<void>('/verification/send-code', { email })
+export const changeUserEmail = (data: ChangeEmailRequest) => {
+  return put<void, ChangeEmailRequest>('/user/email', data)
 }
 
-export const verifyCode = (email: string, code: string) => {
-  return post<void>('/verification/verify-code', { email, code })
+export const sendVerificationCode = (purpose: VerificationPurpose, email?: string) => {
+  return post<void>('/verification/send-code', { purpose, email })
 }
 
 export const deleteAccount = (password: string) => {
-  return del<void>('/user/account', { params: { password } })
+  return del<void>('/user/account', {
+    data: { password }
+  })
 }

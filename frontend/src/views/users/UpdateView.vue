@@ -29,24 +29,14 @@
         <!-- 头像上传区域 -->
         <div class="avatar-section">
           <div class="avatar-preview">
-            <img
-              v-if="avatarUrl"
-              :src="avatarUrl"
-              alt="用户头像"
-              class="avatar-image"
-            />
+            <img v-if="avatarUrl" :src="avatarUrl" alt="用户头像" class="avatar-image" />
             <div v-else class="avatar-placeholder">
               <el-icon><UserFilled /></el-icon>
             </div>
           </div>
-          
+
           <div class="avatar-controls">
-            <el-button
-              type="primary"
-              plain
-              size="small"
-              @click="openFilePicker"
-            >
+            <el-button type="primary" plain size="small" @click="openFilePicker">
               上传新头像
             </el-button>
             <input
@@ -72,8 +62,6 @@
           <p class="form-hint">账号创建后不可修改</p>
         </el-form-item>
 
-
-
         <el-form-item label="昵称" prop="nickname">
           <el-input
             v-model="form.nickname"
@@ -95,16 +83,10 @@
           />
         </el-form-item>
 
-        
-
         <!-- 提交按钮 -->
         <div class="form-actions">
           <el-button @click="handleCancel">取消</el-button>
-          <el-button
-            type="primary"
-            :loading="submitting"
-            native-type="submit"
-          >
+          <el-button type="primary" :loading="submitting" native-type="submit">
             保存修改
           </el-button>
         </div>
@@ -142,7 +124,7 @@ const form = reactive<UpdateForm>({
   email: '',
   nickname: '',
   bio: '',
-  avatar: undefined
+  avatar: undefined,
 })
 
 // 头像预览URL
@@ -151,29 +133,25 @@ const avatarUrl = ref<string>('')
 const rules: FormRules<UpdateForm> = {
   username: [
     { required: true, message: '请输入账号', trigger: 'blur' },
-    { min: 3, max: 50, message: '账号长度应为3到50个字符', trigger: 'blur' }
+    { min: 3, max: 50, message: '账号长度应为3到50个字符', trigger: 'blur' },
   ],
-  nickname: [
-    { max: 50, message: '昵称长度不能超过50个字符', trigger: 'blur' }
-  ],
-  bio: [
-    { max: 500, message: '个人简介长度不能超过500个字符', trigger: 'blur' }
-  ]
+  nickname: [{ max: 50, message: '昵称长度不能超过50个字符', trigger: 'blur' }],
+  bio: [{ max: 500, message: '个人简介长度不能超过500个字符', trigger: 'blur' }],
 }
 
 // 加载用户信息
 async function loadUserInfo() {
   loading.value = true
   errorMessage.value = ''
-  
+
   try {
     const profile = await getUserProfile()
-    
+
     form.username = profile.username
     form.email = profile.email
     form.nickname = profile.nickname || ''
     form.bio = profile.bio || ''
-    
+
     if (profile.avatar) {
       avatarUrl.value = profile.avatar
     }
@@ -192,30 +170,30 @@ function openFilePicker() {
 function handleAvatarChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-  
+
   if (!file) return
-  
+
   // 验证文件类型
   if (!file.type.startsWith('image/')) {
     ElMessage.error('请选择图片文件')
     return
   }
-  
+
   // 验证文件大小（2MB）
   if (file.size > 2 * 1024 * 1024) {
     ElMessage.error('图片大小不能超过2MB')
     return
   }
-  
+
   form.avatar = file
-  
+
   // 创建预览URL
   const reader = new FileReader()
   reader.onload = (e) => {
     avatarUrl.value = e.target?.result as string
   }
   reader.readAsDataURL(file)
-  
+
   // 清空input，允许重复选择同一文件
   input.value = ''
 }
@@ -223,26 +201,24 @@ function handleAvatarChange(event: Event) {
 // 处理表单提交
 async function handleSubmit() {
   if (!formRef.value) return
-  
+
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
-  
+
   submitting.value = true
-  
+
   try {
     const updateData: UpdateUserRequest = {
-      email: form.email,
       nickname: form.nickname || undefined,
-      bio: form.bio || undefined
+      bio: form.bio || undefined,
     }
-    
+
     await updateUserProfile(updateData)
-    
+
     ElMessage.success('个人信息更新成功')
-    
+
     // 返回个人中心
-    await router.push('/personal')
-    
+    await router.push('/user/personal-center')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '更新失败，请重试')
   } finally {
@@ -252,7 +228,7 @@ async function handleSubmit() {
 
 // 取消修改
 function handleCancel() {
-  router.push('/personal')
+  router.push('/user/personal-center')
 }
 
 onMounted(() => {
@@ -404,20 +380,20 @@ onMounted(() => {
     padding: 24px 20px;
     margin: 0 16px;
   }
-  
+
   .update-header h1 {
     font-size: 24px;
   }
-  
+
   .avatar-section {
     flex-direction: column;
     text-align: center;
   }
-  
+
   .form-actions {
     flex-direction: column;
   }
-  
+
   .form-actions .el-button {
     width: 100%;
   }
@@ -428,7 +404,7 @@ onMounted(() => {
     padding: 20px 16px;
     margin: 0 12px;
   }
-  
+
   .avatar-image,
   .avatar-placeholder {
     width: 100px;

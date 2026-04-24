@@ -6,12 +6,13 @@ package org.backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.backend.dto.ChangeEmailRequest;
+import org.backend.dto.DeleteAccountRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.dto.ResetPasswordRequest;
 import org.backend.dto.UpdateUserRequest;
 import org.backend.entity.Result;
 import org.backend.service.UserService;
-import org.backend.utils.JwtUtils;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
@@ -27,8 +28,6 @@ import java.util.List;
 @RequestMapping("/api/user")
 public class UserController {
 
-    @Autowired
-    private JwtUtils jwtUtils;
     @Autowired
     private UserService userService;
 
@@ -76,6 +75,16 @@ public class UserController {
     }
 
     /**
+     * 修改当前登录用户邮箱
+     */
+    @PutMapping("/email")
+    public Result changeEmail(@Valid @RequestBody ChangeEmailRequest request) {
+        Integer userId = UserContextHolder.getUserId();
+        userService.changeEmail(userId, request);
+        return Result.success();
+    }
+
+    /**
      * 重置密码（通过邮箱验证码）
      */
     @PutMapping("/reset-password")
@@ -89,15 +98,11 @@ public class UserController {
      * 注销账号
      */
     @DeleteMapping("/account")
-    public Result deleteAccount(@RequestParam String password) {
+    public Result deleteAccount(@Valid @RequestBody DeleteAccountRequest request) {
         Integer userId = UserContextHolder.getUserId();
-        
-        if (password == null || password.isEmpty()) {
-            return Result.error("请输入密码");
-        }
-        
+
         log.info("用户申请注销账号：userId={}", userId);
-        userService.deleteAccount(userId, password);
+        userService.deleteAccount(userId, request.getPassword());
         return Result.success();
     }
 }

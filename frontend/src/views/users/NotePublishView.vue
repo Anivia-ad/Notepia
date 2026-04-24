@@ -165,7 +165,7 @@ async function handleSubmit() {
 function handleCancel() {
   clearDraft()
   resetEditorState()
-  void router.push('/notes')
+  void router.back()
 }
 
 function importMarkdownFile(file: File) {

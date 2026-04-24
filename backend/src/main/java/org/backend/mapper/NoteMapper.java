@@ -1,7 +1,6 @@
 package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Param;
 import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
@@ -29,8 +28,6 @@ public interface NoteMapper {
 
     int deleteById(Integer id);
 
-    @Select("SELECT note.id, title, course_id, user_id, user.username, view_count, " +
-            "note.create_time FROM note , user WHERE user_id = #{userId} and user.id = user_id;")
     List<NoteListItemVO> getNotesByUserId(Integer userId);
 
     int deleteByUserId(Integer userId);
