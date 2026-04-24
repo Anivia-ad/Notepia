@@ -3,7 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
-import { register } from '@/api/user'
+import { register, sendVerificationCode } from '@/api/user'
 import type { RegisterRequest } from '@/types/user'
 import { setLoginUser } from '@/utils/auth'
 
@@ -14,11 +14,15 @@ interface RegisterForm extends RegisterRequest {
 const router = useRouter()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+const sendingCode = ref(false)
+const codeSent = ref(false)
+const countdown = ref(0)
 
 const form = reactive<RegisterForm>({
   username: '',
   email: '',
   password: '',
+  verificationCode: '',
   confirmPassword: '',
 })
 
@@ -72,7 +76,41 @@ const rules: FormRules<RegisterForm> = {
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' },
   ],
+  verificationCode: [
+    { required: true, message: '请输入验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '验证码必须为6位数字', trigger: 'blur' },
+  ],
   confirmPassword: [{ validator: validateConfirmPassword, trigger: 'blur' }],
+}
+
+const handleSendCode = async () => {
+  const email = form.email.trim()
+  if (!email) {
+    ElMessage.error('请先输入邮箱')
+    return
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailPattern.test(email)) {
+    ElMessage.error('请输入正确的邮箱地址')
+    return
+  }
+
+  sendingCode.value = true
+  try {
+    await sendVerificationCode('REGISTER', email)
+    ElMessage.success('验证码已发送，请查收邮件')
+    codeSent.value = true
+    countdown.value = 60
+    const timer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        clearInterval(timer)
+      }
+    }, 1000)
+  } finally {
+    sendingCode.value = false
+  }
 }
 
 const handleRegister = async () => {
@@ -91,6 +129,7 @@ const handleRegister = async () => {
       username: form.username.trim(),
       email: form.email.trim(),
       password: form.password,
+      verificationCode: form.verificationCode.trim(),
     })
     setLoginUser(loginUser)
     ElMessage.success('注册成功')
@@ -148,6 +187,28 @@ const handleRegister = async () => {
             autocomplete="new-password"
             show-password
           />
+        </el-form-item>
+
+        <el-form-item label="邮箱验证码" prop="verificationCode">
+          <div class="verification-code-group">
+            <el-input
+              v-model="form.verificationCode"
+              placeholder="请输入6位验证码"
+              size="large"
+              maxlength="6"
+            />
+            <el-button
+              type="primary"
+              plain
+              size="large"
+              :loading="sendingCode"
+              :disabled="codeSent && countdown > 0"
+              @click="handleSendCode"
+            >
+              {{ codeSent && countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+            </el-button>
+          </div>
+          <p class="form-hint">验证码将发送到你填写的邮箱，有效期5分钟</p>
         </el-form-item>
 
         <el-form-item label="确认密码" prop="confirmPassword">
@@ -249,6 +310,20 @@ const handleRegister = async () => {
   border-radius: 8px;
 }
 
+.verification-code-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  width: 100%;
+}
+
+.form-hint {
+  margin: 6px 0 0;
+  color: #8c8c8c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .form-footer {
   display: flex;
   justify-content: center;
@@ -280,6 +355,14 @@ const handleRegister = async () => {
 
   .register-form {
     padding: 24px;
+  }
+
+  .verification-code-group {
+    grid-template-columns: 1fr;
+  }
+
+  .verification-code-group .el-button {
+    width: 100%;
   }
 }
 </style>

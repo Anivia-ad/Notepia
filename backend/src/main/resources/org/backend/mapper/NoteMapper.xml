@@ -108,6 +108,22 @@
         where id = #{id}
     </select>
 
+    <select id="getNotesByUserId" resultType="org.backend.vo.NoteListItemVO">
+        select n.id,
+               n.title,
+               n.course_id,
+               c.name as course_name,
+               n.user_id,
+               u.username,
+               n.view_count,
+               n.create_time
+        from note n
+                 join course c on n.course_id = c.id
+                 join user u on n.user_id = u.id
+        where n.user_id = #{userId}
+        order by n.create_time desc, n.id desc
+    </select>
+
     <delete id="deleteByUserId">
         delete from note where user_id = #{userId}
     </delete>

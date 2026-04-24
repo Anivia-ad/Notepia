@@ -5,6 +5,7 @@ package org.backend.service;
  */
 
 import jakarta.validation.Valid;
+import org.backend.dto.ChangeEmailRequest;
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
 import org.backend.dto.ResetPasswordRequest;
@@ -28,6 +29,8 @@ public interface UserService {
     List<NoteListItemVO> getUserNotes(Integer userId);
 
     void updateUser(Integer userId, UpdateUserRequest request);
+
+    void changeEmail(Integer userId, @Valid ChangeEmailRequest request);
 
     void resetPassword(@Valid ResetPasswordRequest request);
 
