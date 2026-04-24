@@ -144,11 +144,9 @@ async function handleSubmit() {
 
 function handleCancel() {
   if (note.value) {
-    void router.push(`/notes/${note.value.id}`)
+    void router.back()
     return
   }
-
-  void router.push('/notes')
 }
 
 onMounted(() => {

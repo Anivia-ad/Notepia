@@ -9,13 +9,13 @@ const defaultUserProfile: UserProfile = {
   username: '',
   email: '',
   avatar: '',
-  role: 0
+  role: 0,
 }
 
 const defaultUserStats: UserStats = {
   totalNotes: 0,
   totalViews: 0,
-  totalCollections: 0
+  totalCollections: 0,
 }
 
 export function usePersonalCenter() {
@@ -32,7 +32,7 @@ export function usePersonalCenter() {
       return notes.value
     }
 
-    return notes.value.filter(note => note.title.toLowerCase().includes(keyword))
+    return notes.value.filter((note) => note.title.toLowerCase().includes(keyword))
   })
 
   const hasNotes = computed(() => notes.value.length > 0)
@@ -81,11 +81,12 @@ export function usePersonalCenter() {
   return {
     displayedNotes,
     hasNotes,
+    notes,
     notesLoading,
     refreshUserNotes,
     roleLabel,
     searchQuery,
     userInfo,
-    userStats
+    userStats,
   }
 }

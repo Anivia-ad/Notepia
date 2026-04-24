@@ -12,12 +12,7 @@
 
     <nav class="navigation">
       <el-tabs v-model="activeTab" class="tab-container">
-        <el-tab-pane
-          v-for="tab in tabs"
-          :key="tab.name"
-          :label="tab.label"
-          :name="tab.name"
-        />
+        <el-tab-pane v-for="tab in tabs" :key="tab.name" :label="tab.label" :name="tab.name" />
       </el-tabs>
     </nav>
 
@@ -38,6 +33,12 @@
       </aside>
     </template>
 
+    <UserCourseShareChart
+      v-else-if="activeTab === 'detailData'"
+      :notes="notes"
+      :loading="notesLoading"
+    />
+
     <div v-else class="tab-placeholder">
       <el-empty :description="tabPlaceholders[activeTab]" :image-size="120" />
     </div>
@@ -51,6 +52,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import PersonalHeader from '@/components/personal/PersonalHeader.vue'
 import UserNotesPanel from '@/components/personal/UserNotesPanel.vue'
 import UserStatsCard from '@/components/personal/UserStatsCard.vue'
+import UserCourseShareChart from '@/components/personal/UserCourseShareChart.vue'
 import { usePersonalCenter } from '@/composables/usePersonalCenter'
 import { deleteNote as deleteNoteApi } from '@/api/note'
 
@@ -59,24 +61,24 @@ const router = useRouter()
 const activeTab = ref('home')
 const tabs = [
   { label: '主页', name: 'home' },
-  { label: '动态', name: 'activity' },
-  { label: '合集与系列', name: 'collections' }
+  { label: '详细数据', name: 'detailData' },
+  { label: '合集与系列', name: 'collections' },
 ] as const
 
 const tabPlaceholders: Record<string, string> = {
-  activity: '动态内容开发中',
-  collections: '合集与系列功能开发中'
+  collections: '合集与系列功能开发中',
 }
 
 const {
   displayedNotes,
   hasNotes,
+  notes,
   notesLoading,
   refreshUserNotes,
   roleLabel,
   searchQuery,
   userInfo,
-  userStats
+  userStats,
 } = usePersonalCenter()
 
 const editProfile = () => {
@@ -98,15 +100,11 @@ const editNote = (id: number) => {
 
 const deleteNote = async (id: number) => {
   try {
-    await ElMessageBox.confirm(
-      '确定要删除这篇笔记吗？删除后无法恢复。',
-      '确认删除',
-      {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+    await ElMessageBox.confirm('确定要删除这篇笔记吗？删除后无法恢复。', '确认删除', {
+      confirmButtonText: '确定删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
 
     await deleteNoteApi(id)
     ElMessage.success('笔记删除成功')
@@ -146,7 +144,10 @@ const viewNote = (id: number) => {
     linear-gradient(90deg, rgba(24, 33, 31, 0.035) 1px, transparent 1px),
     linear-gradient(180deg, rgba(24, 33, 31, 0.035) 1px, transparent 1px),
     linear-gradient(135deg, #f7faf7 0%, #edf5f1 46%, #f8fbfb 100%);
-  background-size: 42px 42px, 42px 42px, auto;
+  background-size:
+    42px 42px,
+    42px 42px,
+    auto;
 }
 
 .header-panel {

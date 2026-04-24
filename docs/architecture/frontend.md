@@ -46,7 +46,7 @@
 - 当前发布页已接入课程选择、Markdown 编辑器、草稿暂存、`POST /api/note` 提交和成功后跳转详情页。
 - 当前编辑页已接入 `GET /api/note/{id}/edit` 回显和 `PUT /api/note/{id}` 保存，保存成功后跳转详情页。
 - 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search` 获取后端分页搜索结果；下拉面板每页展示 6 条并使用紧凑分页，不再使用 Fuse.js 本地全局搜索。
-- 当前个人中心已接入 `/user/personal-center` 路由，通过 `GET /api/user/profile`、`GET /api/user/stats` 和 `GET /api/user/notes` 展示当前用户基础资料、统计数据和本人笔记列表。
+- 当前个人中心已接入 `/user/personal-center` 路由，通过 `GET /api/user/profile`、`GET /api/user/stats` 和 `GET /api/user/notes` 展示当前用户基础资料、统计数据、本人笔记列表，以及“按课程统计分享篇数 / 总浏览量”的详细数据图表。
 - 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前详情页已使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留对种子数据缩进正文的规范化处理。
 - 当前已建立前端请求和类型基础设施：
