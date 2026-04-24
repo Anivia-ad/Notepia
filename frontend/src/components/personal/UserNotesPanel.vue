@@ -48,7 +48,9 @@
 
           <div class="note-actions">
             <el-button size="small" @click.stop="$emit('edit-note', note.id)">编辑</el-button>
-            <el-button size="small" type="danger" plain @click.stop="$emit('delete-note', note.id)">删除</el-button>
+            <el-button size="small" type="danger" plain @click.stop="$emit('delete-note', note.id)"
+              >删除</el-button
+            >
           </div>
         </el-card>
       </div>
