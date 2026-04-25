@@ -39,6 +39,14 @@
       :loading="notesLoading"
     />
 
+    <template v-else-if="activeTab === 'collections'">
+      <UserCollectionsPanel />
+
+      <aside class="sidebar">
+        <UserStatsCard :user-stats="userStats" />
+      </aside>
+    </template>
+
     <div v-else class="tab-placeholder">
       <el-empty :description="tabPlaceholders[activeTab]" :image-size="120" />
     </div>
@@ -53,6 +61,7 @@ import PersonalHeader from '@/components/personal/PersonalHeader.vue'
 import UserNotesPanel from '@/components/personal/UserNotesPanel.vue'
 import UserStatsCard from '@/components/personal/UserStatsCard.vue'
 import UserCourseShareChart from '@/components/personal/UserCourseShareChart.vue'
+import UserCollectionsPanel from '@/components/personal/UserCollectionsPanel.vue'
 import { usePersonalCenter } from '@/composables/usePersonalCenter'
 import { deleteNote as deleteNoteApi } from '@/api/note'
 
@@ -65,9 +74,7 @@ const tabs = [
   { label: '合集与系列', name: 'collections' },
 ] as const
 
-const tabPlaceholders: Record<string, string> = {
-  collections: '合集与系列功能开发中',
-}
+const tabPlaceholders: Record<string, string> = {}
 
 const {
   displayedNotes,

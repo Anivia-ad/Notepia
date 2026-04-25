@@ -13,8 +13,11 @@ import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
+import org.backend.vo.CourseCollectionVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -91,6 +94,18 @@ public class NoteController {
         log.info("删除笔记：id={}", id);
         noteService.delete(id);
         return Result.success();
+    }
+
+    /**
+     * 获取用户按课程分组的笔记合集
+     *
+     * @return
+     */
+    @GetMapping("/collections")
+    public Result getCollections() {
+        log.info("获取用户笔记合集");
+        List<CourseCollectionVO> collections = noteService.getUserCollections();
+        return Result.success(collections);
     }
 
 }

@@ -6,6 +6,7 @@ import org.backend.entity.Note;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
+import org.backend.vo.CourseCollectionVO;
 
 import java.util.List;
 
@@ -31,4 +32,9 @@ public interface NoteMapper {
     List<NoteListItemVO> getNotesByUserId(Integer userId);
 
     int deleteByUserId(Integer userId);
+
+    /**
+     * 获取用户按课程分组的笔记合集统计
+     */
+    List<CourseCollectionVO> getCollectionsByUserId(Integer userId);
 }
