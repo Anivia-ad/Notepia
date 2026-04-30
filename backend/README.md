@@ -38,13 +38,35 @@ IntelliJ IDEA 需要至少检查这几个位置：
 
 ### 3. 配置环境变量
 
+可先复制 `backend/.env.example` 为 `backend/.env`，再按本机环境填写。`backend/.env` 仅用于本地，不应提交到仓库。
+
 在 `backend/.env` 中至少提供以下变量：
 
 ```env
 DB_USER=root
 DB_PASSWORD=你的数据库密码
 JWT_SECRET=换成你自己的密钥
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=你的 Redis 密码
+REDIS_DATABASE=11
+MAIL_HOST=smtp.example.com
+MAIL_PORT=465
+MAIL_PROTOCOL=smtp
+MAIL_USERNAME=your_account@example.com
+MAIL_PASSWORD=你的 SMTP 授权码
+MAIL_FROM=your_account@example.com
+MAIL_SMTP_AUTH=true
+MAIL_SMTP_SSL_ENABLE=true
+MAIL_SMTP_STARTTLS_ENABLE=false
 ```
+
+其中：
+
+- Redis 验证码功能依赖 `REDIS_*` 配置；如果本机 Redis 开启了密码，`REDIS_PASSWORD` 必须与 Redis 实例配置一致。
+- 邮件验证码功能依赖 `MAIL_*` 配置；`MAIL_PASSWORD` 通常应填写 SMTP 授权码，而不是邮箱网页登录密码。
+- `MAIL_FROM` 默认回退到 `MAIL_USERNAME`，仅在 SMTP 服务商允许时才应设置为不同地址。
+- `mozmail.com` 这类 Firefox Relay 掩码地址不是常规 SMTP 发信账号，不能直接作为 `MAIL_USERNAME` 使用。
 
 ## 启动方式
 
@@ -88,3 +110,12 @@ java -version
 ### 2. 为什么仓库里明明写了 Java 21，IDE 还是用 11？
 
 因为 IntelliJ IDEA 的项目 SDK、Maven JDK、运行配置 JRE 是分开的，clone 项目后不一定会自动继承正确版本，所以需要手动检查一遍。
+
+### 3. 为什么验证码只打印在控制台，没有真正发邮件？
+
+常见原因：
+
+- 没有配置 `MAIL_HOST`、`MAIL_USERNAME`、`MAIL_PASSWORD`
+- 使用了邮箱登录密码，而不是 SMTP 授权码
+- `MAIL_FROM` 配成了 SMTP 服务商不允许代发的地址
+- 使用了 Firefox Relay / `mozmail.com` 之类的掩码地址作为 SMTP 账号

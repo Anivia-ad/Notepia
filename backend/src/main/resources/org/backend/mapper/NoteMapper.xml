@@ -128,5 +128,20 @@
         delete from note where user_id = #{userId}
     </delete>
 
+    <!-- 获取用户按课程分组的笔记合集统计 -->
+    <select id="getCollectionsByUserId" resultType="org.backend.vo.CourseCollectionVO">
+        select n.course_id as courseId,
+               c.name as courseName,
+               c.department,
+               count(n.id) as noteCount,
+               sum(n.view_count) as totalViews,
+               max(n.create_time) as latestNoteTime
+        from note n
+                 join course c on n.course_id = c.id
+        where n.user_id = #{userId}
+        group by n.course_id, c.name, c.department
+        order by latestNoteTime desc, n.course_id desc
+    </select>
+
 
 </mapper>
