@@ -45,21 +45,27 @@ spring:
   
   # 邮件配置
   mail:
-    host: smtp.163.com
-    port: 465
+    host: ${MAIL_HOST:smtp.163.com}
+    port: ${MAIL_PORT:465}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
-    protocol: smtp
+    protocol: ${MAIL_PROTOCOL:smtp}
     default-encoding: UTF-8
     properties:
       mail:
         smtp:
-          auth: true
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:false}
           ssl:
-            enable: true
+            enable: ${MAIL_SMTP_SSL_ENABLE:true}
           socketFactory:
             class: javax.net.ssl.SSLSocketFactory
-            port: 465
+            port: ${MAIL_PORT:465}
+
+app:
+  mail:
+    from: ${MAIL_FROM:${spring.mail.username:}}
 
 # mybatis配置
 mybatis:

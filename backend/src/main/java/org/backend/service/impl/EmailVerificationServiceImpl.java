@@ -32,7 +32,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
-    @Value("${spring.mail.username:}")
+    @Value("${app.mail.from:${spring.mail.username:}}")
     private String fromEmail;
 
     @Autowired

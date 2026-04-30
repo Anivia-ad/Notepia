@@ -40,7 +40,7 @@ export const changeUserEmail = (data: ChangeEmailRequest) => {
 }
 
 export const sendVerificationCode = (purpose: VerificationPurpose, email?: string) => {
-  return post<void>('/verification/send-code', { purpose, email })
+  return post<void>('/verification/send-code', { purpose, email }, { timeout: 15000 })
 }
 
 export const deleteAccount = (password: string) => {
