@@ -26,7 +26,7 @@ public interface UserService {
 
     UserStatsVO getUserStats(Integer userId);
 
-    List<NoteListItemVO> getUserNotes(Integer userId);
+    List<NoteListItemVO> getUserNotes(Integer userId, Integer courseId);
 
     void updateUser(Integer userId, UpdateUserRequest request);
 

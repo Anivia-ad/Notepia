@@ -10,7 +10,7 @@
 基于项目约束以及归档中的项目概述和接口说明整理。
 
 ## 最后更新
-已根据当前发布页实现状态更新到 2026-04-18。
+已根据当前发布页实现状态更新到 2026-05-01。
 
 ## 默认流程
 1. 用户选择或拖入本地 `.md` 或 `.markdown` 文件。
@@ -20,7 +20,7 @@
 5. 最终提交仍走正常的笔记发布或更新接口。
 
 ## 当前实现状态
-- `frontend/src/views/users/NotePublishView.vue` 已实现选择文件和拖拽导入。
+- `frontend/src/views/notes/NotePublishView.vue` 已实现选择文件和拖拽导入。
 - 当前实现使用 `FileReader.readAsText(file, 'UTF-8')` 读取本地 Markdown。
 - 导入成功后会把内容写入 `MdEditor`，并在标题为空时用文件名回填标题。
 - 当前限制文件大小为 2MB，并覆盖非法扩展名、空文件和读取失败提示。

@@ -1,6 +1,6 @@
 import { isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
-import PersonalCenter from '@/views/users/PersonalCenter.vue'
+import PersonalCenter from '@/views/user/PersonalCenter.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -12,7 +12,7 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/users/LoginView.vue'),
+      component: () => import('@/views/auth/LoginView.vue'),
       meta: {
         publicOnly: true,
       },
@@ -20,7 +20,7 @@ const router = createRouter({
     {
       path: '/register',
       name: 'register',
-      component: () => import('@/views/users/RegisterView.vue'),
+      component: () => import('@/views/auth/RegisterView.vue'),
       meta: {
         publicOnly: true,
       },
@@ -28,7 +28,7 @@ const router = createRouter({
     {
       path: '/reset-password',
       name: 'reset-password',
-      component: () => import('@/views/users/ResetPasswordView.vue'),
+      component: () => import('@/views/auth/ResetPasswordView.vue'),
       meta: {
         publicOnly: true,
       },
@@ -36,22 +36,22 @@ const router = createRouter({
     {
       path: '/courses',
       name: 'courses',
-      component: () => import('@/views/users/CourseListView.vue'),
+      component: () => import('@/views/courses/CourseListView.vue'),
     },
     {
       path: '/notes',
       name: 'notes',
-      component: () => import('@/views/users/NoteListView.vue'),
+      component: () => import('@/views/notes/NoteListView.vue'),
     },
     {
       path: '/notes/:id',
       name: 'noteDetail',
-      component: () => import('@/views/users/NoteDetailView.vue'),
+      component: () => import('@/views/notes/NoteDetailView.vue'),
     },
     {
       path: '/note/publish',
       name: 'notePublish',
-      component: () => import('@/views/users/NotePublishView.vue'),
+      component: () => import('@/views/notes/NotePublishView.vue'),
       meta: {
         requireAuth: true,
       },
@@ -59,7 +59,7 @@ const router = createRouter({
     {
       path: '/notes/:id/edit',
       name: 'noteEdit',
-      component: () => import('@/views/users/NoteEditView.vue'),
+      component: () => import('@/views/notes/NoteEditView.vue'),
       meta: {
         requireAuth: true,
       },
@@ -75,7 +75,15 @@ const router = createRouter({
     {
       path: '/user/update',
       name: 'UserUpdate',
-      component: () => import('@/views/users/UpdateView.vue'),
+      component: () => import('@/views/user/UpdateView.vue'),
+      meta: {
+        requireAuth: true,
+      },
+    },
+    {
+      path:'/user/my-notes',
+      name:'MyCourseNotes',
+      component: () => import('@/views/user/MyCourseNotes.vue'),
       meta: {
         requireAuth: true,
       },
@@ -83,7 +91,7 @@ const router = createRouter({
     {
       path: '/user/security',
       name: 'SecuritySettings',
-      component: () => import('@/views/users/SecuritySettings.vue'),
+      component: () => import('@/views/user/SecuritySettings.vue'),
       meta: {
         requireAuth: true,
       },

@@ -32,6 +32,9 @@
 - 2026-04-24 当前代码核对确认：后端已实现 `DELETE /api/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新，`frontend/src/api/note.ts` 已提供 `deleteNote()`，因此 Story 3.3 更新为已完成
 - 2026-04-24 当前验证核对确认：`pnpm type-check` 在 `frontend/` 目录通过；`backend/.\\mvnw.cmd -q test` 仍因 Maven wrapper 启动失败而未通过，本轮未额外复跑删除接口联调
 - 2026-04-24 Sprint 对齐结论：`Story 1.4` 因笔记编辑 / 删除归属校验已落地、评论侧仍未收口，状态调整为 `进行中`；下一条具体功能 Story 调整为 `Story 4.1` 评论列表查询
+- 2026-04-30 文档重新对齐确认：`main` 分支当前代码已包含邮箱验证码环境配置和后端文档补充；`story-4.1-comment-list.md` 已创建，`Story 4.1` 当前状态提升为 `可开发`
+- 2026-05-01 文档漂移修正确认：前端源码目录已从 `frontend/src/views/users/*` 拆分到 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`；当前仅修正文档路径，不改变 Sprint 优先级
+- 2026-05-01 当前代码核对确认：`backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本；正式 Google / GitHub 登录链路、实体和 Mapper 仍未落地，因此下一条具体功能 Story 继续保持 `Story 4.1`
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -48,7 +51,7 @@
 | Epic 3 | 3.3 | 删除自己的笔记 | 已完成 | 已实现 `DELETE /api/note/{id}`、Service 层作者归属校验、前端删除确认、真实删除请求、成功提示和个人中心列表刷新；本轮 `pnpm type-check` 通过 |
 | Epic 3 | 3.4 | 前端笔记发布页面 | 已完成 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存、取消清草稿 / 重置状态和发布提交已落地；2026-04-19 前后端联调已确认发布主路径成功；编辑模式拆分到 Story 3.2 |
 | Epic 3 | 3.5 | Markdown 文件导入 | 已完成 | `FileReader` 导入代码已落地，合法导入并发布主路径已通过联调；非法扩展名、空文件和读取失败提示手工验收均正常 |
-| Epic 4 | 4.1 | 评论列表查询 | 待开始 | 需补按笔记查询评论接口和详情页渲染 |
+| Epic 4 | 4.1 | 评论列表查询 | 可开发 | 已补独立 `story-4.1-comment-list.md`；下一步直接实现按笔记查询评论接口和详情页渲染 |
 | Epic 4 | 4.2 | 发表评论 | 待开始 | 依赖登录校验、评论创建接口和用户关联 |
 | Epic 5 | 5.1 | 后台路由与布局 | 待开始 | 需在同一 Vue 项目中补 `/admin` 路由空间并与公共前台布局分离 |
 | Epic 5 | 5.2 | 后台统计接口与仪表盘 | 待开始 | 需补后台统计接口、仪表盘卡片和至少一个图表 |
@@ -72,9 +75,10 @@
 ## 建议下一步
 1. `Story 3.3` 删除自己的笔记已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 归属校验目前处于 `进行中`：笔记编辑 / 删除已落地，评论相关归属校验仍待后续评论链路继续补齐。
-3. 下一条具体功能 Story 建议进入 `Story 4.1` 评论列表查询；在 BMAD 工作流上应先补对应 story 文件，再进入实现。
-4. Story 2.4 浏览量支持已随当前详情接口落地；后续后台统计复用 `note.view_count`。
-5. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
+3. 下一条具体功能 Story 建议进入 `Story 4.1` 评论列表查询；当前独立 story 文件已补齐，可直接进入实现。
+4. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
+5. OAuth 绑定表迁移脚本已进入 Flyway，但正式第三方登录仍未进入当前 Sprint 主线。
+6. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
 
 ## Story 2.1 Review Follow-ups
 

@@ -29,7 +29,8 @@ public interface NoteMapper {
 
     int deleteById(Integer id);
 
-    List<NoteListItemVO> getNotesByUserId(Integer userId);
+    List<NoteListItemVO> getNotesByUserId(@Param("userId") Integer userId,
+                                          @Param("courseId") Integer courseId);
 
     int deleteByUserId(Integer userId);
 

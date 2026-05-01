@@ -156,7 +156,7 @@
 
 当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
 
-截至 2026-04-24 的当前状态：
+截至 2026-04-30 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -171,6 +171,7 @@
 - `POST /api/user/register`、前端 `/register` 页面、`RegisterRequest`、`User.email`、默认学生角色和默认头像写入已在当前代码中落地。
 - `POST /api/user/register` 会进入 `LoginInterceptor` 拦截器链，但当前 `shouldCheckLogin()` 只检查 `/api/admin/**` 与 note/comment 写操作，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
+- `POST /api/verification/send-code`、前端注册 / 找回密码 / 安全设置验证码调用、Redis 验证码存储以及 SMTP 环境变量覆盖已在当前代码中落地；验证码属于认证增强能力，当前不改变下一条实现型 Story，继续作为 Epic 1 已实现能力的一部分服务后续主线。
 
 浏览量补充状态：
 
@@ -186,7 +187,7 @@
 
 笔记详情渲染补充状态：
 
-- `frontend/src/views/users/NoteDetailView.vue` 当前使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并继续保留 `normalizeMarkdownContent()` 处理种子数据中的缩进正文。
+- `frontend/src/views/notes/NoteDetailView.vue` 当前使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并继续保留 `normalizeMarkdownContent()` 处理种子数据中的缩进正文。
 - 项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 和 `@types/markdown-it` 的显式直接依赖；数学公式能力由 `md-editor-v3` 内部能力承接。
 - 2026-04-19 本轮验证：`pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境受 `spawn EPERM` 限制未复跑。
 
@@ -194,7 +195,7 @@
 
 - `App.vue` 已向已登录用户展示“发布笔记”入口并指向 `/note/publish`。
 - `frontend/src/router/index.ts` 已注册 `/note/publish`，并通过 `meta.requireAuth` 做前端登录守卫。
-- `frontend/src/views/users/NotePublishView.vue` 已落地发布页面，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页。
+- `frontend/src/views/notes/NotePublishView.vue` 已落地发布页面，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页。
 - 发布页取消操作当前会清理本机草稿并重置标题、正文、课程、导入文件名和拖拽态。
 - Story 3.4 当前为 `done`：发布页已落地，2026-04-19 `pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境仍受 `spawn EPERM` 限制失败。前后端联调测试确认 `/note/publish` 可创建笔记，选择课程，编辑 Markdown 正文，导入 Markdown 文件，提交到 `POST /api/note`，成功后跳转到笔记详情页并可读取内容。编辑模式已明确拆分到 Story 3.2。
 
@@ -255,6 +256,10 @@ Markdown 导入状态：
 - Story 1.4 已补回为跨写接口安全 Story；笔记编辑 / 删除归属校验已随 Story 3.2 / 3.3 落地，评论相关归属校验将在后续评论链路中继续验收。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
 - 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
+- 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/.env.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和环境配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。
+- 2026-04-30：`Story 4.1` 已补成独立 `story-4.1-comment-list.md` 并转为 `ready-for-dev`；当前下一条具体功能 Story 仍为 Story 4.1，下一步动作从“补文档”前移到“直接实现评论列表”。
+- 2026-05-01：重新核对 `frontend/src/router/index.ts` 与当前源码目录，确认前端页面已从 `views/users` 收敛为 `views/auth`、`views/courses`、`views/notes` 和 `views/user` 四组；本轮同步修正文档引用路径，避免后续 story 文档继续指向旧目录。
+- 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认 `user_oauth_account` 已进入 Flyway 迁移层；正式 OAuth 登录接口、实体、Mapper 和前端回调页仍未实现，因此该项不改变当前下一条具体功能 Story。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

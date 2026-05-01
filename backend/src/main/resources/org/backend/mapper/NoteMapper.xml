@@ -110,17 +110,22 @@
 
     <select id="getNotesByUserId" resultType="org.backend.vo.NoteListItemVO">
         select n.id,
-               n.title,
-               n.course_id,
-               c.name as course_name,
-               n.user_id,
-               u.username,
-               n.view_count,
-               n.create_time
+        n.title,
+        n.course_id,
+        c.name as course_name,
+        n.user_id,
+        u.username,
+        n.view_count,
+        n.create_time
         from note n
-                 join course c on n.course_id = c.id
-                 join user u on n.user_id = u.id
-        where n.user_id = #{userId}
+        join course c on n.course_id = c.id
+        join user u on n.user_id = u.id
+        <where>
+            n.user_id = #{userId}
+            <if test="courseId != null">
+                and n.course_id = #{courseId}
+            </if>
+        </where>
         order by n.create_time desc, n.id desc
     </select>
 
@@ -131,13 +136,13 @@
     <!-- 获取用户按课程分组的笔记合集统计 -->
     <select id="getCollectionsByUserId" resultType="org.backend.vo.CourseCollectionVO">
         select n.course_id as courseId,
-               c.name as courseName,
-               c.department,
-               count(n.id) as noteCount,
-               sum(n.view_count) as totalViews,
-               max(n.create_time) as latestNoteTime
+        c.name as courseName,
+        c.department,
+        count(n.id) as noteCount,
+        sum(n.view_count) as totalViews,
+        max(n.create_time) as latestNoteTime
         from note n
-                 join course c on n.course_id = c.id
+        join course c on n.course_id = c.id
         where n.user_id = #{userId}
         group by n.course_id, c.name, c.department
         order by latestNoteTime desc, n.course_id desc

@@ -10,7 +10,7 @@
 项目约束、[console_13.sql](../references/console_13.sql)、[notepia.sql](../references/notepia.sql)、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-04-18 按当前代码实体、Flyway 基线脚本、已提交 SQL 快照、认证目标方案和发布笔记链路重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 与 `backend/src/main/resources/db/migration/V1__init_schema.sql`。
+已于 2026-05-01 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证目标方案和当前实现状态重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql` 与 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`。
 
 ## SQL Schema 现实
 当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张明确的 MySQL 表：
@@ -43,8 +43,8 @@
 
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
-- 当前已实现笔记列表、笔记详情、浏览量递增和笔记创建 Mapper；尚未实现笔记编辑、删除和评论正式业务 Mapper。
-- 当前 SQL 快照尚未包含目标 `user_oauth_account` 表；实现 Google / GitHub 登录时需要同步更新 schema 快照和实体 / Mapper。
+- 当前已实现笔记列表、笔记详情、浏览量递增、笔记创建、编辑和删除 Mapper；评论正式业务 Mapper 仍未实现。
+- 当前 SQL 快照仍未包含 `user_oauth_account` 表，但 Flyway 已新增 `V3__add_user_oauth_account_table.sql`；后续实现 Google / GitHub 登录时还需要同步补齐实体 / Mapper 与 SQL 快照。
 
 ## 映射规则
 - 数据库字段使用下划线命名。

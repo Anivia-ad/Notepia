@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-04-15 基于当前已提交 SQL 快照、后端实体、Mapper XML 和认证目标方案更新。
+已于 2026-05-01 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -19,7 +19,7 @@
 - schema 快照文件：`docs/references/console_13.sql`
 - 密码存储策略：`user.password` 只存 BCrypt 哈希
 - 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
-- OAuth 账号绑定：目标方案需要新增 `user_oauth_account` 表；当前 `docs/references/console_13.sql` 尚未包含该表
+- OAuth 账号绑定：`docs/references/console_13.sql` 仍未包含该表，但 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本
 
 ## SQL 表快照
 
@@ -41,7 +41,7 @@
 - 唯一：`uk_user_email(email)`
 - 普通索引：`idx_user_role(role)`
 
-### `user_oauth_account`（目标新增）
+### `user_oauth_account`（Flyway V3 已新增，SQL 快照仍未同步）
 | 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `id` | `INT UNSIGNED` | no | auto increment | 主键 |
@@ -54,16 +54,16 @@
 | `create_time` | `DATETIME` | no | none | 由应用层写入 |
 | `update_time` | `DATETIME` | no | none | 由应用层写入 |
 
-目标索引：
+索引：
 - 主键：`id`
 - 唯一：`uk_oauth_provider_user(provider, provider_user_id)`
 - 普通索引：`idx_oauth_user(user_id)`
 
-目标外键：
+- 外键：
 - `fk_oauth_user`：`user_id -> user.id`
 
 说明：
-- 该表用于 Spring Security OAuth2 Client 登录成功后，把 Google / GitHub 账号映射到本地 `user`。
+- 该表已在 Flyway `V3__add_user_oauth_account_table.sql` 中声明，用于 Spring Security OAuth2 Client 登录成功后，把 Google / GitHub 账号映射到本地 `user`。
 - 第三方登录成功后仍签发本项目 JWT，不使用 Better Auth 会话模型。
 
 ### `course`
@@ -165,7 +165,7 @@
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
-### `UserOauthAccount`（目标新增）
+### `UserOauthAccount`（目标实体）
 | 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
@@ -190,6 +190,6 @@
 
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增和 `POST /api/note` 发布链路已实现；笔记编辑、删除和评论正式业务接口尚未落地。
+- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/note`、`GET /api/note/{id}/edit`、`PUT /api/note/{id}` 和 `DELETE /api/note/{id}` 已实现；评论正式业务接口尚未落地。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
-- Google / GitHub 第三方登录尚未落地，目标 `user_oauth_account` 表、实体和 Mapper 尚未落地。
+- Google / GitHub 第三方登录尚未落地；当前仅前置落地了 `user_oauth_account` 的 Flyway 迁移脚本，实体、Mapper 和正式接口仍未实现。

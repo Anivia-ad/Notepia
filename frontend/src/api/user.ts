@@ -6,10 +6,14 @@ import type {
   UserProfile,
   UserStats,
   UpdateUserRequest,
-  VerificationPurpose
+  VerificationPurpose,
 } from '@/types/user'
 import type { NoteListItem } from '@/types/note'
 import { get, post, put, del } from '@/utils/request'
+
+export interface GetUserNotesParams {
+  courseId?: number
+}
 
 export const login = (data: LoginRequest) => {
   return post<LoginUser, LoginRequest>('/user/login', data)
@@ -27,8 +31,10 @@ export const getUserStats = () => {
   return get<UserStats>('/user/stats')
 }
 
-export const getUserNotes = () => {
-  return get<NoteListItem[]>('/user/notes')
+export const getUserNotes = (params?: GetUserNotesParams) => {
+  return get<NoteListItem[]>('/user/notes', {
+    params,
+  })
 }
 
 export const updateUserProfile = (data: UpdateUserRequest) => {
@@ -45,6 +51,6 @@ export const sendVerificationCode = (purpose: VerificationPurpose, email?: strin
 
 export const deleteAccount = (password: string) => {
   return del<void>('/user/account', {
-    data: { password }
+    data: { password },
   })
 }

@@ -29,7 +29,7 @@
           :key="collection.courseId"
           class="collection-card"
           shadow="never"
-          @click="viewCollection(collection.courseId)"
+          @click="viewCollection(collection.courseId, collection.courseName)"
         >
           <template #header>
             <div class="card-header">
@@ -64,6 +64,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
 import { Clock, FolderOpened, Search, View } from '@element-plus/icons-vue'
 import { formatDisplayDate } from '@/utils/format'
 import { getUserCollections } from '@/api/collection'
@@ -73,14 +74,17 @@ const searchQuery = ref('')
 const collections = ref<CourseCollection[]>([])
 const loading = ref(false)
 
+const router = useRouter()
+
 const filteredCollections = computed(() => {
   const keyword = searchQuery.value.trim().toLowerCase()
   if (!keyword) {
     return collections.value
   }
-  return collections.value.filter((collection) => 
-    collection.courseName.toLowerCase().includes(keyword) ||
-    collection.department.toLowerCase().includes(keyword)
+  return collections.value.filter(
+    (collection) =>
+      collection.courseName.toLowerCase().includes(keyword) ||
+      collection.department.toLowerCase().includes(keyword),
   )
 })
 
@@ -97,9 +101,14 @@ async function loadCollections() {
   }
 }
 
-function viewCollection(courseId: number) {
-  // TODO: 路由跳转到课程笔记列表页
-  ElMessage.info(`查看课程 ${courseId} 的笔记 - 功能开发中`)
+function viewCollection(courseId: number, courseName: string) {
+  void router.push({
+    path: '/user/my-notes',
+    query: {
+      courseId: String(courseId),
+      courseName,
+    },
+  })
 }
 
 onMounted(() => {

@@ -6,11 +6,7 @@ package org.backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
-import org.backend.dto.ChangeEmailRequest;
-import org.backend.dto.DeleteAccountRequest;
-import org.backend.dto.RegisterRequest;
-import org.backend.dto.ResetPasswordRequest;
-import org.backend.dto.UpdateUserRequest;
+import org.backend.dto.*;
 import org.backend.entity.Result;
 import org.backend.service.UserService;
 import org.backend.utils.UserContextHolder;
@@ -57,10 +53,13 @@ public class UserController {
         return Result.success(stats);
     }
 
+    /**
+     * 获取当前登录用户的笔记列表，可按课程筛选
+     */
     @GetMapping("/notes")
-    public Result<List<NoteListItemVO>> getUserNotes() {
+    public Result<List<NoteListItemVO>> getUserNotes(@RequestParam(required = false) Integer courseId) {
         Integer userId = UserContextHolder.getUserId();
-        List<NoteListItemVO> notes = userService.getUserNotes(userId);
+        List<NoteListItemVO> notes = userService.getUserNotes(userId, courseId);
         return Result.success(notes);
     }
 

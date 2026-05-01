@@ -156,12 +156,13 @@ public class UserServiceImpl implements UserService {
     /**
      * 获取当前登录用户的笔记列表
      *
-     * @param userId
+     * @param userId 当前登录用户 ID
+     * @param courseId 课程 ID，可为空
      * @return List<NoteListItemVO>
      */
     @Override
-    public List<NoteListItemVO> getUserNotes(Integer userId) {
-        List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId);
+    public List<NoteListItemVO> getUserNotes(Integer userId, Integer courseId) {
+        List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId, courseId);
         return notes;
     }
 

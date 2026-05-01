@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-04-24 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
+`/docs` active 执行计划已于 2026-05-01 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
 
 ## 当前状态
 当前已存在执行计划：
@@ -19,9 +19,10 @@
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 - [story-3.3-note-delete-own.md](./story-3.3-note-delete-own.md)（最近完成的 Story，负责删除自己的笔记和删除归属校验）
+- [story-4.1-comment-list.md](./story-4.1-comment-list.md)（当前 ready-for-dev 的下一条具体功能 Story，负责打通笔记详情页评论列表主链路）
 
 当前推荐下一个动作：
-- 将 `Story 4.1` 评论列表查询补成独立 story 文件并进入实现；`Story 1.4` 继续作为跨写接口归属校验跟踪项，不单独阻塞评论主线。
+- 进入 `Story 4.1` 评论列表查询实现：先补 `GET /api/note/{noteId}/comments`，再把 `NoteDetailView` 接到真实评论列表；`Story 1.4` 继续作为跨写接口归属校验跟踪项，不单独阻塞评论主线。
 
 当前待验收 Story：
 - 暂无。
@@ -48,7 +49,11 @@
 - 2026-04-19：Story 3.2 编辑自己的笔记已完成，包含 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页和编辑保存联调；下一条实现型 Story 明确为 Story 3.3。
 - 2026-04-20：已确认 `_bmad/bmm/config.yaml` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；Sprint 状态已与 active 计划、Sprint Plan、Story Order 和 Story 完成跟踪表重新对齐。
 - 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除自己的笔记已在当前 main 工作区代码中完成；Sprint 状态同步更新为 `3-3-note-delete-own = done`、`1-4-note-comment-ownership = in-progress`。
-- 2026-04-24：基于当前 Story 顺序和已完成范围，下一条具体功能 Story 明确调整为 Story 4.1 评论列表查询；当前仓库尚无独立 `story-4.1-*.md`，建议下一步先补 story 文件。
+- 2026-04-24：基于当前 Story 顺序和已完成范围，下一条具体功能 Story 明确调整为 Story 4.1 评论列表查询。
+- 2026-04-30：当前 `main` 分支已合入邮件验证码环境配置与文档补充；已重新核对 `VerificationController`、`application.yml`、`backend/.env.example` 与前端验证码调用，确认验证码链路文档应纳入当前代码现实。
+- 2026-04-30：已新增 `story-4.1-comment-list.md`，并将 `Story 4.1` 明确提升为 `ready-for-dev`；下一步不再是“补 story 文件”，而是直接进入评论列表实现。
+- 2026-05-01：重新核对 `frontend/src/router/index.ts`、`frontend/src/api/user.ts` 与当前视图目录，确认前端页面已按 `views/auth`、`views/courses`、`views/notes`、`views/user` 拆分；本轮仅修正文档路径漂移，不改变下一条 Story。
+- 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认 OAuth 账号绑定表已进入 Flyway 迁移层；正式 OAuth 登录链路仍未实现，因此该事实记为 schema 前置已落地，不改变当前 Sprint 推荐顺序。
 - 2026-04-18：`pnpm build` 已通过；构建提示 Markdown 编辑器相关 chunk 偏大，后续可作为性能优化项处理。
 - 2026-04-19：笔记详情页 Markdown 渲染已切换到 `md-editor-v3` `MdPreview`，并清理项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 直接依赖；本轮 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 2026-04-19：发布页取消操作已改为清理本机草稿并重置表单 / 导入状态；本轮 `pnpm type-check` 通过，`pnpm build` 仍受当前沙箱 `spawn EPERM` 限制失败。
