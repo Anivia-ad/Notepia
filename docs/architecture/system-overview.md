@@ -198,7 +198,7 @@ JWT 中至少包含：
 目标接口：
 
 - `GET /api/note/{noteId}/comments`
-- `POST /api/comment`
+- `POST /api/comments`
 - `DELETE /api/admin/comment/{id}`
 
 ### 8.5 AI 模块

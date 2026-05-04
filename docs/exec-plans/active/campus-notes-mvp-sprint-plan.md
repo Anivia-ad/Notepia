@@ -154,9 +154,9 @@
 
 ## 10. 当前推荐起始 Sprint
 
-当前 Sprint 1：认证 + 公共浏览基础已具备可演示闭环；下一步进入 Sprint 2：笔记创作闭环。
+当前 Sprint 2：笔记创作闭环已具备可演示闭环；当前主线进入 Sprint 3：评论 + 管理后台治理。
 
-截至 2026-04-30 的当前状态：
+截至 2026-05-04 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -231,7 +231,7 @@ Markdown 导入状态：
 
 当前进行中 Story：
 
-- Story 1.4 笔记与评论归属校验：笔记编辑 / 删除侧已落地，评论侧仍待后续 Story 继续补齐。
+- 暂无具体功能 Story 正在编码；评论详情页主链路已落地，当前主线转入后台治理入口建设。
 
 当前待验收 Story：
 
@@ -239,11 +239,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- 暂无。
+- Story 5.1 后台路由与布局：评论闭环已完成，下一步可直接补 Story 文件并进入后台入口与布局骨架实现。
 
 当前下一条具体功能 Story：
 
-- Story 4.1 评论列表查询：补 `GET /api/note/{noteId}/comments`，打通笔记详情页评论展示主链路。
+- Story 5.1 后台路由与布局：优先补独立 Story 文件，在同一 Vue 项目中建立 `/admin` 路由空间、后台布局骨架、管理员入口与前端守卫边界。
 
 原因：
 
@@ -253,13 +253,16 @@ Markdown 导入状态：
 - 当前发布入口、发布路由、发布页面和后端发布接口都已实现并通过联调；Story 3.4 的编辑模式边界已明确拆分到 Story 3.2。
 - Story 3.5 合法导入并发布主路径已通过联调，非法扩展名、空文件、读取失败提示验收已补齐；随后已进入并完成 Story 3.2。
 - Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；Story 3.3 删除自己的笔记也已在当前代码中完成。
-- Story 1.4 已补回为跨写接口安全 Story；笔记编辑 / 删除归属校验已随 Story 3.2 / 3.3 落地，评论相关归属校验将在后续评论链路中继续验收。
+- Story 1.4 已按当前已落地接口范围对齐为完成：笔记编辑 / 删除已做作者归属校验，评论发布不信任前端作者 ID；若未来新增学生侧评论删除能力，需继续复用同一 Service 约束。
+- 当前评论域已形成最小闭环：`CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml` 已落地评论列表读取和评论发布后端接口，前端 `NoteDetailView.vue` 通过 `NoteCommentsSection` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
+- `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；下一条具体功能 Story 切换为 `Story 5.1`，主线从评论互动转入后台治理入口建设。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
 - 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/.env.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和环境配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。
 - 2026-04-30：`Story 4.1` 已补成独立 `story-4.1-comment-list.md` 并转为 `ready-for-dev`；当前下一条具体功能 Story 仍为 Story 4.1，下一步动作从“补文档”前移到“直接实现评论列表”。
 - 2026-05-01：重新核对 `frontend/src/router/index.ts` 与当前源码目录，确认前端页面已从 `views/users` 收敛为 `views/auth`、`views/courses`、`views/notes` 和 `views/user` 四组；本轮同步修正文档引用路径，避免后续 story 文档继续指向旧目录。
-- 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认 `user_oauth_account` 已进入 Flyway 迁移层；正式 OAuth 登录接口、实体、Mapper 和前端回调页仍未实现，因此该项不改变当前下一条具体功能 Story。
+- 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认 `user_oauth_account` 已进入 Flyway 迁移层；基于 JustAuth 的正式登录接口、实体、Mapper 和前端回调页仍未实现，因此该项不改变当前下一条具体功能 Story。
+- 2026-05-04：重新核对 `backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认评论列表与评论发布前后端主链路均已落地；本轮 `pnpm type-check` 通过，因此 Sprint 状态同步更新为 `1-4-note-comment-ownership = done`、`4-1-comment-list = done`、`4-2-comment-create = done`，下一条具体功能 Story 切换为 `Story 5.1`。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

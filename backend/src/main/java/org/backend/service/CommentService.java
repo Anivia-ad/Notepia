@@ -1,0 +1,13 @@
+package org.backend.service;
+
+import jakarta.validation.Valid;
+import org.backend.dto.CommentCreateRequest;
+import org.backend.vo.CommentItemVO;
+
+import java.util.List;
+
+public interface CommentService {
+    List<CommentItemVO> listByNoteId(Integer noteId);
+
+    CommentItemVO create(@Valid CommentCreateRequest request);
+}

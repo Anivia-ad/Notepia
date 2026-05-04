@@ -25,6 +25,28 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 
 ## Project Setup
 
+Recommended first step at repo root:
+
+```sh
+mise trust
+mise install
+mise current
+```
+
+This repository pins:
+
+- `Java 25` for the backend on this machine
+- `Node.js 22.17.0` for the frontend
+- `pnpm 11.0.4` for frontend package management
+
+If your shell has not enabled `mise activate`, run frontend commands through `mise exec`:
+
+```sh
+mise exec -- pnpm -v
+mise exec -- pnpm install
+mise exec -- pnpm dev
+```
+
 ```sh
 pnpm install
 ```

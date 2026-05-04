@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-01。
+已根据当前代码实现进度更新到 2026-05-04。
 
 ## 响应包裹结构
 
@@ -52,8 +52,8 @@
 - 注册时用户名或邮箱重复返回业务失败。
 - 密码校验使用 BCrypt。
 - JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
-- Better Auth 不作为当前项目认证方案；第三方登录目标方案为 Spring Security OAuth2 Client + 项目自签 JWT。
-- Google / GitHub 第三方登录尚未实现。
+- Better Auth 不作为当前项目认证方案；第三方登录目标方案为 JustAuth + 项目自签 JWT。
+- 基于 JustAuth 的第三方登录尚未实现。
 
 个人中心接口补充说明：
 - `/api/user/profile` 必须登录访问，返回 `UserProfileVO`，字段包含 `userId`、`username`、`email`、`avatar`、`role`。
@@ -125,6 +125,25 @@
 - 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `LoginInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
 - 前端个人中心已通过 `deleteNote()` 接入 `DELETE /api/note/{id}`，删除前弹出确认框，成功后提示并刷新“我的笔记”列表。
 
+### 评论
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `GET` | `/api/note/{noteId}/comments` | 已实现 | 通过 `CommentController.listByNoteId()` 返回指定笔记的评论列表，公开可访问 |
+| `POST` | `/api/comments` | 已实现 | 通过 `CommentController.create()` 发布评论，仅登录用户可访问 |
+
+响应数据说明：
+- 评论列表接口返回 `Result.success(data)` 包装，`data` 为 `List<CommentItemVO>`。
+- 评论列表与评论发布响应中的评论项当前包含 `id`、`noteId`、`userId`、`username`、`content`、`createTime`。
+- 评论列表按 `createTime asc, id asc` 稳定返回，便于详情页按讨论顺序渲染。
+- 评论列表查询不会递增 `note.view_count`，也不会复用笔记详情查询逻辑。
+- `frontend/src/views/notes/NoteDetailView.vue` 当前已挂载 `NoteCommentsSection`，详情页可展示评论列表、加载态、空态和失败态；登录用户可直接提交评论并在成功后刷新列表。
+- 评论发布请求体使用 `CommentCreateRequest`，字段为 `noteId`、`content`。
+- `noteId` 必须为正数，`content` 不能为空且长度不能超过 500 字符。
+- 评论发布不接收前端传入的评论作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
+- 发布前通过 `NoteMapper.selectUserIdById(noteId)` 校验笔记存在；目标笔记不存在时返回 `Result.error("笔记不存在")`。
+- 评论发布成功返回 `Result.success(data)`，`data` 为新建评论对应的 `CommentItemVO`，便于前端直接追加或刷新列表。
+
 ### 认证测试 / 登录态验证
 
 | 方法 | 路径 | 状态 | 说明 |
@@ -144,9 +163,9 @@
   - `POST /api/note**`
   - `PUT /api/note**`
   - `DELETE /api/note**`
-  - `POST /api/comment**`
-  - `PUT /api/comment**`
-  - `DELETE /api/comment**`
+- `POST /api/comments**`
+- `PUT /api/comments**`
+- `DELETE /api/comments**`
 - 当前会对 `GET /api/note/{id}/edit` 进行登录校验，用于编辑页回显并写入当前用户上下文。
 - 当前会对 `/api/user/profile`、`/api/user/stats`、`/api/user/notes` 进行登录校验，用于个人中心读取当前登录用户资料、统计和笔记列表。
 - 当前会对 `PUT /api/user/profile`、`PUT /api/user/email` 和 `DELETE /api/user/account` 进行登录校验。
@@ -161,10 +180,10 @@
 ## 当前实现补充说明
 
 - 当前后端不再只是“只有课程接口”，登录接口也已经实现。
-- 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，但正式评论发布接口尚未实现。
+- 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/comments` 已按正式业务接口落地。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
 - 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口和删除自己的笔记接口；评论正式接口、后台统计接口与 AI 接口尚未实现。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口和评论发布接口；后台统计接口与 AI 接口尚未实现。
 - 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心页面；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
 - 当前认证侧还已落地资料更新、密码修改、邮箱修改、邮箱验证码发送、重置密码和账号注销接口；注册 / 密码找回 / 安全设置流程已接入邮箱验证码。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
@@ -177,16 +196,14 @@
 | --- | --- | --- |
 | `POST` | `/api/user/login` | 已实现，需继续稳定与联调 |
 | `POST` | `/api/user/register` | 已实现，创建本地账号并使用 BCrypt 保存密码哈希 |
-| `GET` | `/oauth2/authorization/google` | 计划纳入 MVP，发起 Google OAuth2 / OIDC 登录 |
-| `GET` | `/oauth2/authorization/github` | 计划纳入 MVP，发起 GitHub OAuth2 登录 |
-| `GET` | `/login/oauth2/code/google` | 计划纳入 MVP，Google OAuth 回调，由 Spring Security OAuth2 Client 处理 |
-| `GET` | `/login/oauth2/code/github` | 计划纳入 MVP，GitHub OAuth 回调，由 Spring Security OAuth2 Client 处理 |
+| `GET` | `/api/user/oauth/{provider}/authorize` | 计划纳入 MVP，后端基于 JustAuth 发起第三方登录授权 |
+| `GET` | `/api/user/oauth/{provider}/callback` | 计划纳入 MVP，第三方登录回调入口，由 JustAuth 解析授权结果并完成本地登录 |
 
 认证目标补充说明：
 - 本地注册请求字段为 `username`、`email`、`password`；新用户默认 `role = 0`，头像由后端写入默认头像。
 - 第三方登录成功后不返回 Better Auth 会话；后端必须签发本项目 JWT，响应或跳转载荷最终要能落地为现有 `LoginResponse` 语义：`token`、`userId`、`username`、`email`、`role`、`avatar`。
-- OAuth 成功后目标跳转到前端 `/oauth/callback`，由前端保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
-- 首版第三方登录 provider 仅包含 `google` 与 `github`。
+- JustAuth 成功处理第三方回调后，目标跳转到前端 `/oauth/callback`，由前端保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
+- 首版第三方登录 provider 仅包含 `google` 与 `github`，`provider` 取值与 JustAuth `source` 标识保持一致。
 
 ### 课程
 
@@ -213,8 +230,8 @@
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/note/{noteId}/comments` | 计划纳入 MVP |
-| `POST` | `/api/comment` | 计划纳入 MVP |
+| `GET` | `/api/note/{noteId}/comments` | 已实现 |
+| `POST` | `/api/comments` | 已实现 |
 | `DELETE` | `/api/admin/comment/{id}` | 计划纳入 MVP |
 
 ### 后台治理与统计

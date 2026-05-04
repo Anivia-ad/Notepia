@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.enums.VerificationPurpose;
 import org.backend.exception.BusinessException;
@@ -12,9 +14,6 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -46,7 +45,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         Long ttlSeconds = getExpireSeconds(cooldownKey);
         if (ttlSeconds != null && ttlSeconds > 0) {
-            throw new BusinessException("验证码发送过于频繁，请" + ttlSeconds + "秒后再试");
+            throw new BusinessException(StrUtil.format("验证码发送过于频繁，请{}秒后再试", ttlSeconds));
         }
 
         String code = generateVerificationCode();
@@ -62,7 +61,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         validateTarget(purpose, targetEmail);
         String codeKey = buildCodeKey(purpose, userId, targetEmail);
         String cachedCode = loadCode(codeKey);
-        if (!StringUtils.hasText(cachedCode)) {
+        if (StrUtil.isBlank(cachedCode)) {
             log.warn("场景 {} 下邮箱 {} 没有发送过验证码或验证码已过期", purpose, targetEmail);
             return false;
         }
@@ -85,12 +84,11 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     }
 
     private String generateVerificationCode() {
-        int code = ThreadLocalRandom.current().nextInt(100000, 1000000);
-        return String.valueOf(code);
+        return RandomUtil.randomNumbers(6);
     }
 
     private void sendEmail(VerificationPurpose purpose, String targetEmail, String code) {
-        if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
+        if (mailSender == null || StrUtil.isBlank(fromEmail)) {
             log.warn("邮件服务未配置，仅在控制台输出验证码: {}", code);
             return;
         }
@@ -113,7 +111,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private String loadCode(String codeKey) {
         try {
             Object cachedValue = redisTemplate.opsForValue().get(codeKey);
-            if (cachedValue instanceof String codeValue && StringUtils.hasText(codeValue)) {
+            if (cachedValue instanceof String codeValue && StrUtil.isNotBlank(codeValue)) {
                 return codeValue;
             }
             return null;
@@ -151,10 +149,10 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private String buildKey(String prefix, VerificationPurpose purpose, Integer userId, String targetEmail) {
         if (userId != null) {
-            return String.format("%s%s:%s:%s", prefix, purpose.name(), userId, targetEmail);
+            return StrUtil.format("{}{}:{}:{}", prefix, purpose.name(), userId, targetEmail);
         }
 
-        return String.format("%s%s:%s", prefix, purpose.name(), targetEmail);
+        return StrUtil.format("{}{}:{}", prefix, purpose.name(), targetEmail);
     }
 
     private String buildSubject(VerificationPurpose purpose) {
@@ -174,15 +172,15 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             case EMAIL_CHANGE -> "修改邮箱";
         };
 
-        return "尊敬的用户：\n\n"
-                + "您正在进行" + action + "操作，验证码为：" + code + "\n\n"
-                + "验证码有效期为5分钟，请尽快使用。\n"
-                + "如果不是您本人操作，请忽略此邮件。\n\n"
-                + "Notepia校园笔记系统团队";
+        return StrUtil.format(
+                "尊敬的用户：\n\n您正在进行{}操作，验证码为：{}\n\n验证码有效期为5分钟，请尽快使用。\n如果不是您本人操作，请忽略此邮件。\n\nNotepia校园笔记系统团队",
+                action,
+                code
+        );
     }
 
     private void validateTarget(VerificationPurpose purpose, String targetEmail) {
-        if (purpose == null || !StringUtils.hasText(targetEmail)) {
+        if (purpose == null || StrUtil.isBlank(targetEmail)) {
             throw new BusinessException("验证码场景不合法");
         }
     }

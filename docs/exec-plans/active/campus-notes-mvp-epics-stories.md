@@ -182,7 +182,7 @@
 
 验收标准：
 
-- 提供 `POST /api/comment`
+- 提供 `POST /api/comments`
 - 仅登录用户可发表评论
 - 笔记详情页可直接提交评论
 

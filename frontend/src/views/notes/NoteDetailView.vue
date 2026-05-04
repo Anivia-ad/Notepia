@@ -5,6 +5,7 @@ import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import { getNoteDetail } from '@/api/note'
 import type { NoteDetail } from '@/types/note'
+import NoteCommentsSection from '@/components/notes/NoteCommentsSection.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,19 +49,17 @@ function normalizeMarkdownContent(content: string) {
     .trim()
 }
 
-function parseNoteId() {
+const noteId = computed(() => {
   const id = Number(route.params.id)
-  return Number.isInteger(id) && id > 0 ? id : undefined
-}
+  return Number.isInteger(id) && id > 0 ? id : 0
+})
 
 function formatTime(value?: string) {
   return value ? value.replace('T', ' ') : ''
 }
 
 async function loadNote() {
-  const id = parseNoteId()
-
-  if (!id) {
+  if (!noteId.value) {
     errorMessage.value = '笔记不存在'
     return
   }
@@ -69,7 +68,7 @@ async function loadNote() {
   errorMessage.value = ''
 
   try {
-    note.value = await getNoteDetail(id)
+    note.value = await getNoteDetail(noteId.value)
   } catch (error) {
     note.value = undefined
     errorMessage.value = error instanceof Error ? error.message : '笔记详情加载失败'
@@ -98,30 +97,34 @@ onMounted(() => {
       class="detail-state"
     />
 
-    <article v-else-if="note" class="note-detail">
-      <header class="note-header">
-        <p class="eyebrow">{{ note.courseName }}</p>
-        <h1>{{ note.title }}</h1>
+    <template v-else-if="note">
+      <article class="note-detail">
+        <header class="note-header">
+          <p class="eyebrow">{{ note.courseName }}</p>
+          <h1>{{ note.title }}</h1>
 
-        <div class="note-meta">
-          <span>{{ note.username }}</span>
-          <span>{{ formatTime(note.createTime) }}</span>
-          <span>浏览 {{ note.viewCount }}</span>
-        </div>
-      </header>
+          <div class="note-meta">
+            <span>{{ note.username }}</span>
+            <span>{{ formatTime(note.createTime) }}</span>
+            <span>浏览 {{ note.viewCount }}</span>
+          </div>
+        </header>
 
-      <el-empty v-if="!normalizedContent" description="正文为空" />
+        <el-empty v-if="!normalizedContent" description="正文为空" />
 
-      <section v-else class="markdown-content-mask">
-        <MdPreview
-          :model-value="normalizedContent"
-          language="zh-CN"
-          preview-theme="github"
-          code-theme="github"
-          :no-mermaid="true"
-        />
-      </section>
-    </article>
+        <section v-else class="markdown-content-mask">
+          <MdPreview
+            :model-value="normalizedContent"
+            language="zh-CN"
+            preview-theme="github"
+            code-theme="github"
+            :no-mermaid="true"
+          />
+        </section>
+      </article>
+
+      <NoteCommentsSection :note-id="noteId" />
+    </template>
   </main>
 </template>
 

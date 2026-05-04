@@ -10,7 +10,7 @@
 项目约束、[console_13.sql](../references/console_13.sql)、[notepia.sql](../references/notepia.sql)、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-05-01 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证目标方案和当前实现状态重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql` 与 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`。
+已于 2026-05-04 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证目标方案和当前实现状态重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql` 与 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`。
 
 ## SQL Schema 现实
 当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张明确的 MySQL 表：
@@ -32,7 +32,7 @@
 
 密码说明：
 - 字段名仍保持 `user.password`，但实际保存值应为 BCrypt 哈希，而不是明文。
-- 通过 Google / GitHub 第三方登录自动创建的本地用户也必须落到 `user` 表，默认 `role = 0`。
+- 通过 JustAuth 第三方登录自动创建的本地用户也必须落到 `user` 表，默认 `role = 0`。
 - 第三方账号与本地用户的绑定关系应放入 `user_oauth_account`，用 `provider + provider_user_id` 唯一定位同一个第三方账号。
 
 ## 当前实体现实
@@ -43,8 +43,8 @@
 
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
-- 当前已实现笔记列表、笔记详情、浏览量递增、笔记创建、编辑和删除 Mapper；评论正式业务 Mapper 仍未实现。
-- 当前 SQL 快照仍未包含 `user_oauth_account` 表，但 Flyway 已新增 `V3__add_user_oauth_account_table.sql`；后续实现 Google / GitHub 登录时还需要同步补齐实体 / Mapper 与 SQL 快照。
+- 当前已实现笔记列表、笔记详情、浏览量递增、笔记创建、编辑和删除 Mapper；评论侧也已新增 `CommentMapper.selectByNoteId`、`CommentMapper.insert` 与 `CommentMapper.selectItemById`。
+- 当前 SQL 快照仍未包含 `user_oauth_account` 表，但 Flyway 已新增 `V3__add_user_oauth_account_table.sql`；后续实现基于 JustAuth 的第三方登录时还需要同步补齐实体 / Mapper 与 SQL 快照。
 
 ## 映射规则
 - 数据库字段使用下划线命名。
@@ -54,8 +54,8 @@
 ## 后续对齐说明
 - `User.password` 应按 BCrypt 哈希字符串处理，并通过 `PasswordEncoder.matches(...)` 校验，而不是在 SQL 侧做明文比对。
 - 本地注册必须显式写入 `username`、`email`、BCrypt 密码哈希、默认头像、`role = 0`、`create_time` 与 `update_time`。
-- 第三方登录不采用 Better Auth 的会话 / 表结构；目标方案为 Spring Security OAuth2 Client 负责授权码登录，本项目后端负责本地用户映射和 JWT 签发。
-- Google / GitHub 登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
+- 第三方登录不采用 Better Auth 的会话 / 表结构；目标方案为 JustAuth 负责第三方授权与用户信息标准化，本项目后端负责本地用户映射和 JWT 签发。
+- 首版 `google` / `github` 第三方登录成功后，如果 `user_oauth_account` 已存在则复用关联的 `user_id`；如果不存在则创建本地学生用户和绑定记录。
 - 由于 SQL 没有时间戳默认值，插入和更新流程必须显式写入 `create_time` 与 `update_time`。
 - Story 2.3 已实现笔记详情，并继续沿用 `courseId` 与 `viewCount` 字段；详情访问当前会先递增 `view_count`，再返回最新详情数据。
 - Story 3.1 发布笔记接口已复用现有 `Note` 字段，插入时显式写入 `user_id`、`course_id`、`view_count = 0`、`create_time` 和 `update_time`；当前仍需测试或手工验收。

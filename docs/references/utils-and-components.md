@@ -533,9 +533,9 @@ Spring MVC 拦截器注册配置。
 - `POST /api/note**`
 - `PUT /api/note**`
 - `DELETE /api/note**`
-- `POST /api/comment**`
-- `PUT /api/comment**`
-- `DELETE /api/comment**`
+- `POST /api/comments**`
+- `PUT /api/comments**`
+- `DELETE /api/comments**`
 
 注意事项：
 - 新增写接口时，要确认路径是否被当前规则覆盖。

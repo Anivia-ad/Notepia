@@ -1,5 +1,6 @@
 package org.backend.controller;
 
+import cn.hutool.core.util.StrUtil;
 import jakarta.validation.Valid;
 import org.backend.dto.SendVerificationCodeRequest;
 import org.backend.entity.Result;
@@ -10,7 +11,6 @@ import org.backend.mapper.UserMapper;
 import org.backend.service.EmailVerificationService;
 import org.backend.utils.UserContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -102,7 +102,7 @@ public class VerificationController {
     }
 
     private void validateRequiredEmail(String email) {
-        if (!StringUtils.hasText(email)) {
+        if (StrUtil.isBlank(email)) {
             throw new BusinessException("邮箱不能为空");
         }
     }
