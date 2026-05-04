@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-05-01 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
+已于 2026-05-04 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -46,7 +46,7 @@
 | --- | --- | --- | --- | --- |
 | `id` | `INT UNSIGNED` | no | auto increment | 主键 |
 | `user_id` | `INT UNSIGNED` | no | none | 关联本地用户 |
-| `provider` | `VARCHAR(32)` | no | none | 第三方登录提供方，首版为 `google` 或 `github` |
+| `provider` | `VARCHAR(32)` | no | none | 第三方登录提供方，保存 JustAuth `source` 标识；首版至少支持 `google`、`github` |
 | `provider_user_id` | `VARCHAR(191)` | no | none | 第三方平台用户唯一 ID |
 | `email` | `VARCHAR(191)` | yes | `NULL` | 第三方平台返回的邮箱 |
 | `display_name` | `VARCHAR(100)` | yes | `NULL` | 第三方平台展示名 |
@@ -63,7 +63,7 @@
 - `fk_oauth_user`：`user_id -> user.id`
 
 说明：
-- 该表已在 Flyway `V3__add_user_oauth_account_table.sql` 中声明，用于 Spring Security OAuth2 Client 登录成功后，把 Google / GitHub 账号映射到本地 `user`。
+- 该表已在 Flyway `V3__add_user_oauth_account_table.sql` 中声明，用于承接 JustAuth 登录成功后的第三方账号与本地 `user` 映射。
 - 第三方登录成功后仍签发本项目 JWT，不使用 Better Auth 会话模型。
 
 ### `course`
@@ -185,11 +185,17 @@
   - SQL：联表查询 `note`、`course`、`user`，返回 `id`、`title`、`course_id`、`course_name`、`user_id`、`username`、`view_count`、`create_time`，按 `note.create_time desc, note.id desc` 排序，不选择 `note.content`
 - `NoteMapper.insert`
   - SQL：插入 `title`、`content`、`user_id`、`course_id`、`view_count`、`create_time`、`update_time`，并通过 `useGeneratedKeys` 回填新笔记 `id`
+- `CommentMapper.selectByNoteId`
+  - SQL：联表查询 `comment`、`user`，返回 `id`、`note_id`、`user_id`、`username`、`content`、`create_time`，按 `comment.create_time asc, comment.id asc` 排序
+- `CommentMapper.insert`
+  - SQL：插入 `note_id`、`user_id`、`content`、`create_time`、`update_time`，并通过 `useGeneratedKeys` 回填新评论 `id`
+- `CommentMapper.selectItemById`
+  - SQL：按评论 `id` 联表查询 `comment`、`user`，返回单条 `CommentItemVO`
 - `CourseMapper.countById`
   - SQL：按课程 `id` 统计数量，用于发布笔记前校验课程存在
 
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/note`、`GET /api/note/{id}/edit`、`PUT /api/note/{id}` 和 `DELETE /api/note/{id}` 已实现；评论正式业务接口尚未落地。
+- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/note`、`GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`DELETE /api/note/{id}`、`GET /api/note/{noteId}/comments` 和 `POST /api/comments` 已实现。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
-- Google / GitHub 第三方登录尚未落地；当前仅前置落地了 `user_oauth_account` 的 Flyway 迁移脚本，实体、Mapper 和正式接口仍未实现。
+- 基于 JustAuth 的第三方登录尚未落地；当前仅前置落地了 `user_oauth_account` 的 Flyway 迁移脚本，实体、Mapper 和正式接口仍未实现。

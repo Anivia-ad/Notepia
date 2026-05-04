@@ -2,12 +2,38 @@
 
 ## 环境要求
 
+- `mise`：推荐，用于统一管理本仓库的 JDK / Node.js 版本
 - JDK：`21` 或更高版本
 - Maven：优先使用仓库自带的 `mvnw` / `mvnw.cmd`
 - MySQL：`8.x`
 
 > 当前后端基于 `Spring Boot 4.0.3`，`backend/pom.xml` 中已声明 `<java.version>21</java.version>`。
 > 如果使用 `JDK 11`、`JDK 17` 或更低版本运行，IDE 或 Maven 会直接编译失败。
+> 仓库根目录已提供 `mise.toml`，当前按项目约定固定为 `Java 25`、`Node.js 22.17.0` 和 `pnpm 11.0.4`。
+
+## 推荐：先用 mise 对齐环境
+
+在项目根目录执行：
+
+```powershell
+mise trust
+mise install
+mise current
+```
+
+当前这台机器上，预期至少能看到：
+
+- `java@25`
+- `node@22.17.0`
+- `pnpm@11.0.4`
+
+如果你的 shell 还没接入 `mise activate`，可以临时用 `mise exec` 执行命令，例如：
+
+```powershell
+mise exec -- java -version
+mise exec -- node -v
+mise exec -- pnpm -v
+```
 
 ## clone 后先做这几步
 
@@ -95,6 +121,13 @@ java -version
 ```
 
 如果输出不是 `21`，请先修正 JDK 配置，再启动项目。
+
+如果你使用 `mise`，也可以在项目根目录执行：
+
+```powershell
+mise current
+mise exec -- java -version
+```
 
 ## 常见问题
 

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-01。
+已根据当前代码实现进度更新到 2026-05-04。
 
 ## 当前现实
 
@@ -65,6 +65,8 @@
 - 未登录或 Token 无效时返回 `401`
 - `POST /api/note` 发布笔记业务接口已复用该上下文读取当前用户 ID，并已通过前后端联调验收
 - `GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
+- `DELETE /api/note/{id}` 已复用该上下文完成删除自己的笔记作者归属校验
+- `POST /api/comments` 已复用该上下文读取当前评论作者 ID；评论删除相关归属校验仍未实现
 - 邮箱验证码当前收敛为一个公开发送接口 `POST /api/verification/send-code`
 - 验证码校验与消费不再额外暴露独立校验接口，而是在 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password` 业务流程内完成
 - 邮箱验证码用途当前包含 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
@@ -76,9 +78,9 @@
 - `POST /api/note**`
 - `PUT /api/note**`
 - `DELETE /api/note**`
-- `POST /api/comment**`
-- `PUT /api/comment**`
-- `DELETE /api/comment**`
+- `POST /api/comments**`
+- `PUT /api/comments**`
+- `DELETE /api/comments**`
 
 同时，`LoginInterceptor` 当前也会检查：
 
@@ -101,9 +103,9 @@
 
 虽然登录基础设施已经存在，但仍缺少：
 
-- 笔记删除和评论资源归属校验的完整业务实现
+- 评论删除和评论资源归属校验的完整业务实现
 - 管理后台入口与角色化前端体验
-- Google / GitHub 第三方登录接入
+- 基于 JustAuth 的第三方登录接入
 - `user_oauth_account` 相关实体、Mapper 和正式 OAuth 回调链路
 
 ## 目标注册与第三方登录方案
@@ -114,7 +116,8 @@
 
 - 不采用 Better Auth。
 - Better Auth 是 TypeScript 认证框架；若用于当前项目，需要新增 Node / TypeScript auth sidecar，再与 Java 后端账号和 JWT 打通，复杂度不符合当前最小可运行课程项目目标。
-- 允许引入 Spring Security OAuth2 Client，仅用于 OAuth2 / OIDC 客户端登录能力。
+- 第三方登录统一采用 JustAuth 组件。
+- JustAuth 负责第三方授权地址生成、回调结果解析和标准化用户信息读取。
 - 不把现有 JWT、`LoginInterceptor`、`AdminInterceptor` 和极简 RBAC 体系整体迁移成完整 Spring Security 授权体系。
 
 ### 本地注册
@@ -127,9 +130,9 @@
 - 注册成功后直接返回 `LoginResponse` 并签发 JWT。
 - 注册阶段不接收头像字段，后端写入默认头像，用户后续在个人中心修改。
 
-### Google / GitHub 登录
+### JustAuth 第三方登录
 
-- 首版第三方登录只支持 Google 与 GitHub。
+- 首版第三方登录 provider 至少支持 `google` 与 `github`，并使用 JustAuth `source` 标识统一管理。
 - 第三方登录成功后仍签发项目自己的 JWT。
 - JWT 继续至少携带 `userId` 与 `role`。
 - 当前 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 作为 OAuth 绑定表前置迁移；正式 OAuth 登录控制流、实体和 Mapper 仍未实现。
@@ -140,8 +143,8 @@
 ### 前端登录态
 
 - 前端已新增 `/login`、`/register`，`/oauth/callback` 仍为目标页面。
-- 登录页提供账号密码登录、注册入口、Google 登录、GitHub 登录。
-- OAuth 成功后由后端跳转到 `/oauth/callback`，前端落地 `loginUser`，后续继续由请求拦截器写入 `Authorization: Bearer <token>`。
+- 登录页提供账号密码登录、注册入口和第三方登录入口；首版展示 `Google`、`GitHub`。
+- JustAuth 登录成功后由后端统一跳转到 `/oauth/callback`，前端落地 `loginUser`，后续继续由请求拦截器写入 `Authorization: Bearer <token>`。
 
 ## 目标授权规则
 
@@ -156,7 +159,7 @@
 
 1. 保持现有登录接口与 JWT 基础设施
 2. 稳定前端登录态存储、请求头注入和路由体验
-3. 引入 Spring Security OAuth2 Client 接入 Google / GitHub 登录
+3. 引入 JustAuth 接入 Google / GitHub 登录
 4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
-5. 在 Service 层继续补齐删除和评论相关资源归属校验
+5. 在 Service 层继续补齐评论删除与评论相关资源归属校验
 6. 前端接入后台入口控制，最终让 `/api/admin/**` 与普通用户写接口形成清晰分层

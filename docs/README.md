@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-01。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-04。
 
 ## 知识地图
 
@@ -35,6 +35,7 @@
 - 看接口现状与规划：`docs/references/api-contracts.md`
 - 看角色与权限矩阵：`docs/references/permissions-matrix.md`
 - 看自定义工具与组件用法：`docs/references/utils-and-components.md`
+- 看新机器如何用 mise 安装并启动项目：`docs/references/mise-setup.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
 - 看数据结构快照：`docs/generated/db-schema.md`
 
@@ -61,11 +62,12 @@
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
-- 当前下一条具体功能 Story 为 `Story 4.1` 评论列表查询；`Story 1.4` 作为跨写接口归属校验继续保持 `in-progress`，后续随评论链路继续收口
+- 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
+- 当前下一条具体功能 Story 已切换为 `Story 5.1` 后台路由与布局；评论主链路已具备最小演示闭环，后续主线转入同一 Vue 工程内的后台入口与布局骨架
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/.env.example`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `MAIL_FROM` 环境变量说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
 - 当前前端视图目录已从 `frontend/src/views/users/*` 收敛为 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`，路由已按新目录组织
-- 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，OAuth 账号绑定表已进入 Flyway 迁移层；正式 Google / GitHub 登录接口、实体和 Mapper 仍未落地
+- 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，第三方登录账号绑定表已进入 Flyway 迁移层；基于 JustAuth 的正式登录接口、实体和 Mapper 仍未落地
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准

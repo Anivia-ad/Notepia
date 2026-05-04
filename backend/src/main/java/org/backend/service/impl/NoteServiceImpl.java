@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import org.backend.dto.NoteCreateRequest;
@@ -12,12 +14,7 @@ import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
-import org.backend.vo.NoteCreateResponse;
-import org.backend.vo.NoteDetailVO;
-import org.backend.vo.NoteListItemVO;
-import org.backend.vo.NoteSearchItemVO;
-import org.backend.vo.PageResult;
-import org.backend.vo.CourseCollectionVO;
+import org.backend.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,8 +52,8 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     public PageResult<NoteSearchItemVO> search(NoteSearchQueryParam queryParam) {
-        String keyword = queryParam.getKeyword() == null ? "" : queryParam.getKeyword().trim();
-        if (keyword.isEmpty()) {
+        String keyword = StrUtil.trim(queryParam.getKeyword());
+        if (StrUtil.isBlank(keyword)) {
             return new PageResult<>(0L, List.of());
         }
 
@@ -72,10 +69,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public NoteDetailVO detail(Integer id) {
-
-        if (id == null || id < 1) {
-            throw new BusinessException("笔记不存在");
-        }
+        validatePositiveId(id, "笔记不存在");
 
         int affectedRows = noteMapper.incrementViewCount(id);
         if (affectedRows == 0) {
@@ -94,10 +88,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public NoteCreateResponse create(NoteCreateRequest request) {
-        Integer userId = UserContextHolder.getUserId();
-        if (userId == null) {
-            throw new BusinessException("未登录");
-        }
+        Integer userId = requireCurrentUserId();
 
         if (courseMapper.countById(request.getCourseId()) == 0) {
             throw new BusinessException("课程不存在");
@@ -106,7 +97,7 @@ public class NoteServiceImpl implements NoteService {
         LocalDateTime now = LocalDateTime.now();
 
         Note note = Note.builder()
-                .title(request.getTitle().trim())
+                .title(StrUtil.trim(request.getTitle()))
                 .content(request.getContent())
                 .userId(userId)
                 .courseId(request.getCourseId())
@@ -126,17 +117,12 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Integer id, NoteUpdateRequest request) {
-        if (id == null || id < 1) {
-            throw new BusinessException("笔记不存在！");
-        }
-        Integer currentUserId = UserContextHolder.getUserId();
-        if (currentUserId == null) {
-            throw new BusinessException("未登录");
-        }
+        validatePositiveId(id, "笔记不存在！");
+        Integer currentUserId = requireCurrentUserId();
 
         Integer noteAuthorId = noteMapper.selectUserIdById(id);
 
-        if (noteAuthorId == null) {
+        if (ObjectUtil.isNull(noteAuthorId)) {
             throw new BusinessException("笔记不存在");
         }
 
@@ -150,7 +136,7 @@ public class NoteServiceImpl implements NoteService {
 
         Note note = Note.builder()
                 .id(id)
-                .title(request.getTitle().trim())
+                .title(StrUtil.trim(request.getTitle()))
                 .content(request.getContent())
                 .courseId(request.getCourseId())
                 .updateTime(LocalDateTime.now())
@@ -164,17 +150,11 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     public NoteDetailVO editDetail(Integer id) {
-        if (id == null || id < 1) {
-            throw new BusinessException("笔记不存在");
-        }
-
-        Integer currentUserId = UserContextHolder.getUserId();
-        if (currentUserId == null) {
-            throw new BusinessException("未登录");
-        }
+        validatePositiveId(id, "笔记不存在");
+        Integer currentUserId = requireCurrentUserId();
 
         NoteDetailVO noteDetail = noteMapper.selectById(id);
-        if (noteDetail == null) {
+        if (ObjectUtil.isNull(noteDetail)) {
             throw new BusinessException("笔记不存在");
         }
 
@@ -188,17 +168,11 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Integer id) {
-        if (id == null || id < 1) {
-            throw new BusinessException("笔记不存在");
-        }
-
-        Integer currentUserId = UserContextHolder.getUserId();
-        if (currentUserId == null) {
-            throw new BusinessException("未登录");
-        }
+        validatePositiveId(id, "笔记不存在");
+        Integer currentUserId = requireCurrentUserId();
 
         Integer noteAuthorId = noteMapper.selectUserIdById(id);
-        if (noteAuthorId == null) {
+        if (ObjectUtil.isNull(noteAuthorId)) {
             throw new BusinessException("笔记不存在");
         }
 
@@ -214,12 +188,21 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     public List<CourseCollectionVO> getUserCollections() {
+        return noteMapper.getCollectionsByUserId(requireCurrentUserId());
+    }
+
+    private Integer requireCurrentUserId() {
         Integer userId = UserContextHolder.getUserId();
-        if (userId == null) {
+        if (ObjectUtil.isNull(userId)) {
             throw new BusinessException("未登录");
         }
+        return userId;
+    }
 
-        return noteMapper.getCollectionsByUserId(userId);
+    private void validatePositiveId(Integer id, String message) {
+        if (ObjectUtil.isNull(id) || id < 1) {
+            throw new BusinessException(message);
+        }
     }
 
     private int normalizePage(Integer page) {

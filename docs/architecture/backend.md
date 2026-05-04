@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-04-20。
+已根据当前代码实现进度更新到 2026-05-04。
 
 ## 当前后端技术栈
 
@@ -34,6 +34,7 @@
 
 - `CourseController`
 - `NoteController`
+- `CommentController`
 - `LoginController`
 - `AdminTestController`
 - `AuthTestController`
@@ -45,6 +46,7 @@
 
 - `CourseService` / `CourseServiceImpl`
 - `NoteService` / `NoteServiceImpl`
+- `CommentService` / `CommentServiceImpl`
 - `UserService` / `UserServiceImpl`
 
 ### Mapper
@@ -53,10 +55,12 @@
 
 - `CourseMapper`
 - `NoteMapper`
+- `CommentMapper`
 - `UserMapper`
 - 对应 XML：
   - `CourseMapper.xml`
   - `NoteMapper.xml`
+  - `CommentMapper.xml`
   - `UserMapper.xml`
 
 ### 认证基础设施
@@ -166,6 +170,33 @@
 - 写入：更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`
 - 状态：前后端联调已确认编辑回显和编辑保存均正常
 
+### 评论列表查询流程
+
+- `GET /api/note/{noteId}/comments`
+- Controller：`CommentController`
+- Service：`CommentServiceImpl`
+- Mapper：`CommentMapper`
+- SQL：`CommentMapper.xml`
+- 访问：公开可访问，不要求登录
+- 校验：`noteId` 必须为正整数，目标笔记必须存在
+- 返回：`List<CommentItemVO>`，包含评论 ID、笔记 ID、评论作者 ID、评论作者用户名、评论内容和创建时间
+- 排序：按 `create_time asc, id asc` 稳定返回
+- 状态：后端查询链路已落地；前端详情页评论区仍待接入
+
+### 评论发布流程
+
+- `POST /api/comments`
+- Controller：`CommentController`
+- DTO：`CommentCreateRequest`
+- Service：`CommentServiceImpl`
+- Mapper：`CommentMapper`、`NoteMapper`
+- SQL：`CommentMapper.xml`、`NoteMapper.xml`
+- 登录：命中 `LoginInterceptor`，从 `UserContextHolder` 读取当前用户 ID
+- 校验：`noteId` 必填且为正整数、`content` 必填且最大 500 字符、目标笔记必须存在
+- 写入：`comment.note_id`、`comment.user_id`、`comment.content`、`comment.create_time`、`comment.update_time`
+- 返回：`CommentItemVO`，包含新建评论的最小展示字段集合
+- 状态：后端发布链路已落地；前端评论输入与提交交互仍待接入
+
 ### 登录态验证流程
 
 - 写操作命中 `LoginInterceptor`
@@ -177,7 +208,7 @@
 ## 当前分层现实
 
 - `controller`：已承载 HTTP 映射
-- `service` / `service.impl`：已承载课程和登录相关业务逻辑
+- `service` / `service.impl`：已承载课程、笔记、评论和登录相关业务逻辑
 - `mapper` + XML：已承载数据库访问
 - `entity` / `dto` / `vo`：已开始区分实体、请求 DTO 和返回对象
 - `interceptor` / `utils`：已承载认证与通用能力
@@ -197,8 +228,7 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 笔记发布和编辑接口已实现并通过前后端联调验收，笔记删除接口尚未实现
-- 评论正式查询与发布接口
+- 评论详情页前端接线、评论删除与评论归属校验收口
 - 管理员治理接口
 - AI 问答 / 总结 / 思维导图接口
 - 更完整的异常场景联调和前端错误态收敛
@@ -214,7 +244,7 @@
 ## 建议的后续演进顺序
 
 1. 稳定登录与 JWT 基础设施
-2. 落地笔记和评论正式业务接口
+2. 先收口评论详情页展示与评论归属校验，再推进后台治理接口
 3. 建立管理员治理接口与后台统计
 4. 引入 AI 编排能力
 5. 完善异常处理和文档同步

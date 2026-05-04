@@ -4,6 +4,8 @@ package org.backend.service.impl;
  * 用户业务服务实现，处理登录校验与令牌生成。
  */
 
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import org.backend.dto.ChangeEmailRequest;
 import org.backend.dto.LoginRequest;
 import org.backend.dto.RegisterRequest;
@@ -59,7 +61,7 @@ public class UserServiceImpl implements UserService {
     public LoginResponse login(LoginRequest request) {
         User user = userMapper.findByUsername(request.getUsername());
 
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("用户名或密码错误");
         }
 
@@ -82,11 +84,11 @@ public class UserServiceImpl implements UserService {
         Integer usernameCount = userMapper.countByUsername(request.getUsername());
         Integer emailCount = userMapper.countByEmail(request.getEmail());
 
-        if (usernameCount != null && usernameCount > 0) {
+        if (ObjectUtil.isNotNull(usernameCount) && usernameCount > 0) {
             throw new BusinessException("用户名已存在");
         }
 
-        if (emailCount != null && emailCount > 0) {
+        if (ObjectUtil.isNotNull(emailCount) && emailCount > 0) {
             throw new BusinessException("邮箱已存在");
         }
 
@@ -132,7 +134,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserProfileVO getUserProfile(Integer userId) {
         final User user = userMapper.getUserById(userId);
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("用户不存在");
         }
 
@@ -170,12 +172,12 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     public void updateUser(Integer userId, UpdateUserRequest request) {
         User user = userMapper.getUserById(userId);
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("用户不存在");
         }
 
-        boolean hasEmailChange = request.getEmail() != null && !request.getEmail().isBlank();
-        boolean hasPasswordChange = request.getNewPassword() != null && !request.getNewPassword().isEmpty();
+        boolean hasEmailChange = StrUtil.isNotBlank(request.getEmail());
+        boolean hasPasswordChange = StrUtil.isNotBlank(request.getNewPassword());
 
         if (hasEmailChange && hasPasswordChange) {
             throw new BusinessException("请分开修改邮箱和密码");
@@ -186,22 +188,22 @@ public class UserServiceImpl implements UserService {
         }
 
         // 更新昵称
-        if (request.getNickname() != null) {
+        if (ObjectUtil.isNotNull(request.getNickname())) {
             user.setNickname(request.getNickname());
         }
 
         // 更新个人简介
-        if (request.getBio() != null) {
+        if (ObjectUtil.isNotNull(request.getBio())) {
             user.setBio(request.getBio());
         }
 
         // 更新密码（如果提供新密码）
         if (hasPasswordChange) {
-            if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
+            if (StrUtil.isBlank(request.getOldPassword())) {
                 throw new BusinessException("修改密码需要输入旧密码");
             }
 
-            if (request.getVerificationCode() == null || request.getVerificationCode().isEmpty()) {
+            if (StrUtil.isBlank(request.getVerificationCode())) {
                 throw new BusinessException("修改密码需要输入验证码");
             }
 
@@ -244,7 +246,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     public void changeEmail(Integer userId, ChangeEmailRequest request) {
         User user = userMapper.getUserById(userId);
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("用户不存在");
         }
 
@@ -281,7 +283,7 @@ public class UserServiceImpl implements UserService {
     public void resetPassword(ResetPasswordRequest request) {
         // 1. 查询用户是否存在
         User user = userMapper.getUserByEmail(request.getEmail());
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("该邮箱未注册");
         }
 
@@ -319,7 +321,7 @@ public class UserServiceImpl implements UserService {
     public void deleteAccount(Integer userId, String password) {
         // 1. 查询用户是否存在
         User user = userMapper.getUserById(userId);
-        if (user == null) {
+        if (ObjectUtil.isNull(user)) {
             throw new BusinessException("用户不存在");
         }
 
@@ -360,16 +362,16 @@ public class UserServiceImpl implements UserService {
     }
 
     private void validateNewEmailAvailable(String newEmail, String currentEmail) {
-        if (newEmail == null || newEmail.isBlank()) {
+        if (StrUtil.isBlank(newEmail)) {
             throw new BusinessException("邮箱不能为空");
         }
 
-        if (newEmail.equals(currentEmail)) {
+        if (StrUtil.equals(newEmail, currentEmail)) {
             throw new BusinessException("新邮箱不能与当前邮箱相同");
         }
 
         Integer emailCount = userMapper.countByEmail(newEmail);
-        if (emailCount != null && emailCount > 0) {
+        if (ObjectUtil.isNotNull(emailCount) && emailCount > 0) {
             throw new BusinessException("新邮箱已被使用");
         }
     }
