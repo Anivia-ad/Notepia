@@ -1,6 +1,7 @@
 import type { LoginUser } from '@/types/user'
 
 const LOGIN_USER_KEY = 'loginUser'
+const ADMIN_ROLE = 1
 
 export function getLoginUser(): LoginUser | null {
   const loginUserText = localStorage.getItem(LOGIN_USER_KEY)
@@ -27,4 +28,8 @@ export function removeLoginUser() {
 
 export function isLoggedIn() {
   return Boolean(getLoginUser()?.token)
+}
+
+export function isAdmin() {
+  return getLoginUser()?.role == ADMIN_ROLE
 }

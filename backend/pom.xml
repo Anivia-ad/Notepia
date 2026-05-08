@@ -176,6 +176,12 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+            <version>4.5.0</version>   <!-- 或检查最新版本，推荐 4.5.x 或更高兼容版 -->
+        </dependency>
+
     </dependencies>
 
     <build>

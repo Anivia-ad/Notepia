@@ -39,6 +39,13 @@ const handleLogin = async () => {
     ElMessage.success('登录成功')
 
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/courses'
+
+    if (redirect.startsWith('/admin') && loginUser.role !== 1) {
+      ElMessage.error('当前账号无后台访问权限')
+      await router.push('/courses')
+      return
+    }
+
     await router.push(redirect)
   } finally {
     loading.value = false

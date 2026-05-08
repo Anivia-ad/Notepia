@@ -1,4 +1,4 @@
-import { isLoggedIn } from '@/utils/auth'
+import { isAdmin, isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
 
@@ -26,6 +26,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/admin/login',
+      name: 'adminLogin',
+      component: () => import('@/views/admin/AdminLoginView.vue'),
+      meta: {
+        adminPublicOnly: true,
+      },
+    },
+    {
       path: '/reset-password',
       name: 'reset-password',
       component: () => import('@/views/auth/ResetPasswordView.vue'),
@@ -33,6 +41,58 @@ const router = createRouter({
         publicOnly: true,
       },
     },
+    {
+      path: '/admin',
+      component: () => import('@/views/admin/AdminLayout.vue'),
+      redirect: '/admin/dashboard',
+      meta: {
+        requireAuth: true,
+        requireAdmin: true,
+      },
+      children: [
+        {
+          path: 'dashboard',
+          name: 'adminDashboard',
+          component: () => import('@/views/admin/DashboardView.vue'),
+          meta: {
+            title: '数据概览',
+            requireAuth: true,
+            requireAdmin: true,
+          },
+        },
+        {
+          path: 'notes',
+          name: 'adminNotes',
+          component: () => import('@/views/admin/AdminNotesView.vue'),
+          meta: {
+            title: '笔记管理',
+            requireAuth: true,
+            requireAdmin: true,
+          },
+        },
+        {
+          path: 'comments',
+          name: 'adminComments',
+          component: () => import('@/views/admin/AdminCommentsView.vue'),
+          meta: {
+            title: '评论管理',
+            requireAuth: true,
+            requireAdmin: true,
+          },
+        },
+        {
+          path: 'courses',
+          name: 'adminCourses',
+          component: () => import('@/views/admin/AdminCoursesView.vue'),
+          meta: {
+            title: '课程管理',
+            requireAuth: true,
+            requireAdmin: true,
+          },
+        },
+      ],
+    },
+
     {
       path: '/courses',
       name: 'courses',
@@ -81,8 +141,8 @@ const router = createRouter({
       },
     },
     {
-      path:'/user/my-notes',
-      name:'MyCourseNotes',
+      path: '/user/my-notes',
+      name: 'MyCourseNotes',
       component: () => import('@/views/user/MyCourseNotes.vue'),
       meta: {
         requireAuth: true,
@@ -104,9 +164,17 @@ router.beforeEach((to) => {
   // 需要登录的页面，未登录就去登录页
   if (to.meta.requireAuth && !isLoggedIn()) {
     return {
-      path: '/login',
+      path: to.path.startsWith('/admin') ? '/admin/login' : '/login',
       query: { redirect: to.fullPath },
     }
+  }
+
+  if (to.meta.adminPublicOnly && isLoggedIn()) {
+    return isAdmin() ? '/admin/dashboard' : '/courses'
+  }
+
+  if (to.meta.requireAdmin && !isAdmin()) {
+    return '/courses'
   }
 
   // 只给未登录用户看的页面，已登录就去课程页

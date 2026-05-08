@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-04 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
+`/docs` active 执行计划已于 2026-05-08 按当前代码进度、Sprint Plan、deferred work、文档漂移和下一个 Story 对齐。
 
 ## 当前状态
 当前已存在执行计划：
@@ -20,15 +20,17 @@
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 - [story-3.3-note-delete-own.md](./story-3.3-note-delete-own.md)（最近完成的 Story，负责删除自己的笔记和删除归属校验）
 - [story-4.1-comment-list.md](./story-4.1-comment-list.md)（最近完成的 Story，负责打通笔记详情页评论列表与评论发布主链路）
+- [story-5.1-admin-routes-layout.md](./story-5.1-admin-routes-layout.md)（当前进行中的 Story，负责后台路由空间、布局骨架、后台登录和前端管理员守卫）
 
 当前推荐下一个动作：
-- 进入 `Story 5.1` 后台路由与布局：评论详情页主链路已闭环，当前优先补独立 Story 文件，并在同一 Vue 工程内建立 `/admin` 路由骨架、布局分区、管理员入口与前端守卫边界。
+- 继续收尾 `Story 5.1` 后台路由与布局：`/admin` 路由骨架、布局分区、后台登录页、占位子页和前端管理员守卫已落地；当前剩余缺口是普通前台为管理员用户提供可见后台入口，并补充 5.1 集中验收记录。
+- 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 5.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
 - 暂无。
 
 当前进行中 Story：
-- 暂无具体功能 Story 正在编码；当前评论链路代码已落地，下一条主线 Story 切换到 `Story 5.1`。
+- `Story 5.1` 后台路由与布局正在编码收尾。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
@@ -40,6 +42,7 @@
 - 2026-04-24 关闭编辑页应用内入口缺口：个人中心“我的笔记”列表已提供编辑入口并直达 `/notes/:id/edit`。
 - 2026-05-04：评论详情页 deferred work 已关闭。`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
 - 2026-05-04：评论发布前端入口 deferred work 已关闭。详情页已提供评论输入、提交与成功后刷新；当前剩余评论相关缺口转为后续可能新增的评论删除治理能力，而非详情页闭环缺口。
+- 2026-05-08：`Story 5.1` 的大部分前端骨架已落地，包含 `/admin/login`、`/admin/dashboard`、`/admin/notes`、`/admin/comments`、`/admin/courses`、`AdminLayout` 和后台路由守卫；剩余 deferred work 收敛为“管理员可见后台入口 + 5.1 集中验收记录”，不提前扩展到 5.2 统计接口。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
@@ -50,13 +53,14 @@
 - 2026-04-19：Story 3.5 Markdown 导入异常场景手工验收已完成，非法扩展名、空文件和读取失败提示均正常；随后已进入并完成 Story 3.2。
 - 2026-04-19：Story 3.2 编辑自己的笔记已完成，包含 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页和编辑保存联调；下一条实现型 Story 明确为 Story 3.3。
 - 2026-04-20：已确认 `_bmad/bmm/config.yaml` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；Sprint 状态已与 active 计划、Sprint Plan、Story Order 和 Story 完成跟踪表重新对齐。
-- 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除自己的笔记已在当前 main 工作区代码中完成；Sprint 状态同步更新为 `3-3-note-delete-own = done`、`1-4-note-comment-ownership = in-progress`。
+- 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除自己的笔记已在当前 main 工作区代码中完成；Sprint 状态同步更新为 `3-3-note-delete-own = done`、`1-4-note-comment-ownership = in-progress`。
 - 2026-04-24：基于当前 Story 顺序和已完成范围，下一条具体功能 Story 明确调整为 Story 4.1 评论列表查询。
 - 2026-04-30：当前 `main` 分支已合入邮件验证码环境配置与文档补充；已重新核对 `VerificationController`、`application.yml`、`backend/.env.example` 与前端验证码调用，确认验证码链路文档应纳入当前代码现实。
 - 2026-04-30：已新增 `story-4.1-comment-list.md`，并将 `Story 4.1` 明确提升为 `ready-for-dev`；下一步不再是“补 story 文件”，而是直接进入评论列表实现。
 - 2026-05-01：重新核对 `frontend/src/router/index.ts`、`frontend/src/api/user.ts` 与当前视图目录，确认前端页面已按 `views/auth`、`views/courses`、`views/notes`、`views/user` 拆分；本轮仅修正文档路径漂移，不改变下一条 Story。
 - 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认第三方登录账号绑定表已进入 Flyway 迁移层；基于 JustAuth 的正式登录链路仍未实现，因此该事实记为 schema 前置已落地，不改变当前 Sprint 推荐顺序。
 - 2026-05-04：重新核对 `backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认评论列表与评论发布前后端主路径均已落地；`pnpm type-check` 已通过，因此 `Story 4.1`、`Story 4.2` 均调整为 `done`，下一条具体功能 Story 切换为 `Story 5.1`。
+- 2026-05-08：重新核对 `frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*`，确认后台路由空间、后台登录、后台布局、占位子页和前端管理员守卫已进入当前代码；`pnpm type-check` 通过，因此 Sprint 状态同步更新为 `epic-5 = in-progress`、`5-1-admin-routes-layout = in-progress`。下一条具体功能 Story 仍是 `Story 5.1` 收尾，完成后再进入 `Story 5.2`。
 - 2026-04-18：`pnpm build` 已通过；构建提示 Markdown 编辑器相关 chunk 偏大，后续可作为性能优化项处理。
 - 2026-04-19：笔记详情页 Markdown 渲染已切换到 `md-editor-v3` `MdPreview`，并清理项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 直接依赖；本轮 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 2026-04-19：发布页取消操作已改为清理本机草稿并重置表单 / 导入状态；本轮 `pnpm type-check` 通过，`pnpm build` 仍受当前沙箱 `spawn EPERM` 限制失败。
