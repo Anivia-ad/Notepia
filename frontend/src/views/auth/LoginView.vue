@@ -5,7 +5,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { login } from '@/api/user'
 import type { LoginRequest } from '@/types/user'
-import { setLoginUser } from '@/utils/auth'
+import { isAdminUser, setLoginUser } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
@@ -39,6 +39,13 @@ const handleLogin = async () => {
     ElMessage.success('登录成功')
 
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/courses'
+
+    if (redirect.startsWith('/admin') && !isAdminUser(loginUser)) {
+      ElMessage.error('当前账号无后台访问权限')
+      await router.push('/courses')
+      return
+    }
+
     await router.push(redirect)
   } finally {
     loading.value = false

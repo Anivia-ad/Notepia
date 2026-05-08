@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-01。
+已根据当前代码实现进度更新到 2026-05-08。
 
 ## 当前现实
 
@@ -35,6 +35,12 @@
   - `/user/update`
   - `/user/my-notes`
   - `/user/security`
+  - `/admin/login`
+  - `/admin`
+  - `/admin/dashboard`
+  - `/admin/notes`
+  - `/admin/comments`
+  - `/admin/courses`
 - 当前 `/` 重定向到 `/courses`。
 - 当前正式业务页面包括：
   - `src/views/courses/CourseListView.vue`
@@ -49,12 +55,21 @@
   - `src/views/auth/LoginView.vue`
   - `src/views/auth/RegisterView.vue`
   - `src/views/auth/ResetPasswordView.vue`
+  - `src/views/admin/AdminLoginView.vue`
+  - `src/views/admin/AdminLayout.vue`
+  - `src/views/admin/DashboardView.vue`
+  - `src/views/admin/AdminNotesView.vue`
+  - `src/views/admin/AdminCommentsView.vue`
+  - `src/views/admin/AdminCoursesView.vue`
 - 当前 `App.vue` 已改为基础业务导航壳。
+- 当前 `App.vue` 在 `/admin` 路由下隐藏公共前台顶部栏，后台页面使用独立布局骨架。
 - 当前 `App.vue` 已向已登录用户显示“发布笔记”入口，目标路径为 `/note/publish`；该路由和正式发布页面已经落地，并通过 `meta.requireAuth` 做前端登录守卫。
 - 当前发布页已接入课程选择、Markdown 编辑器、草稿暂存、`POST /api/note` 提交和成功后跳转详情页。
 - 当前编辑页已接入 `GET /api/note/{id}/edit` 回显和 `PUT /api/note/{id}` 保存，保存成功后跳转详情页。
 - 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search` 获取后端分页搜索结果；下拉面板每页展示 6 条并使用紧凑分页，不再使用 Fuse.js 本地全局搜索。
 - 当前个人中心已接入 `/user/personal-center` 路由，通过 `GET /api/user/profile`、`GET /api/user/stats` 和 `GET /api/user/notes` 展示当前用户基础资料、统计数据、本人笔记列表，以及“按课程统计分享篇数 / 总浏览量”的详细数据图表。
+- 当前后台路由空间已进入 `Story 5.1` 收尾阶段：`/admin/login` 提供后台登录页，`/admin` 使用 `AdminLayout`，后台子页先以占位页承接后续统计、笔记治理、评论治理和课程管理。
+- 当前前端守卫已支持 `meta.requireAdmin` 与 `meta.adminPublicOnly`；未登录访问后台会进入 `/admin/login`，非管理员登录态会回到前台。
 - 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前详情页已使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留对种子数据缩进正文的规范化处理。
 - 当前已建立前端请求和类型基础设施：
@@ -89,12 +104,17 @@
 - 前端路由守卫只负责体验，不替代后端鉴权。
 - Markdown 导入继续保持前端读取并回填编辑器。
 - 目标技术栈仍然是 Vue + TypeScript + Element Plus。
+- 后续 `views/admin/*` 的布局风格以 `RuoYi-Vue-Plus` 为参考对象，优先借鉴其“顶部栏 + 侧边导航 + 内容工作区”组织方式。
+- 该参考仅限页面布局、导航结构和后台信息架构，不引入 `RuoYi-Vue-Plus` 的工程模板或重型依赖。
+- 参考资料固定为 `dromara/RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>。
 
 ## 当前与目标的差距
 
 当前还没有正式落地：
 
-- 管理后台路由与布局
+- 管理员在普通前台的可见后台入口和 Story 5.1 集中验收记录
+- 后台统计真实数据卡片和图表
+- 后台笔记 / 评论治理真实列表与操作
 - AI 对话 UI
 - Markmap 思维导图渲染页面
 
@@ -113,6 +133,12 @@
 - `/user/update`
 - `/user/my-notes`
 - `/user/security`
+- `/admin/login`
+- `/admin`
+- `/admin/dashboard`
+- `/admin/notes`
+- `/admin/comments`
+- `/admin/courses`
 
 ## 目标路由面
 
@@ -123,11 +149,11 @@
 - `/notes/:id/edit`
 - `/note/publish`
 - `/note/edit/:id`
-- `/admin`
-- `/admin/dashboard`
-- `/admin/notes`
-- `/admin/comments`
-- `/admin/courses`（P1）
+- `/admin`（已注册，当前为 Story 5.1 收尾）
+- `/admin/dashboard`（已注册，占位，真实统计归 Story 5.2）
+- `/admin/notes`（已注册，占位，真实治理归 Story 5.3）
+- `/admin/comments`（已注册，占位，真实治理归 Story 5.4）
+- `/admin/courses`（已注册，占位，真实 CRUD 属于 P1）
 
 ## 建议前端演进结构
 
@@ -158,7 +184,7 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，课程列表、分页笔记列表、笔记详情、笔记发布和笔记编辑业务页已经接入真实接口，但整体业务实现仍处于早期。
+当前前端“工程已经存在”，课程列表、分页笔记列表、笔记详情、笔记发布、笔记编辑、评论区和后台路由骨架已经接入正式 Vue 工程，但后台真实统计 / 治理和 AI 仍未落地。
 
 因此更新 `/docs` 时应明确区分：
 
@@ -166,4 +192,5 @@
 - 已有课程列表、分页笔记列表与笔记详情正式业务页面
 - 已有发布页、Markdown 编辑器和前端 Markdown 文件导入能力
 - 已有编辑页、编辑回显和编辑保存能力
+- 已有后台登录页、后台路由空间、后台布局骨架和前端管理员守卫
 - 部分 demo 原型页存在但尚未融入正式业务路由

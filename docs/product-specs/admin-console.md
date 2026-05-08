@@ -36,3 +36,7 @@
 ## 推荐 UI 方向
 - 使用 Element Plus 的布局基础组件。
 - 审核密集型页面优先使用 `el-table`。
+- 后续管理员后台页面的整体布局、导航分区和信息密度以 `RuoYi-Vue-Plus` 为主要模仿对象。
+- 该要求仅用于界面布局与交互组织参考，不表示引入 `RuoYi-Vue-Plus`、其脚手架、权限框架或配套后端实现。
+- 对应参考资料固定为 `dromara/RuoYi-Vue-Plus` 仓库：<https://github.com/dromara/RuoYi-Vue-Plus>。
+- 后续管理员后台页面优先对齐其左侧菜单、顶部工具栏、标签页工作区和内容容器层级，但仍需按本项目现有 Vue 3 + TypeScript + Element Plus 结构自行实现。

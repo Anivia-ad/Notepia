@@ -11,6 +11,8 @@ const route = useRoute()
 const router = useRouter()
 const loginUser = ref<LoginUser | null>(getLoginUser())
 
+const isAdminRoute = computed(() => route.path.startsWith('/admin'))
+
 watch(
   () => route.fullPath,
   () => {
@@ -39,7 +41,7 @@ async function handleUserCommand(command: string) {
 
 <template>
   <div class="app-shell">
-    <header class="app-header">
+    <header v-if="!isAdminRoute" class="app-header">
       <RouterLink class="brand" to="/courses">Notepia</RouterLink>
 
       <GlobalNoteSearch />

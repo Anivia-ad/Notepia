@@ -156,7 +156,7 @@
 
 当前 Sprint 2：笔记创作闭环已具备可演示闭环；当前主线进入 Sprint 3：评论 + 管理后台治理。
 
-截至 2026-05-04 的当前状态：
+截至 2026-05-08 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -172,6 +172,9 @@
 - `POST /api/user/register` 会进入 `LoginInterceptor` 拦截器链，但当前 `shouldCheckLogin()` 只检查 `/api/admin/**` 与 note/comment 写操作，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
 - `POST /api/verification/send-code`、前端注册 / 找回密码 / 安全设置验证码调用、Redis 验证码存储以及 SMTP 环境变量覆盖已在当前代码中落地；验证码属于认证增强能力，当前不改变下一条实现型 Story，继续作为 Epic 1 已实现能力的一部分服务后续主线。
+- 第三方登录仍处于后续规划阶段；接入 JustAuth 时需同步改造 `/login` 页面，在账号密码输入区底部增加第三方平台按钮区，只展示当前已启用的 provider，作为认证增强体验一并验收。
+- 管理后台已进入 `Story 5.1` 实现收尾阶段；整体布局以 `RuoYi-Vue-Plus` 为主要模仿对象，参考仓库为 `https://github.com/dromara/RuoYi-Vue-Plus`，但仅复用其界面组织思路，不引入其技术栈。
+- 管理后台视觉规划约束：`Story 5.1` 及后台相关页面默认对齐 `RuoYi-Vue-Plus` 的后台导航骨架和内容区组织方式，但继续保持当前项目自有 Vue + TypeScript + Element Plus 实现。
 
 浏览量补充状态：
 
@@ -231,7 +234,7 @@ Markdown 导入状态：
 
 当前进行中 Story：
 
-- 暂无具体功能 Story 正在编码；评论详情页主链路已落地，当前主线转入后台治理入口建设。
+- Story 5.1 后台路由与布局：`/admin` 路由空间、后台登录页、后台布局、后台占位子页和前端管理员守卫已在当前代码中落地；剩余验收缺口是普通前台为管理员用户暴露可见后台入口，并补充 5.1 集中验收记录。
 
 当前待验收 Story：
 
@@ -239,11 +242,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- Story 5.1 后台路由与布局：评论闭环已完成，下一步可直接补 Story 文件并进入后台入口与布局骨架实现。
+- 暂无。`Story 5.1` 已从 `ready-for-dev` 推进到 `in-progress`。
 
 当前下一条具体功能 Story：
 
-- Story 5.1 后台路由与布局：优先补独立 Story 文件，在同一 Vue 项目中建立 `/admin` 路由空间、后台布局骨架、管理员入口与前端守卫边界。
+- Story 5.1 后台路由与布局收尾：补管理员可见后台入口和集中验收记录。完成后，下一条切换为 Story 5.2 后台统计接口与仪表盘。
 
 原因：
 
@@ -257,12 +260,13 @@ Markdown 导入状态：
 - 当前评论域已形成最小闭环：`CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml` 已落地评论列表读取和评论发布后端接口，前端 `NoteDetailView.vue` 通过 `NoteCommentsSection` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
 - `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；下一条具体功能 Story 切换为 `Story 5.1`，主线从评论互动转入后台治理入口建设。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
-- 2026-04-24：重新核对 `frontend/src/views/users/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
+- 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/.env.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和环境配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。
-- 2026-04-30：`Story 4.1` 已补成独立 `story-4.1-comment-list.md` 并转为 `ready-for-dev`；当前下一条具体功能 Story 仍为 Story 4.1，下一步动作从“补文档”前移到“直接实现评论列表”。
+- 2026-04-30：`Story 4.1` 已补成独立 `story-4.1-comment-list.md` 并转为 `ready-for-dev`；当时下一条具体功能 Story 仍为 Story 4.1，下一步动作从“补文档”前移到“直接实现评论列表”。
 - 2026-05-01：重新核对 `frontend/src/router/index.ts` 与当前源码目录，确认前端页面已从 `views/users` 收敛为 `views/auth`、`views/courses`、`views/notes` 和 `views/user` 四组；本轮同步修正文档引用路径，避免后续 story 文档继续指向旧目录。
 - 2026-05-01：重新核对 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，确认 `user_oauth_account` 已进入 Flyway 迁移层；基于 JustAuth 的正式登录接口、实体、Mapper 和前端回调页仍未实现，因此该项不改变当前下一条具体功能 Story。
 - 2026-05-04：重新核对 `backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认评论列表与评论发布前后端主链路均已落地；本轮 `pnpm type-check` 通过，因此 Sprint 状态同步更新为 `1-4-note-comment-ownership = done`、`4-1-comment-list = done`、`4-2-comment-create = done`，下一条具体功能 Story 切换为 `Story 5.1`。
+- 2026-05-08：重新核对 `frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*`，确认 `Story 5.1` 的后台路由空间、布局骨架、后台登录页、占位子页和前端管理员守卫已落地；本轮 `pnpm type-check` 通过，因此 Sprint 状态同步更新为 `epic-5 = in-progress`、`5-1-admin-routes-layout = in-progress`。由于前台管理员可见入口和集中验收记录仍缺失，下一条具体功能 Story 仍为 `Story 5.1` 收尾，而不是提前进入 `Story 5.2`。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

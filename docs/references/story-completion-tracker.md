@@ -37,6 +37,7 @@
 - 2026-05-01 当前代码核对确认：`backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本；基于 JustAuth 的正式第三方登录链路、实体和 Mapper 仍未落地，因此下一条具体功能 Story 继续保持 `Story 4.1`
 - 2026-05-04 当前代码核对确认：`backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue` 已共同形成评论列表与评论发布前后端闭环；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 4.1`、`Story 4.2` 均调整为 `已完成`
 - 2026-05-04 Sprint 对齐结论：`Story 1.4` 按当前已落地接口范围同步调整为 `已完成`，并清理 `_bmad-output/implementation-artifacts/sprint-status.yaml` 中重复的 `4-3-admin-comment-delete` 漂移项；当前下一条具体功能 Story 切换为 `Story 5.1`
+- 2026-05-08 当前代码核对确认：`frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*` 已共同形成后台路由空间、后台登录页、后台布局骨架、占位子页和前端管理员守卫；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 5.1` 调整为 `进行中`
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -55,7 +56,7 @@
 | Epic 3 | 3.5 | Markdown 文件导入 | 已完成 | `FileReader` 导入代码已落地，合法导入并发布主路径已通过联调；非法扩展名、空文件和读取失败提示手工验收均正常 |
 | Epic 4 | 4.1 | 评论列表查询 | 已完成 | 后端 `GET /api/note/{noteId}/comments`、前端评论区、加载态、空态和失败态均已落地；本轮 `pnpm type-check` 通过 |
 | Epic 4 | 4.2 | 发表评论 | 已完成 | 后端 `POST /api/comments`、前端评论输入、提交交互和成功后刷新均已落地；本轮 `pnpm type-check` 通过 |
-| Epic 5 | 5.1 | 后台路由与布局 | 待开始 | 需在同一 Vue 项目中补 `/admin` 路由空间并与公共前台布局分离 |
+| Epic 5 | 5.1 | 后台路由与布局 | 进行中 | `/admin` 路由空间、后台登录页、后台布局、占位子页和前端管理员守卫已落地；剩余缺口是管理员可见后台入口和集中验收记录 |
 | Epic 5 | 5.2 | 后台统计接口与仪表盘 | 待开始 | 需补后台统计接口、仪表盘卡片和至少一个图表 |
 | Epic 5 | 5.3 | 管理员删除笔记 | 待开始 | 需补后台笔记管理入口与 `DELETE /api/admin/note/{id}` |
 | Epic 5 | 5.4 | 管理员删除评论 | 待开始 | 依赖管理员保护、评论基础能力和后台管理视图 |
@@ -77,7 +78,7 @@
 ## 建议下一步
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. 下一条具体功能 Story 建议切换为 `Story 5.1` 后台路由与布局，先在同一 Vue 工程中建立 `/admin` 路由空间、后台布局骨架和管理员入口边界。
+3. 下一条具体功能 Story 明确为 `Story 5.1` 后台路由与布局收尾：补管理员可见后台入口和集中验收记录；完成后再进入 `Story 5.2` 后台统计接口与仪表盘。
 4. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 5. 第三方登录绑定表迁移脚本已进入 Flyway，但基于 JustAuth 的正式第三方登录仍未进入当前 Sprint 主线。
 6. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
@@ -87,4 +88,4 @@
 | 优先级 | 文件 | 问题 | 后续处理建议 | 状态 |
 | --- | --- | --- | --- | --- |
 | P2 | `frontend/src/App.vue` | 顶部导航保留 `/about` 链接，但当前 `frontend/src/router/index.ts` 未注册 `/about`。 | 2026-04-13 已改为指向已注册的 `/notes`。 | 已处理 |
-| P2 | `frontend/src/views/users/CourseListView.vue` | `查看笔记` 是课程卡片主要动作，但原先没有 click handler、`RouterLink` 或禁用状态。 | 已在 Story 2.2 中改为跳转到 `/notes?courseId={course.id}`。 | 已处理 |
+| P2 | `frontend/src/views/courses/CourseListView.vue` | `查看笔记` 是课程卡片主要动作，但原先没有 click handler、`RouterLink` 或禁用状态。 | 已在 Story 2.2 中改为跳转到 `/notes?courseId={course.id}`。 | 已处理 |
