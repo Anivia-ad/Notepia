@@ -6,7 +6,7 @@ import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { login } from '@/api/user'
 import type { LoginRequest } from '@/types/user'
-import { removeLoginUser, setLoginUser } from '@/utils/auth'
+import { isAdminUser, removeLoginUser, setLoginUser } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
@@ -37,7 +37,7 @@ async function handleLogin() {
   try {
     const loginUser = await login(form)
 
-    if (loginUser.role !== 1) {
+    if (!isAdminUser(loginUser)) {
       removeLoginUser()
       ElMessage.error('当前账号无后台访问权限')
       return
