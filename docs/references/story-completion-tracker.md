@@ -38,6 +38,7 @@
 - 2026-05-04 当前代码核对确认：`backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue` 已共同形成评论列表与评论发布前后端闭环；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 4.1`、`Story 4.2` 均调整为 `已完成`
 - 2026-05-04 Sprint 对齐结论：`Story 1.4` 按当前已落地接口范围同步调整为 `已完成`，并清理 `_bmad-output/implementation-artifacts/sprint-status.yaml` 中重复的 `4-3-admin-comment-delete` 漂移项；当前下一条具体功能 Story 切换为 `Story 5.1`
 - 2026-05-08 当前代码核对确认：`frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*` 已共同形成后台路由空间、后台登录页、后台布局骨架、占位子页和前端管理员守卫；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 5.1` 调整为 `进行中`
+- 2026-05-09 文档与 Sprint 重新对齐确认：`Story 5.1` 已完成集中验收，管理员不需要普通前台可见后台入口；`_bmad-output/implementation-artifacts/sprint-status.yaml`、active 计划与下一条 Story 已统一切换为 `Story 5.2`
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -56,8 +57,8 @@
 | Epic 3 | 3.5 | Markdown 文件导入 | 已完成 | `FileReader` 导入代码已落地，合法导入并发布主路径已通过联调；非法扩展名、空文件和读取失败提示手工验收均正常 |
 | Epic 4 | 4.1 | 评论列表查询 | 已完成 | 后端 `GET /api/note/{noteId}/comments`、前端评论区、加载态、空态和失败态均已落地；本轮 `pnpm type-check` 通过 |
 | Epic 4 | 4.2 | 发表评论 | 已完成 | 后端 `POST /api/comments`、前端评论输入、提交交互和成功后刷新均已落地；本轮 `pnpm type-check` 通过 |
-| Epic 5 | 5.1 | 后台路由与布局 | 进行中 | `/admin` 路由空间、后台登录页、后台布局、占位子页和前端管理员守卫已落地；剩余缺口是管理员可见后台入口和集中验收记录 |
-| Epic 5 | 5.2 | 后台统计接口与仪表盘 | 待开始 | 需补后台统计接口、仪表盘卡片和至少一个图表 |
+| Epic 5 | 5.1 | 后台路由与布局 | 已完成 | `/admin` 路由空间、后台登录页、后台布局、占位子页和前端管理员守卫已落地；2026-05-09 已完成集中验收，管理员不需要普通前台可见后台入口 |
+| Epic 5 | 5.2 | 后台统计接口与仪表盘 | 可开发 | 需补后台统计接口、仪表盘卡片和至少一个图表；当前已补齐独立 story 文件并切为下一条主线 |
 | Epic 5 | 5.3 | 管理员删除笔记 | 待开始 | 需补后台笔记管理入口与 `DELETE /api/admin/note/{id}` |
 | Epic 5 | 5.4 | 管理员删除评论 | 待开始 | 依赖管理员保护、评论基础能力和后台管理视图 |
 | Epic 6 | 6.1 | 基于笔记内容的 AI 对话 | 待开始 | 依赖稳定的笔记详情和内容读取链路 |
@@ -78,7 +79,7 @@
 ## 建议下一步
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. 下一条具体功能 Story 明确为 `Story 5.1` 后台路由与布局收尾：补管理员可见后台入口和集中验收记录；完成后再进入 `Story 5.2` 后台统计接口与仪表盘。
+3. 下一条具体功能 Story 明确为 `Story 5.2` 后台统计接口与仪表盘：新增 `GET /api/admin/stats`，并在 `/admin/dashboard` 展示至少 4 个统计卡片和 1 个图表。
 4. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 5. 第三方登录绑定表迁移脚本已进入 Flyway，但基于 JustAuth 的正式第三方登录仍未进入当前 Sprint 主线。
 6. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-08。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-09。
 
 ## 知识地图
 
@@ -51,7 +51,7 @@
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
 - 前端已接入笔记列表业务页：`/notes` 调用 `GET /api/note` 展示分页笔记列表，`/courses` 的 `查看笔记` 入口会跳转到 `/notes?courseId=`
 - 前端顶部导航已接入笔记搜索：`GET /api/note/search` 返回后端分页搜索结果，前端下拉面板每页展示 6 条且不会递增浏览量
-- 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文
+- 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文；当前 `mermaid` 代码块也会在详情页按图形渲染
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
 - 后端已实现 `POST /api/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 已通过前后端联调验收
@@ -63,12 +63,13 @@
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
-- 当前 `Story 5.1` 后台路由与布局已进入 `in-progress`：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；剩余验收缺口是前台为管理员暴露可见后台入口并补充 5.1 集中验收记录
+- 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/.env.example`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `MAIL_FROM` 环境变量说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
 - 当前前端视图目录已从 `frontend/src/views/users/*` 收敛为 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`，路由已按新目录组织
 - 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，第三方登录账号绑定表已进入 Flyway 迁移层；基于 JustAuth 的正式登录接口、实体和 Mapper 仍未落地
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
+- 当前 `frontend/src/main.ts` 已集中配置 `md-editor-v3` 的 Mermaid 渲染选项，`frontend/src/views/notes/NoteDetailView.vue` 不再禁用 Mermaid 代码块预览
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准
 
