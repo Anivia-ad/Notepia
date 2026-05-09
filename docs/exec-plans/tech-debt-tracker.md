@@ -10,7 +10,7 @@
 基于 2026-03-26 文档重构期间的仓库检查结果整理。
 
 ## 最后更新
-`/docs` 技术债状态已于 2026-05-08 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐。
+`/docs` 技术债状态已于 2026-05-09 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐。
 
 ## 未解决债项
 | 领域 | 债项 | 影响 |
@@ -20,9 +20,9 @@
 | 数据库基线 | `AGENTS.md` 指向的 `sheme.sql` 当前未在仓库中找到；当前可核对 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 和 Flyway `V1__init_schema.sql` | 新 agent 容易误用不存在的 bootstrap 文件，需要继续在数据模型文档中显式提示 |
 | 实体对齐 | `User` 已包含 `email`、`role` 和时间字段；`Note` 已支撑列表、详情、浏览量递增、创建和编辑更新 | 后续删除仍需核对外键和级联边界 |
 | 归属校验 | `Story 1.4` 已按当前已落地接口范围对齐为完成状态；若未来新增学生侧评论删除接口，需复用同一 Service 层归属校验约束 | 后续新增评论删除相关 Story 时，要明确继承当前资源所有者约束而不是退回前端按钮控制 |
-| Sprint 状态文件 | `_bmad/bmm/config.yaml` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；2026-05-08 已复核 `epic-5` 和 `5-1-admin-routes-layout` 调整为 `in-progress` | 后续变更 Story 状态时必须同时更新 BMAD 状态文件和 `/docs` 跟踪文档，避免“下一个 story”被旧键值误导 |
-| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、`/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心、详情页评论区、`/admin/login` 和 `/admin` 后台布局骨架；AI、Markmap 流程仍未落地 | 下一阶段主线是收尾后台入口可见性，然后进入后台统计 |
-| 验证缺口 | Story 3.1 后端发布链路、Story 3.2 编辑链路、Story 3.4 发布页和 Story 3.5 Markdown 导入均已通过主路径联调；评论区前端代码和当前后台路由骨架均已通过 `pnpm type-check`，但后端测试仍受 Maven wrapper 启动问题限制，评论链路和后台路由仍缺集中手工联调记录 | 后续修复 Maven wrapper 或在可用 Maven 环境复跑后端测试，并补评论链路、后台路由的集中联调记录 |
+| Sprint 状态文件 | `_bmad/bmm/config.yaml` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；2026-05-09 已复核 `5-1-admin-routes-layout = done`、`5-2-admin-stats-cards = ready-for-dev` | 后续变更 Story 状态时必须同时更新 BMAD 状态文件和 `/docs` 跟踪文档，避免“下一个 story”被旧键值误导 |
+| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、`/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心、详情页评论区、`/admin/login` 和 `/admin` 后台布局骨架；详情页 Markdown 已接入 Mermaid 渲染配置；AI、Markmap 流程仍未落地 | 下一阶段主线已切到 Story 5.2 后台统计接口与仪表盘，随后再进入管理员治理和 AI 闭环 |
+| 验证缺口 | Story 3.1 后端发布链路、Story 3.2 编辑链路、Story 3.4 发布页和 Story 3.5 Markdown 导入均已通过主路径联调；评论区前端代码和当前后台路由骨架均已通过 `pnpm type-check`，但后端测试仍受 Maven wrapper 启动问题限制，评论链路与 Story 5.1 集中验收记录仍主要依赖手工核对 | 后续修复 Maven wrapper 或在可用 Maven 环境复跑后端测试，并补后台统计、管理员治理相关 Story 的集中联调记录 |
 | 前端性能 | 2026-04-18 `pnpm build` 通过，但 Vite 提示 `NotePublishView` 和主 chunk 超过 500 kB；详情页已改用 `md-editor-v3` `MdPreview` 并清理项目显式 Markdown / KaTeX 直接依赖，但 `md-editor-v3` 仍可能保留相关传递依赖 | 后续可考虑对编辑器、预览器、语言包或 Markdown 相关依赖做动态加载 / manual chunks |
 | AI 集成 | 还没有 Spring AI、基于笔记的对话流或 Markmap 渲染 | 更新后的课程项目目标尚未实现 |
 | 异常处理 | 已存在 `GlobalExceptionHandler` 和 `BusinessException`，但仍缺少更完整的业务接口场景联调 | 接口增长后仍需持续验证失败响应是否稳定、可被前端消费 |

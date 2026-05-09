@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-08。
+已根据当前代码实现进度更新到 2026-05-09。
 
 ## 响应包裹结构
 
@@ -109,6 +109,7 @@
 - 详情查询使用 `note` 关联 `course`、`user`，按主键读取单篇笔记。
 - 找不到笔记或路径 id 非法时返回 `Result.error("笔记不存在")`，不返回空成功详情。
 - 详情访问会先递增 `note.view_count`，再返回包含最新 `viewCount` 的详情数据。
+- 前端详情页当前继续使用 `md-editor-v3` `MdPreview` 渲染正文，并已放开 Mermaid 代码块渲染；`frontend/src/main.ts` 统一配置 Mermaid `securityLevel = strict`、`startOnLoad = false`。
 - 发布笔记请求体使用 `NoteCreateRequest`，字段为 `title`、`content`、`courseId`。
 - `title`、`content` 不能为空，`title` 最长 200 字符，`courseId` 必须为正数。
 - 发布笔记不接收前端传入的作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
@@ -182,7 +183,7 @@
 - 当前后端不再只是“只有课程接口”，登录接口也已经实现。
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/comments` 已按正式业务接口落地。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
-- 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现；前端 `/admin/login` 和 `/admin` 路由空间已进入 Story 5.1 收尾阶段。
+- 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现；前端 `/admin/login` 和 `/admin` 路由空间已完成 Story 5.1 集中验收，下一条 ready-for-dev Story 为 Story 5.2 后台统计接口与仪表盘。
 - 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口和评论发布接口；后台统计接口与 AI 接口尚未实现。
 - 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心页面、详情页评论区、`/admin/login` 后台登录页和 `/admin` 后台布局骨架；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
 - 当前认证侧还已落地资料更新、密码修改、邮箱修改、邮箱验证码发送、重置密码和账号注销接口；注册 / 密码找回 / 安全设置流程已接入邮箱验证码。

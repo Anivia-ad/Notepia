@@ -118,7 +118,6 @@ onMounted(() => {
             language="zh-CN"
             preview-theme="github"
             code-theme="github"
-            :no-mermaid="true"
           />
         </section>
       </article>
