@@ -3,17 +3,18 @@ package org.backend.mapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.backend.entity.Note;
+import org.backend.vo.CourseCollectionVO;
 import org.backend.vo.NoteDetailVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
-import org.backend.vo.CourseCollectionVO;
 
 import java.util.List;
 
 @Mapper
 public interface NoteMapper {
 
-    List<NoteListItemVO> list(Integer courseId);
+    List<NoteListItemVO> list(@Param("courseId") Integer courseId,
+                              @Param("username") String username);
 
     List<NoteSearchItemVO> search(@Param("keyword") String keyword);
 

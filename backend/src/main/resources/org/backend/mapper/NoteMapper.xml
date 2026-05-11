@@ -61,6 +61,9 @@
             <if test="courseId != null">
                 n.course_id = #{courseId}
             </if>
+            <if test="username != null and username != ''">
+                and u.username like concat('%', #{username}, '%')
+            </if>
         </where>
         order by n.create_time desc, n.id desc
     </select>

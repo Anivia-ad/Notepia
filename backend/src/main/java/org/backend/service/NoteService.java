@@ -33,4 +33,6 @@ public interface NoteService {
      * 获取用户按课程分组的笔记合集
      */
     List<CourseCollectionVO> getUserCollections();
+
+    void adminDelete(Integer id);
 }
