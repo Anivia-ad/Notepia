@@ -43,7 +43,8 @@ public class NoteServiceImpl implements NoteService {
         PageHelper.startPage(page, pageSize);
 
         //2. 执行查询
-        List<NoteListItemVO> noteList = noteMapper.list(queryParam.getCourseId());
+        String username = StrUtil.trim(queryParam.getUsername());
+        List<NoteListItemVO> noteList = noteMapper.list(queryParam.getCourseId(), username);
 
         //3. 解析查询结果并封装
         Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
@@ -189,6 +190,22 @@ public class NoteServiceImpl implements NoteService {
     @Override
     public List<CourseCollectionVO> getUserCollections() {
         return noteMapper.getCollectionsByUserId(requireCurrentUserId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void adminDelete(Integer id) {
+        validatePositiveId(id, "笔记不存在");
+
+        Integer noteAuthorId = noteMapper.selectUserIdById(id);
+        if (ObjectUtil.isNull(noteAuthorId)) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        int affectedRows = noteMapper.deleteById(id);
+        if (affectedRows == 0) {
+            throw new BusinessException("删除笔记失败");
+        }
     }
 
     private Integer requireCurrentUserId() {

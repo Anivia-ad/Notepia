@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.AdminMapper">
+
+    <select id="countUsers" resultType="java.lang.Long">
+        select count(*) from user
+    </select>
+
+    <select id="countNotes" resultType="java.lang.Long">
+        select count(*) from note
+    </select>
+
+    <select id="countComments" resultType="java.lang.Long">
+        select count(*) from comment
+    </select>
+
+    <select id="sumNoteViews" resultType="java.lang.Long">
+        select coalesce(sum(view_count), 0) from note
+    </select>
+
+    <select id="listTopCoursesByNoteCount" resultType="org.backend.vo.AdminCourseStatsItemVO">
+        select
+        c.id as course_id,
+        c.name as course_name,
+        count(n.id) as note_count,
+        coalesce(sum(n.view_count), 0) as total_views
+        from course c
+        left join note n on n.course_id = c.id
+        group by c.id, c.name
+        order by note_count desc, total_views desc, c.id asc
+        limit 8
+    </select>
+
+</mapper>
