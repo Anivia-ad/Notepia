@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-09。
+已根据当前代码实现进度更新到 2026-05-12。
 
 ## 响应包裹结构
 
@@ -157,6 +157,13 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/test` | 已实现（测试用途） | 通过 `AdminTestController.test()` 验证 `/api/admin/**` 管理员保护链路 |
 
+### 后台治理与统计
+
+| 方法 | 路径 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `GET` | `/api/admin/stats` | 已实现 | 通过 `AdminStatsController.status()` 返回后台统计概览，包含用户数、笔记数、评论数、总浏览量和课程维度分布 |
+| `DELETE` | `/api/admin/note/{id}` | 已实现 | 通过 `AdminNoteController.delete()` 删除任意笔记，复用 `/api/admin/**` 管理员保护 |
+
 ## 当前鉴权实现现状
 
 - `LoginInterceptor` 已存在。
@@ -183,8 +190,8 @@
 - 当前后端不再只是“只有课程接口”，登录接口也已经实现。
 - 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/comments` 已按正式业务接口落地。
 - 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
-- 当前仅提供 `/api/admin/test` 作为管理员保护验收接口，后台统计、后台删除等正式业务接口尚未实现；前端 `/admin/login` 和 `/admin` 路由空间已完成 Story 5.1 集中验收，下一条 ready-for-dev Story 为 Story 5.2 后台统计接口与仪表盘。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口和评论发布接口；后台统计接口与 AI 接口尚未实现。
+- 当前除 `/api/admin/test` 外，已进一步落地 `GET /api/admin/stats` 和 `DELETE /api/admin/note/{id}` 两个正式后台业务接口；后台评论治理仍待补齐。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口、评论发布接口、后台统计接口和管理员删除笔记接口；AI 接口与管理员删除评论接口尚未实现。
 - 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心页面、详情页评论区、`/admin/login` 后台登录页和 `/admin` 后台布局骨架；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
 - 当前认证侧还已落地资料更新、密码修改、邮箱修改、邮箱验证码发送、重置密码和账号注销接口；注册 / 密码找回 / 安全设置流程已接入邮箱验证码。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
@@ -239,8 +246,8 @@
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `GET` | `/api/admin/stats` | 计划纳入 MVP |
-| `DELETE` | `/api/admin/note/{id}` | 计划纳入 MVP |
+| `GET` | `/api/admin/stats` | 已实现 |
+| `DELETE` | `/api/admin/note/{id}` | 已实现 |
 | `DELETE` | `/api/admin/comment/{id}` | 计划纳入 MVP |
 
 ### AI

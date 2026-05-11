@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-08。
+已根据当前代码实现进度更新到 2026-05-12。
 
 ## 角色模型
 
@@ -37,11 +37,11 @@
 | 删除自己的笔记 | no | yes | yes | 已落地，`DELETE /api/note/{id}` 会校验登录态和作者归属；个人中心“我的笔记”列表已接入删除确认、真实删除和成功反馈 | 后端登录校验 + Service 归属校验 |
 | 发表评论 | no | yes | yes | 已落地，`POST /api/comments` 复用写操作登录拦截并在 Service 层校验目标笔记存在 | 后端登录校验 + Service |
 | 删除自己的评论 | no | yes | yes | 未落地 | Service 归属校验 |
-| 进入后台 UI | no | no | yes | 进行中，`/admin/login`、`/admin` 路由空间、后台布局和前端管理员守卫已落地；普通前台管理员可见入口与集中验收记录仍待补齐 | 前端守卫 + 后端 API |
+| 进入后台 UI | no | no | yes | 已落地，`/admin/login`、`/admin` 路由空间、后台布局和前端管理员守卫已完成集中验收 | 前端守卫 + 后端 API |
 | 访问 `/api/admin/**` | no | no | yes | 已落地，已通过 `/api/admin/test` 验收 | 后端 `AdminInterceptor` |
-| 删除任意笔记 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
+| 删除任意笔记 | no | no | yes | 已落地，`DELETE /api/admin/note/{id}` 已实现，后台笔记管理页已接入删除确认和真实删除 | 后端 `/api/admin/**` + Service |
 | 删除任意评论 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
-| 查看后台统计 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
+| 查看后台统计 | no | no | yes | 已落地，`GET /api/admin/stats` 与后台仪表盘统计卡片 / 图表已接通 | 后端 `/api/admin/**` |
 | 在后台管理课程 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
 
 ## 当前已落地的权限事实
@@ -62,11 +62,13 @@
 - 前端 `/note/publish` 发布页已注册 `meta.requireAuth`；该守卫只作为体验保护，后端登录校验仍是强制边界。
 - 前端 `/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心已注册 `meta.requireAuth`。
 - 前端 `/admin/login` 和 `/admin` 路由空间已落地；后台路由使用 `meta.requireAdmin` 做体验级拦截，学生登录态访问后台会回到前台，未登录访问后台会跳转后台登录页。
+- `GET /api/admin/stats` 已落地，后台仪表盘当前可展示用户数、笔记数、评论数、总浏览量和课程笔记分布图。
+- `DELETE /api/admin/note/{id}` 已落地，后台笔记管理页已接入课程筛选、作者筛选、分页和管理员删除操作。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID；正式评论发布接口已在同一鉴权边界下落地。
 - `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
 - `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。
 - `GET /api/admin/test` 已用于验收管理员保护链路，验收结果为：未登录 `401`、学生 `403`、管理员 `200`。
-- 当前笔记编辑 / 删除归属校验已落地；评论相关归属校验仍待评论链路继续补齐。
+- 当前笔记编辑 / 删除归属校验已落地；管理员评论删除和学生侧评论删除仍待后续评论治理 Story 补齐。
 
 ## 重要说明
 

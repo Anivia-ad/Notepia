@@ -156,7 +156,7 @@
 
 当前 Sprint 2：笔记创作闭环已具备可演示闭环；当前主线进入 Sprint 3：评论 + 管理后台治理。
 
-截至 2026-05-08 的当前状态：
+截至 2026-05-12 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -242,11 +242,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- Story 5.2 后台统计接口与仪表盘。
+- Story 5.4 管理员删除评论。
 
 当前下一条具体功能 Story：
 
-- Story 5.2 后台统计接口与仪表盘：新增 `GET /api/admin/stats`，在后台仪表盘展示至少 4 个统计卡片和 1 个图表。
+- Story 5.4 管理员删除评论：新增 `DELETE /api/admin/comment/{id}`，在后台评论页展示评论治理列表并支持管理员删除。
 
 原因：
 
@@ -258,7 +258,7 @@ Markdown 导入状态：
 - Story 3.2 编辑回显、编辑保存和笔记编辑归属校验已落地；Story 3.3 删除自己的笔记也已在当前代码中完成。
 - Story 1.4 已按当前已落地接口范围对齐为完成：笔记编辑 / 删除已做作者归属校验，评论发布不信任前端作者 ID；若未来新增学生侧评论删除能力，需继续复用同一 Service 约束。
 - 当前评论域已形成最小闭环：`CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml` 已落地评论列表读取和评论发布后端接口，前端 `NoteDetailView.vue` 通过 `NoteCommentsSection` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
-- `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；随后 `Story 5.1` 后台路由与布局已完成集中验收，主线从后台入口建设切换到后台统计。
+- `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；随后 `Story 5.1` 后台路由与布局已完成集中验收，主线从后台入口建设切换到后台统计，再推进后台治理。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
 - 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/.env.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和环境配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。
@@ -268,6 +268,7 @@ Markdown 导入状态：
 - 2026-05-04：重新核对 `backend/src/main/java/org/backend/controller/CommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认评论列表与评论发布前后端主链路均已落地；本轮 `pnpm type-check` 通过，因此 Sprint 状态同步更新为 `1-4-note-comment-ownership = done`、`4-1-comment-list = done`、`4-2-comment-create = done`，下一条具体功能 Story 切换为 `Story 5.1`。
 - 2026-05-08：重新核对 `frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*`，确认 `Story 5.1` 的后台路由空间、布局骨架、后台登录页、占位子页和前端管理员守卫已落地；本轮 `pnpm type-check` 通过，因此 Sprint 状态同步更新为 `epic-5 = in-progress`、`5-1-admin-routes-layout = in-progress`。
 - 2026-05-09：根据集中验收结论，`Story 5.1` 已完成；管理员不需要普通前台可见后台入口，该项不再作为剩余缺口。Sprint 状态同步更新为 `5-1-admin-routes-layout = done`、`5-2-admin-stats-cards = ready-for-dev`，下一条具体功能 Story 切换为 `Story 5.2`。
+- 2026-05-12：重新核对 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminNoteController`、`NoteServiceImpl.adminDelete()` 与 `AdminNotesView.vue`，确认 `Story 5.2` 后台统计接口与仪表盘、`Story 5.3` 管理员删除笔记均已按当前代码事实落地；`frontend` 目录下 `pnpm type-check` 通过，后端 `.\mvnw.cmd -q test` 仍因 wrapper 启动失败未通过。Sprint 状态同步更新为 `5-2-admin-stats-cards = done`、`5-3-admin-note-delete = done`、`5-4-admin-comment-delete = ready-for-dev`，下一条具体功能 Story 切换为 `Story 5.4`。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

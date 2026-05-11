@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-09。
+已根据当前代码实现进度更新到 2026-05-12。
 
 ## 当前后端技术栈
 
@@ -36,6 +36,8 @@
 - `NoteController`
 - `CommentController`
 - `LoginController`
+- `AdminStatsController`
+- `AdminNoteController`
 - `AdminTestController`
 - `AuthTestController`
 - `UserController`
@@ -48,6 +50,7 @@
 - `NoteService` / `NoteServiceImpl`
 - `CommentService` / `CommentServiceImpl`
 - `UserService` / `UserServiceImpl`
+- `AdminStatsService` / `AdminStatsServiceImpl`
 
 ### Mapper
 
@@ -56,11 +59,13 @@
 - `CourseMapper`
 - `NoteMapper`
 - `CommentMapper`
+- `AdminMapper`
 - `UserMapper`
 - 对应 XML：
   - `CourseMapper.xml`
   - `NoteMapper.xml`
   - `CommentMapper.xml`
+  - `AdminMapper.xml`
   - `UserMapper.xml`
 
 ### 认证基础设施
@@ -205,6 +210,28 @@
 - `UserContextHolder` 保存当前用户上下文
 - 请求结束后清理上下文
 
+### 后台统计流程
+
+- `GET /api/admin/stats`
+- Controller：`AdminStatsController`
+- Service：`AdminStatsServiceImpl`
+- Mapper：`AdminMapper`
+- SQL：`AdminMapper.xml`
+- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 返回：`AdminStatsVO`，包含 `totalUsers`、`totalNotes`、`totalComments`、`totalViews` 和 `topCourses`
+- 状态：前后端主链路已落地；后台仪表盘已接入统计卡片与课程分布图
+
+### 管理员删除笔记流程
+
+- `DELETE /api/admin/note/{id}`
+- Controller：`AdminNoteController`
+- Service：`NoteServiceImpl.adminDelete()`
+- Mapper：`NoteMapper`
+- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 校验：`id` 必须为正整数，目标笔记必须存在
+- 返回：`Result.success()`
+- 状态：后台笔记管理页已接入真实删除操作
+
 ## 当前分层现实
 
 - `controller`：已承载 HTTP 映射
@@ -229,7 +256,6 @@
 相对 PRD / MVP 目标，当前后端仍缺少：
 
 - 评论删除与评论归属校验收口
-- 管理员治理接口
 - AI 问答 / 总结 / 思维导图接口
 - 更完整的异常场景联调和前端错误态收敛
 
@@ -244,7 +270,7 @@
 ## 建议的后续演进顺序
 
 1. 稳定登录与 JWT 基础设施
-2. 进入 Story 5.2 后台统计接口与仪表盘
-3. 建立管理员治理接口
+2. 进入 Story 5.4 管理员删除评论
+3. 继续补齐剩余管理员治理接口
 4. 引入 AI 编排能力
 5. 完善异常处理和文档同步

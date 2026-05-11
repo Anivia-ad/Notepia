@@ -10,19 +10,19 @@
 基于 2026-03-26 文档重构期间的仓库检查结果整理。
 
 ## 最后更新
-`/docs` 技术债状态已于 2026-05-09 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐。
+`/docs` 技术债状态已于 2026-05-12 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐。
 
 ## 未解决债项
 | 领域 | 债项 | 影响 |
 | --- | --- | --- |
 | 资源归属校验 | 现有已落地的笔记编辑、笔记删除和评论发布链路均已收口到后端登录态 / Service 边界；若后续新增学生侧评论删除能力，仍需补作者归属校验 | 当前主链路安全边界已基本闭合，但评论删除类能力实现时不能跳过 Service 层所有者校验 |
-| 后端领域覆盖 | 已实现登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、发布笔记、编辑笔记、删除自己的笔记、评论列表接口、评论发布接口和测试鉴权接口；后台统计、管理员笔记删除、管理员评论删除和 AI 接口仍未实现 | MVP 当前主要缺口已从评论闭环转到后台治理和 AI 闭环 |
+| 后端领域覆盖 | 已实现登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、发布笔记、编辑笔记、删除自己的笔记、评论列表接口、评论发布接口、后台统计接口、管理员删除笔记接口和测试鉴权接口；管理员评论删除和 AI 接口仍未实现 | MVP 当前主要缺口已从后台统计转到评论治理收尾和 AI 闭环 |
 | 数据库基线 | `AGENTS.md` 指向的 `sheme.sql` 当前未在仓库中找到；当前可核对 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql` 和 Flyway `V1__init_schema.sql` | 新 agent 容易误用不存在的 bootstrap 文件，需要继续在数据模型文档中显式提示 |
 | 实体对齐 | `User` 已包含 `email`、`role` 和时间字段；`Note` 已支撑列表、详情、浏览量递增、创建和编辑更新 | 后续删除仍需核对外键和级联边界 |
 | 归属校验 | `Story 1.4` 已按当前已落地接口范围对齐为完成状态；若未来新增学生侧评论删除接口，需复用同一 Service 层归属校验约束 | 后续新增评论删除相关 Story 时，要明确继承当前资源所有者约束而不是退回前端按钮控制 |
-| Sprint 状态文件 | `_bmad/bmm/config.yaml` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；2026-05-09 已复核 `5-1-admin-routes-layout = done`、`5-2-admin-stats-cards = ready-for-dev` | 后续变更 Story 状态时必须同时更新 BMAD 状态文件和 `/docs` 跟踪文档，避免“下一个 story”被旧键值误导 |
-| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、`/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心、详情页评论区、`/admin/login` 和 `/admin` 后台布局骨架；详情页 Markdown 已接入 Mermaid 渲染配置；AI、Markmap 流程仍未落地 | 下一阶段主线已切到 Story 5.2 后台统计接口与仪表盘，随后再进入管理员治理和 AI 闭环 |
-| 验证缺口 | Story 3.1 后端发布链路、Story 3.2 编辑链路、Story 3.4 发布页和 Story 3.5 Markdown 导入均已通过主路径联调；评论区前端代码和当前后台路由骨架均已通过 `pnpm type-check`，但后端测试仍受 Maven wrapper 启动问题限制，评论链路与 Story 5.1 集中验收记录仍主要依赖手工核对 | 后续修复 Maven wrapper 或在可用 Maven 环境复跑后端测试，并补后台统计、管理员治理相关 Story 的集中联调记录 |
+| Sprint 状态文件 | `_bmad/bmm/config.yaml` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；2026-05-12 已复核 `5-2-admin-stats-cards = done`、`5-3-admin-note-delete = done`、`5-4-admin-comment-delete = ready-for-dev` | 后续变更 Story 状态时必须同时更新 BMAD 状态文件和 `/docs` 跟踪文档，避免“下一个 story”被旧键值误导 |
+| 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、`/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心、详情页评论区、`/admin/login`、后台统计仪表盘和后台笔记管理页；AI、Markmap 流程和后台评论治理仍未落地 | 下一阶段主线已切到 Story 5.4 管理员删除评论，随后再进入 AI 闭环 |
+| 验证缺口 | Story 3.1 后端发布链路、Story 3.2 编辑链路、Story 3.4 发布页、Story 3.5 Markdown 导入、Story 5.2 后台统计页和 Story 5.3 后台笔记治理前端代码均已通过 `pnpm type-check` 或主路径核对，但后端测试仍受 Maven wrapper 启动问题限制，后台管理员链路集中验收记录仍主要依赖手工核对 | 后续修复 Maven wrapper 或在可用 Maven 环境复跑后端测试，并补后台治理相关 Story 的集中联调记录 |
 | 前端性能 | 2026-04-18 `pnpm build` 通过，但 Vite 提示 `NotePublishView` 和主 chunk 超过 500 kB；详情页已改用 `md-editor-v3` `MdPreview` 并清理项目显式 Markdown / KaTeX 直接依赖，但 `md-editor-v3` 仍可能保留相关传递依赖 | 后续可考虑对编辑器、预览器、语言包或 Markdown 相关依赖做动态加载 / manual chunks |
 | AI 集成 | 还没有 Spring AI、基于笔记的对话流或 Markmap 渲染 | 更新后的课程项目目标尚未实现 |
 | 异常处理 | 已存在 `GlobalExceptionHandler` 和 `BusinessException`，但仍缺少更完整的业务接口场景联调 | 接口增长后仍需持续验证失败响应是否稳定、可被前端消费 |
