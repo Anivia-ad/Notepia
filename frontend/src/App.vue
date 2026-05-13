@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
+import AppFloatingTools from '@/components/AppFloatingTools.vue'
 import GlobalNoteSearch from '@/components/GlobalNoteSearch.vue'
 import { getLoginUser, removeLoginUser } from '@/utils/auth'
 import type { LoginUser } from '@/types/user'
@@ -93,13 +94,16 @@ async function handleUserCommand(command: string) {
     </header>
 
     <RouterView />
+
+    <AppFloatingTools v-if="!isAdminRoute" />
   </div>
 </template>
 
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  background: #f5f7f9;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .app-header {
@@ -107,14 +111,14 @@ async function handleUserCommand(command: string) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #dfe6ee;
+  border-bottom: 1px solid var(--app-border);
   padding: 16px 24px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .brand {
   flex: 0 0 auto;
-  color: #172026;
+  color: var(--app-heading);
   font-weight: 700;
 }
 
@@ -131,11 +135,11 @@ nav {
 }
 
 nav a {
-  color: #53616f;
+  color: var(--app-muted);
 }
 
 nav a.router-link-active {
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
@@ -147,7 +151,7 @@ nav a.router-link-active {
   border-radius: 8px;
   padding: 4px 8px;
   background: transparent;
-  color: #172026;
+  color: var(--app-heading);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -157,28 +161,28 @@ nav a.router-link-active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #2f6f73;
+  border: 1px solid var(--app-accent);
   border-radius: 8px;
   padding: 7px 12px;
-  background: #2f6f73;
-  color: #ffffff;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
   font-weight: 700;
   line-height: 1;
 }
 
 .publish-link:hover {
-  border-color: #255b5e;
-  background: #255b5e;
-  color: #ffffff;
+  border-color: var(--app-accent-strong);
+  background: var(--app-accent-strong);
+  color: var(--app-on-accent);
 }
 
 .user-profile:hover {
-  background: #eef4f1;
+  background: var(--app-accent-soft);
 }
 
 .user-avatar {
-  background: #2f6f73;
-  color: #ffffff;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
 }
 
 .username {
@@ -189,12 +193,12 @@ nav a.router-link-active {
 }
 
 .dropdown-arrow {
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
 }
 
 .login-link {
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 

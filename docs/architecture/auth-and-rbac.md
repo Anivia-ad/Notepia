@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-12。
+已根据当前代码实现进度更新到 2026-05-13。
 
 ## 当前现实
 
@@ -66,7 +66,7 @@
 - `POST /api/note` 发布笔记业务接口已复用该上下文读取当前用户 ID，并已通过前后端联调验收
 - `GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
 - `DELETE /api/note/{id}` 已复用该上下文完成删除自己的笔记作者归属校验
-- `POST /api/comments` 已复用该上下文读取当前评论作者 ID；评论删除相关归属校验仍未实现
+- `POST /api/comments` 已复用该上下文读取当前评论作者 ID；管理员评论删除已通过 `/api/admin/comment/{id}` 走独立后台治理链路
 - 邮箱验证码当前收敛为一个公开发送接口 `POST /api/verification/send-code`
 - 验证码校验与消费不再额外暴露独立校验接口，而是在 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password` 业务流程内完成
 - 邮箱验证码用途当前包含 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
@@ -103,8 +103,8 @@
 
 虽然登录基础设施已经存在，但仍缺少：
 
-- 评论删除和评论资源归属校验的完整业务实现
-- 后台登录页、后台路由空间和前端管理员路由守卫已完成 `Story 5.1` 集中验收；`Story 5.2` 后台统计接口与仪表盘、`Story 5.3` 管理员删除笔记已按代码事实落地；当前下一条 ready-for-dev Story 为 `Story 5.4` 管理员删除评论
+- 学生侧评论删除和评论资源归属校验的完整业务实现
+- 后台登录页、后台路由空间和前端管理员路由守卫已完成 `Story 5.1` 集中验收；`Story 5.2` 后台统计接口与仪表盘、`Story 5.3` 管理员删除笔记、`Story 5.4` 管理员删除评论均已按代码事实落地；当前下一条 ready-for-dev Story 为 `Story 6.1` 基于笔记内容的 AI 对话
 - 基于 JustAuth 的第三方登录接入
 - `user_oauth_account` 相关实体、Mapper 和正式 OAuth 回调链路
 
@@ -165,5 +165,5 @@
 2. 稳定前端登录态存储、请求头注入和路由体验
 3. 引入 JustAuth 接入 Google / GitHub 登录
 4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
-5. 在 Service 层继续补齐评论删除与评论相关资源归属校验
-6. 在 `/api/admin/**` 下继续补后台评论治理接口，让管理员边界和普通用户写接口形成清晰分层
+5. 在 Service 层继续补齐学生侧评论删除与评论相关资源归属校验
+6. 进入 `/api/note/{id}/ai/*` AI 接口主线，让管理员边界与 AI 能力分层推进

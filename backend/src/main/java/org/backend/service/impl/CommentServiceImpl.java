@@ -2,6 +2,8 @@ package org.backend.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
 import org.backend.dto.CommentCreateRequest;
 import org.backend.entity.Comment;
 import org.backend.exception.BusinessException;
@@ -9,7 +11,9 @@ import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.CommentService;
 import org.backend.utils.UserContextHolder;
+import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
+import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,6 +82,41 @@ public class CommentServiceImpl implements CommentService {
         return createdComment;
     }
 
+    @Override
+    public PageResult<AdminCommentItemVO> adminCommentList(Integer page, Integer pageSize, String noteTitle) {
+        int normalizedPage = normalizePage(page);
+        int normalizedPageSize = normalizePageSize(pageSize);
+        String normalizedNoteTitle = StrUtil.trim(noteTitle);
+
+        PageHelper.startPage(normalizedPage, normalizedPageSize);
+        List<AdminCommentItemVO> comments = commentMapper.selectAdminPage(
+                StrUtil.isBlank(normalizedNoteTitle) ? null : normalizedNoteTitle
+        );
+
+        Page<AdminCommentItemVO> p = (Page<AdminCommentItemVO>) comments;
+        return new PageResult<>(p.getTotal(), p.getResult());
+    }
+
+    @Override
+    public List<String> listAdminCommentNoteTitles() {
+        return commentMapper.selectAdminNoteTitles();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void adminDelete(Integer id) {
+        validatePositiveId(id, "评论不存在");
+
+        if (commentMapper.countById(id) == 0){
+            throw new BusinessException("评论不存在");
+        }
+
+        int affectedRows = commentMapper.deleteById(id);
+        if (affectedRows == 0) {
+            throw new BusinessException("删除评论失败");
+        }
+    }
+
     private Integer requireCurrentUserId() {
         Integer userId = UserContextHolder.getUserId();
         if (ObjectUtil.isNull(userId)) {
@@ -91,5 +130,16 @@ public class CommentServiceImpl implements CommentService {
         if (ObjectUtil.isNull(id) || id < 1) {
             throw new BusinessException(message);
         }
+    }
+
+    private int normalizePage(Integer page) {
+        return page == null || page < 1 ? 1 : page;
+    }
+
+    private int normalizePageSize(Integer pageSize) {
+        if (pageSize == null || pageSize < 1) {
+            return 10;
+        }
+        return Math.min(pageSize, 50);
     }
 }

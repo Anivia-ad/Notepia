@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
@@ -10,9 +11,11 @@ import { getNoteEditDetail, updateNote } from '@/api/note'
 import type { Course } from '@/types/course'
 import type { NoteDetail, NoteUpdateRequest } from '@/types/note'
 import { getLoginUser } from '@/utils/auth'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
+const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
 
 const formRef = ref<FormInstance>()
 const courses = ref<Course[]>([])
@@ -216,8 +219,9 @@ onMounted(() => {
         <MdEditor
           v-model="form.content"
           language="zh-CN"
-          preview-theme="github"
-          code-theme="github"
+          :theme="markdownTheme"
+          :preview-theme="markdownPreviewTheme"
+          :code-theme="markdownCodeTheme"
           :toolbars-exclude="['github']"
           placeholder="# 修改你的课堂笔记"
         />
@@ -246,13 +250,13 @@ onMounted(() => {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .edit-header h1 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 32px;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -260,7 +264,7 @@ onMounted(() => {
 
 .summary {
   margin: 12px 0 0;
-  color: #5f6b76;
+  color: var(--app-subtle);
 }
 
 .edit-state {
@@ -268,10 +272,10 @@ onMounted(() => {
 }
 
 .edit-form {
-  border: 1px solid #d9e1e8;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 24px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .form-grid {

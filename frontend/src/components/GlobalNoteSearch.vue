@@ -198,13 +198,13 @@ function handleSearchFocus() {
 
 .global-search :deep(.el-input__wrapper) {
   border-radius: 8px;
-  background: #f5f7f9;
-  box-shadow: 0 0 0 1px #dfe6ee inset;
+  background: var(--app-bg);
+  box-shadow: 0 0 0 1px var(--app-border) inset;
 }
 
 .global-search :deep(.el-input__wrapper.is-focus) {
-  background: #ffffff;
-  box-shadow: 0 0 0 1px #2f6f73 inset;
+  background: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-accent) inset;
 }
 
 .search-panel {
@@ -214,21 +214,21 @@ function handleSearchFocus() {
   right: 0;
   left: 0;
   overflow: hidden;
-  border: 1px solid #d9e1e8;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--app-surface);
   box-shadow: 0 14px 34px rgb(23 32 38 / 14%);
 }
 
 .search-state {
   margin: 0;
   padding: 14px 16px;
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
 }
 
 .search-error {
-  color: #b42318;
+  color: var(--app-danger);
 }
 
 .search-result {
@@ -236,7 +236,7 @@ function handleSearchFocus() {
   width: 100%;
   gap: 5px;
   border: 0;
-  border-bottom: 1px solid #edf1f5;
+  border-bottom: 1px solid var(--app-border-soft);
   padding: 13px 16px;
   background: transparent;
   color: inherit;
@@ -249,12 +249,12 @@ function handleSearchFocus() {
 }
 
 .search-result:hover {
-  background: #eef4f1;
+  background: var(--app-accent-soft);
 }
 
 .search-result-title {
   overflow: hidden;
-  color: #172026;
+  color: var(--app-heading);
   font-weight: 700;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -264,7 +264,7 @@ function handleSearchFocus() {
 .search-result-meta,
 .search-result-snippet {
   overflow: hidden;
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 13px;
   line-height: 1.4;
   text-overflow: ellipsis;
@@ -272,14 +272,14 @@ function handleSearchFocus() {
 }
 
 .search-result-meta {
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .search-pagination {
   justify-content: center;
   padding: 8px 10px 10px;
-  border-top: 1px solid #edf1f5;
+  border-top: 1px solid var(--app-border-soft);
 }
 
 @media (max-width: 640px) {

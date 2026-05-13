@@ -40,6 +40,7 @@
 - 2026-05-08 当前代码核对确认：`frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*` 已共同形成后台路由空间、后台登录页、后台布局骨架、占位子页和前端管理员守卫；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 5.1` 调整为 `进行中`
 - 2026-05-09 文档与 Sprint 重新对齐确认：`Story 5.1` 已完成集中验收，管理员不需要普通前台可见后台入口；`_bmad-output/implementation-artifacts/sprint-status.yaml`、active 计划与下一条 Story 已统一切换为 `Story 5.2`
 - 2026-05-12 当前代码核对确认：`AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminNoteController`、`NoteServiceImpl.adminDelete()` 与 `AdminNotesView.vue` 已共同形成后台统计与管理员删除笔记闭环；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 5.2`、`Story 5.3` 均调整为 `已完成`，下一条具体功能 Story 切换为 `Story 5.4`
+- 2026-05-13 当前代码核对确认：`AdminCommentController`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理与管理员删除评论闭环；Sprint 状态同步更新为 `5.4 = 已完成`，下一条具体功能 Story 切换为 `Story 6.1`
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -61,8 +62,8 @@
 | Epic 5 | 5.1 | 后台路由与布局 | 已完成 | `/admin` 路由空间、后台登录页、后台布局、占位子页和前端管理员守卫已落地；2026-05-09 已完成集中验收，管理员不需要普通前台可见后台入口 |
 | Epic 5 | 5.2 | 后台统计接口与仪表盘 | 已完成 | `GET /api/admin/stats`、统计 VO、`AdminMapper.xml` 聚合 SQL、后台统计卡片和课程分布图已落地；本轮 `pnpm type-check` 通过 |
 | Epic 5 | 5.3 | 管理员删除笔记 | 已完成 | `DELETE /api/admin/note/{id}`、`NoteService.adminDelete()`、后台笔记管理列表与删除交互已落地 |
-| Epic 5 | 5.4 | 管理员删除评论 | 可开发 | 需补后台评论治理列表与 `DELETE /api/admin/comment/{id}`；当前已补齐独立 story 文件并切为下一条主线 |
-| Epic 6 | 6.1 | 基于笔记内容的 AI 对话 | 待开始 | 依赖稳定的笔记详情和内容读取链路 |
+| Epic 5 | 5.4 | 管理员删除评论 | 已完成 | `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与后台评论管理页删除交互均已落地 |
+| Epic 6 | 6.1 | 基于笔记内容的 AI 对话 | 可开发 | 依赖稳定的笔记详情和内容读取链路；当前已切为下一条主线 |
 | Epic 6 | 6.2 | 学习总结生成 | 待开始 | 依赖笔记内容读取和 AI 生成链路 |
 | Epic 6 | 6.3 | 思维导图渲染 | 待开始 | 依赖总结生成和 Markmap.js 渲染 |
 
@@ -80,7 +81,7 @@
 ## 建议下一步
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. 下一条具体功能 Story 明确为 `Story 5.4` 管理员删除评论：新增 `DELETE /api/admin/comment/{id}`，并在 `/admin/comments` 展示真实评论治理列表与删除操作。
+3. 下一条具体功能 Story 明确为 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/note/{id}/ai/chat`，并在详情页提供受笔记内容约束的问答入口。
 4. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 5. 第三方登录绑定表迁移脚本已进入 Flyway，但基于 JustAuth 的正式第三方登录仍未进入当前 Sprint 主线。
 6. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。

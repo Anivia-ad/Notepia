@@ -10,7 +10,7 @@
 本文件是架构文档的导航索引，具体事实写在链接的子文档中。
 
 ## 最后更新
-`/docs` 架构文档已于 2026-05-12 按当前代码进度重新对齐；当前 Story 5.2、Story 5.3 已按代码事实关闭，下一条 ready-for-dev Story 为 5.4 管理员删除评论。
+`/docs` 架构文档已于 2026-05-13 按当前代码进度重新对齐；当前 Story 5.4 已按代码事实关闭，下一条 ready-for-dev Story 为 6.1 基于笔记内容的 AI 对话。
 
 ## 推荐阅读顺序
 1. [system-overview.md](./system-overview.md)

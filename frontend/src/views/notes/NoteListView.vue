@@ -170,20 +170,20 @@ watch(
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .note-header h1 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 32px;
   line-height: 1.25;
 }
 
 .summary {
   margin: 12px 0 0;
-  color: #5f6b76;
+  color: var(--app-subtle);
 }
 
 .note-alert {
@@ -201,10 +201,10 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border: 1px solid #d9e1e8;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 18px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .note-main {
@@ -213,7 +213,7 @@ watch(
 
 .note-card h2 {
   margin: 0 0 12px;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 18px;
   line-height: 1.35;
 }
@@ -222,7 +222,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
 }
 

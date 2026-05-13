@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-12 按 Story 5.2、Story 5.3 已落地和 Story 5.4 ready-for-dev 状态重新对齐。
+初版创建于 2026-04-04；2026-05-13 按 Story 5.4 已落地和下一条 Story 切换到 6.1 重新对齐。
 
 ## Epic 总览
 
@@ -109,7 +109,7 @@
 - 管理员不需要普通前台可见后台入口，该项不再作为 `Story 5.1` 剩余缺口。
 - `Story 5.2` 后台统计接口与仪表盘已按当前代码事实落地。
 - `Story 5.3` 管理员删除笔记已按当前代码事实落地。
-- `Story 5.4` 管理员删除评论已切换为 `ready-for-dev`。
+- `Story 5.4` 管理员删除评论已按当前代码事实落地，Epic 5 当前闭环已形成。
 
 依赖关系：
 - 强依赖 Epic 1

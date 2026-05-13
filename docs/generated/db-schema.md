@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-05-04 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
+已于 2026-05-13 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -60,7 +60,7 @@
 - 普通索引：`idx_oauth_user(user_id)`
 
 - 外键：
-- `fk_oauth_user`：`user_id -> user.id`
+- `fk_oauth_user`：`user_id -> user.id`，`ON UPDATE CASCADE`，未显式声明 `ON DELETE`（按 InnoDB 默认视为限制删除）
 
 说明：
 - 该表已在 Flyway `V3__add_user_oauth_account_table.sql` 中声明，用于承接 JustAuth 登录成功后的第三方账号与本地 `user` 映射。
@@ -98,8 +98,8 @@
 - 普通索引：`idx_note_create_time(create_time)`
 
 外键：
-- `fk_note_user`：`user_id -> user.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
-- `fk_note_course`：`course_id -> course.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
+- `fk_note_user`：`user_id -> user.id`，`ON DELETE RESTRICT`，`ON UPDATE CASCADE`
+- `fk_note_course`：`course_id -> course.id`，`ON DELETE RESTRICT`，`ON UPDATE CASCADE`
 
 ### `comment`
 | 列 | 类型 | 可空 | 默认值 | 说明 |
@@ -118,7 +118,7 @@
 
 外键：
 - `fk_comment_note`：`note_id -> note.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
-- `fk_comment_user`：`user_id -> user.id`，`ON UPDATE CASCADE`，SQL 中未显式声明删除规则
+- `fk_comment_user`：`user_id -> user.id`，`ON DELETE RESTRICT`，`ON UPDATE CASCADE`
 
 ## 实体快照
 

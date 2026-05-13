@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-12。
+已根据当前代码实现进度更新到 2026-05-13。
 
 ## 当前后端技术栈
 
@@ -38,6 +38,7 @@
 - `LoginController`
 - `AdminStatsController`
 - `AdminNoteController`
+- `AdminCommentController`
 - `AdminTestController`
 - `AuthTestController`
 - `UserController`
@@ -232,6 +233,20 @@
 - 返回：`Result.success()`
 - 状态：后台笔记管理页已接入真实删除操作
 
+### 后台评论治理流程
+
+- `GET /api/admin/comment`
+- `GET /api/admin/comment/note-titles`
+- `DELETE /api/admin/comment/{id}`
+- Controller：`AdminCommentController`
+- Service：`CommentServiceImpl.adminCommentList()`、`CommentServiceImpl.listAdminCommentNoteTitles()`、`CommentServiceImpl.adminDelete()`
+- Mapper：`CommentMapper`
+- SQL：`CommentMapper.xml`
+- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 列表返回：`PageResult<AdminCommentItemVO>`，包含评论 ID、笔记 ID、笔记标题、评论作者、评论内容和创建时间
+- 删除校验：`id` 必须为正整数，目标评论必须存在
+- 状态：后台评论管理页已接入真实筛选、分页和删除交互
+
 ## 当前分层现实
 
 - `controller`：已承载 HTTP 映射
@@ -255,7 +270,6 @@
 
 相对 PRD / MVP 目标，当前后端仍缺少：
 
-- 评论删除与评论归属校验收口
 - AI 问答 / 总结 / 思维导图接口
 - 更完整的异常场景联调和前端错误态收敛
 
@@ -270,7 +284,7 @@
 ## 建议的后续演进顺序
 
 1. 稳定登录与 JWT 基础设施
-2. 进入 Story 5.4 管理员删除评论
-3. 继续补齐剩余管理员治理接口
-4. 引入 AI 编排能力
+2. 进入 Story 6.1 基于笔记内容的 AI 对话
+3. 在 AI 主链路稳定后继续补齐总结与思维导图接口
+4. 继续补齐剩余管理员治理增强项
 5. 完善异常处理和文档同步

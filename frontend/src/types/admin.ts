@@ -12,3 +12,13 @@ export interface AdminStats {
   totalViews: number
   topCourses: AdminCourseStatsItem[]
 }
+
+export interface AdminCommentItem {
+  id: number
+  noteId: number
+  noteTitle: string
+  userId: number
+  username: string
+  content: string
+  createTime: string
+}
