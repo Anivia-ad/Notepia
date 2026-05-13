@@ -34,7 +34,12 @@ useChineseConversion(chineseMode)
     </el-tooltip>
 
     <el-tooltip :content="isDark ? '切换为浅色模式' : '切换为暗黑模式'" placement="left">
-      <button class="floating-action" type="button" @click="toggleTheme">
+      <button
+        class="floating-action"
+        type="button"
+        :aria-label="isDark ? '切换为浅色模式' : '切换为暗黑模式'"
+        @click="toggleTheme"
+      >
         <el-icon>
           <Sunny v-if="isDark" />
           <Moon v-else />

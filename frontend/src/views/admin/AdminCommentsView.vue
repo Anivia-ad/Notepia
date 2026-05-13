@@ -77,6 +77,8 @@ async function handleDelete(row: AdminCommentItem) {
     await adminDeleteComment(row.id)
     ElMessage.success('评论已删除')
     await Promise.all([loadComments(), loadNoteTitleOptions()])
+  } catch {
+    ElMessage.error('评论删除失败，请稍后重试')
   } finally {
     deletingId.value = null
   }

@@ -60,6 +60,7 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
       }
 
       document.documentElement.dataset.theme = mode
+      document.documentElement.classList.toggle('dark', mode === 'dark')
     },
     { immediate: true },
   )

@@ -46,12 +46,12 @@ function convertText(text: string, mode: ChineseMode) {
   return mode === 'traditional' ? toTraditional(text) : toSimplified(text)
 }
 
-function convertTextNode(node: Text, mode: ChineseMode) {
+function convertTextNode(node: Text, mode: ChineseMode, refreshOriginal = false) {
   if (shouldSkipTextNode(node)) {
     return
   }
 
-  if (!originalTexts.has(node)) {
+  if (refreshOriginal || !originalTexts.has(node)) {
     originalTexts.set(node, node.data)
   }
 
@@ -63,36 +63,93 @@ function convertTextNode(node: Text, mode: ChineseMode) {
   }
 }
 
-function convertRoot(root: HTMLElement, mode: ChineseMode) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+function collectTextNodes(root: Node) {
   const nodes: Text[] = []
+
+  if (root.nodeType === Node.TEXT_NODE) {
+    nodes.push(root as Text)
+    return nodes
+  }
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
 
   while (walker.nextNode()) {
     nodes.push(walker.currentNode as Text)
   }
 
-  nodes.forEach((node) => convertTextNode(node, mode))
+  return nodes
+}
+
+function convertRoot(root: HTMLElement, mode: ChineseMode) {
+  collectTextNodes(root).forEach((node) => convertTextNode(node, mode))
+}
+
+function convertMutationRecords(records: MutationRecord[], mode: ChineseMode) {
+  const addedNodes = new Set<Node>()
+  const changedTextNodes = new Set<Text>()
+
+  records.forEach((record) => {
+    if (record.type === 'characterData' && record.target.nodeType === Node.TEXT_NODE) {
+      changedTextNodes.add(record.target as Text)
+      return
+    }
+
+    record.addedNodes.forEach((node) => addedNodes.add(node))
+  })
+
+  addedNodes.forEach((node) => {
+    collectTextNodes(node).forEach((textNode) => convertTextNode(textNode, mode))
+  })
+
+  changedTextNodes.forEach((node) => convertTextNode(node, mode, true))
 }
 
 export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#app') {
   let observer: MutationObserver | undefined
   let pending = false
+  let pendingRecords: MutationRecord[] = []
 
-  function applyConversion() {
+  function getRoot() {
     if (typeof document === 'undefined') {
-      return
+      return null
     }
 
-    const root = document.querySelector<HTMLElement>(rootSelector)
+    return document.querySelector<HTMLElement>(rootSelector)
+  }
+
+  function observe(root: HTMLElement) {
+    observer?.observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+  }
+
+  function applyWithoutObserving(callback: () => void) {
+    const root = getRoot()
 
     if (!root) {
       return
     }
 
-    convertRoot(root, mode.value)
+    observer?.disconnect()
+    callback()
+    observe(root)
   }
 
-  function scheduleConversion() {
+  function applyConversion() {
+    const root = getRoot()
+
+    if (!root) {
+      return
+    }
+
+    applyWithoutObserving(() => convertRoot(root, mode.value))
+  }
+
+  function scheduleConversion(records: MutationRecord[] = []) {
+    pendingRecords.push(...records)
+
     if (pending) {
       return
     }
@@ -100,7 +157,16 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
     pending = true
     window.requestAnimationFrame(() => {
       pending = false
-      applyConversion()
+
+      const recordsToConvert = pendingRecords
+      pendingRecords = []
+
+      if (recordsToConvert.length === 0) {
+        applyConversion()
+        return
+      }
+
+      applyWithoutObserving(() => convertMutationRecords(recordsToConvert, mode.value))
     })
   }
 
@@ -108,22 +174,18 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
     void nextTick(() => {
       applyConversion()
 
-      const root = document.querySelector<HTMLElement>(rootSelector)
+      const root = getRoot()
 
       if (!root) {
         return
       }
 
       observer = new MutationObserver(scheduleConversion)
-      observer.observe(root, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      })
+      observe(root)
     })
   })
 
-  watch(mode, scheduleConversion)
+  watch(mode, () => scheduleConversion())
 
   onBeforeUnmount(() => {
     observer?.disconnect()
