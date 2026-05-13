@@ -161,11 +161,11 @@ onMounted(() => {
 <style scoped>
 .comments-section {
   margin-top: 32px;
-  border: 1px solid #d7e0e6;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 28px 24px 24px;
-  background: #ffffff;
-  box-shadow: 18px 20px 38px rgba(33, 48, 58, 0.06);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .comments-header {
@@ -178,19 +178,19 @@ onMounted(() => {
 
 .comments-header h2 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 24px;
   font-weight: 700;
 }
 
 .comments-header p {
   margin: 8px 0 0;
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
 }
 
 .comments-count {
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -201,7 +201,7 @@ onMounted(() => {
 
 .comment-editor-meta {
   margin-bottom: 10px;
-  color: #5f6d79;
+  color: var(--app-subtle);
   font-size: 14px;
 }
 
@@ -222,10 +222,10 @@ onMounted(() => {
 }
 
 .comment-card {
-  border: 1px solid #e2e9ee;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 16px 18px;
-  background: #fbfcfd;
+  background: var(--app-surface-soft);
 }
 
 .comment-card-meta {
@@ -233,18 +233,18 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 10px;
-  color: #6a7784;
+  color: var(--app-muted);
   font-size: 13px;
 }
 
 .comment-author {
-  color: #1f2b33;
+  color: var(--app-heading);
   font-weight: 700;
 }
 
 .comment-content {
   margin: 0;
-  color: #26343c;
+  color: var(--app-text);
   line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-word;

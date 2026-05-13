@@ -21,33 +21,64 @@
   --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
 }
 
-/* semantic color variables for this project */
 :root {
-  --color-background: var(--vt-c-white);
-  --color-background-soft: var(--vt-c-white-soft);
-  --color-background-mute: var(--vt-c-white-mute);
+  color-scheme: light;
+  --app-bg: #f5f7f9;
+  --app-surface: #ffffff;
+  --app-surface-soft: #fbfcfd;
+  --app-accent: #2f6f73;
+  --app-accent-strong: #255b5e;
+  --app-accent-soft: #eef4f1;
+  --app-heading: #172026;
+  --app-text: #26343c;
+  --app-muted: #66717d;
+  --app-subtle: #5f6b76;
+  --app-border: #d9e1e8;
+  --app-border-soft: #edf1f5;
+  --app-danger: #b42318;
+  --app-on-accent: #ffffff;
+  --app-shadow-soft: 18px 20px 38px rgba(33, 48, 58, 0.08);
 
-  --color-border: var(--vt-c-divider-light-2);
-  --color-border-hover: var(--vt-c-divider-light-1);
+  --color-background: var(--app-bg);
+  --color-background-soft: var(--app-surface);
+  --color-background-mute: var(--app-surface-soft);
 
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
+  --color-border: var(--app-border);
+  --color-border-hover: var(--app-accent);
+
+  --color-heading: var(--app-heading);
+  --color-text: var(--app-text);
 
   --section-gap: 160px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: var(--vt-c-black);
-    --color-background-soft: var(--vt-c-black-soft);
-    --color-background-mute: var(--vt-c-black-mute);
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #11181d;
+  --app-surface: #172127;
+  --app-surface-soft: #1d2a31;
+  --app-accent: #6bb6ad;
+  --app-accent-strong: #8ed0c8;
+  --app-accent-soft: #203a3b;
+  --app-heading: #edf7f5;
+  --app-text: #d7e4e1;
+  --app-muted: #9aa9a8;
+  --app-subtle: #a8b8b5;
+  --app-border: #31424a;
+  --app-border-soft: #273640;
+  --app-danger: #ff938a;
+  --app-on-accent: #0f1b1d;
+  --app-shadow-soft: 18px 20px 38px rgba(0, 0, 0, 0.22);
 
-    --color-border: var(--vt-c-divider-dark-2);
-    --color-border-hover: var(--vt-c-divider-dark-1);
+  --color-background: var(--app-bg);
+  --color-background-soft: var(--app-surface);
+  --color-background-mute: var(--app-surface-soft);
 
-    --color-heading: var(--vt-c-text-dark-1);
-    --color-text: var(--vt-c-text-dark-2);
-  }
+  --color-border: var(--app-border);
+  --color-border-hover: var(--app-accent);
+
+  --color-heading: var(--app-heading);
+  --color-text: var(--app-text);
 }
 
 *,

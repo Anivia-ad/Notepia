@@ -75,20 +75,20 @@ onMounted(() => {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .course-header h1 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 32px;
   line-height: 1.25;
 }
 
 .summary {
   margin: 12px 0 0;
-  color: #5f6b76;
+  color: var(--app-subtle);
 }
 
 .course-alert {
@@ -106,20 +106,20 @@ onMounted(() => {
   min-height: 140px;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid #d9e1e8;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 18px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .course-card h2 {
   margin: 0 0 10px;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 18px;
 }
 
 .course-card p {
   margin: 0;
-  color: #66717d;
+  color: var(--app-muted);
 }
 </style>

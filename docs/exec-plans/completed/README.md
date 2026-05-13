@@ -10,7 +10,8 @@
 本目录在任务完成后保存历史计划文件。
 
 ## 最后更新
-`/docs` 文档体系已于 2026-03-26 按 agent-first 方式重构。
+`/docs` 已完成计划目录已于 2026-05-13 补入首个完成的 Story 执行文件。
 
 ## 当前状态
-当前尚未提交任何已完成的执行计划。
+当前已归档完成计划：
+- [story-5.4-admin-comment-delete.md](./story-5.4-admin-comment-delete.md)

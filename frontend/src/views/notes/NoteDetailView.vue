@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import { getNoteDetail } from '@/api/note'
 import type { NoteDetail } from '@/types/note'
 import NoteCommentsSection from '@/components/notes/NoteCommentsSection.vue'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
+const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
 
 const note = ref<NoteDetail>()
 const loading = ref(false)
@@ -116,8 +119,9 @@ onMounted(() => {
           <MdPreview
             :model-value="normalizedContent"
             language="zh-CN"
-            preview-theme="github"
-            code-theme="github"
+            :theme="markdownTheme"
+            :preview-theme="markdownPreviewTheme"
+            :code-theme="markdownCodeTheme"
           />
         </section>
       </article>
@@ -139,9 +143,9 @@ onMounted(() => {
 }
 
 .back-button {
-  border-color: #d5dee5;
-  background: #ffffff;
-  color: #53616f;
+  border-color: var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-muted);
   font-weight: 600;
 }
 
@@ -156,13 +160,13 @@ onMounted(() => {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .note-detail h1 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 40px;
   font-weight: 650;
   letter-spacing: 0;
@@ -175,25 +179,32 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 10px;
   margin: 18px 0 0;
-  color: #66717d;
+  color: var(--app-muted);
   font-size: 14px;
 }
 
 .note-meta span {
-  border: 1px solid #dce5ea;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 5px 10px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .markdown-content-mask {
   position: relative;
   overflow: clip;
-  border: 1px solid #d7e0e6;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 34px 36px 42px;
-  background: #ffffff;
-  box-shadow: 18px 20px 38px rgba(33, 48, 58, 0.08);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
+}
+
+.markdown-content-mask :deep(.md-editor),
+.markdown-content-mask :deep(.md-editor-previewOnly),
+.markdown-content-mask :deep(.md-editor-content),
+.markdown-content-mask :deep(.md-editor-preview) {
+  background: transparent;
 }
 
 .markdown-content-mask :deep(.md-editor-preview-wrapper) {
@@ -203,7 +214,7 @@ onMounted(() => {
   max-width: none;
   padding: 0;
   background: transparent;
-  color: #1c2930;
+  color: var(--app-text);
   font-size: 17px;
   line-height: 1.86;
 }
@@ -217,17 +228,17 @@ onMounted(() => {
 .markdown-content-mask :deep(.md-editor-preview h2),
 .markdown-content-mask :deep(.md-editor-preview h3) {
   letter-spacing: 0;
-  color: #142127;
+  color: var(--app-heading);
 }
 
 .markdown-content-mask :deep(.md-editor-preview h1) {
-  border-bottom-color: #dbe5ea;
+  border-bottom-color: var(--app-border);
   font-size: 32px;
 }
 
 .markdown-content-mask :deep(.md-editor-preview h2) {
   margin-top: 34px;
-  border-bottom-color: #dbe5ea;
+  border-bottom-color: var(--app-border);
   font-size: 26px;
 }
 
@@ -238,14 +249,14 @@ onMounted(() => {
 
 .markdown-content-mask :deep(.md-editor-preview p),
 .markdown-content-mask :deep(.md-editor-preview li) {
-  color: #26343c;
+  color: var(--app-text);
 }
 
 .markdown-content-mask :deep(.md-editor-preview blockquote) {
-  border-left: 4px solid #2f6f73;
+  border-left: 4px solid var(--app-accent);
   border-radius: 0 8px 8px 0;
-  background: #f3f8f6;
-  color: #43535b;
+  background: var(--app-accent-soft);
+  color: var(--app-subtle);
 }
 
 .markdown-content-mask :deep(.md-editor-preview table) {

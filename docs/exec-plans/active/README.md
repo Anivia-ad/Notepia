@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-12 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐；Story 5.2、Story 5.3 已按代码事实关闭，下一条 Story 切换为 5.4。
+`/docs` active 执行计划已于 2026-05-13 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐；Story 5.4 已按代码事实关闭，下一条 Story 切换为 6.1。
 
 ## 当前状态
 当前已存在执行计划：
@@ -22,10 +22,10 @@
 - [story-4.1-comment-list.md](./story-4.1-comment-list.md)（最近完成的 Story，负责打通笔记详情页评论列表与评论发布主链路）
 - [story-5.1-admin-routes-layout.md](./story-5.1-admin-routes-layout.md)（最近完成的 Story，负责后台路由空间、布局骨架、后台登录和前端管理员守卫）
 - [story-5.2-admin-stats-cards.md](./story-5.2-admin-stats-cards.md)（最近完成的 Story，负责后台统计接口、仪表盘统计卡片和基础图表）
-- [story-5.4-admin-comment-delete.md](./story-5.4-admin-comment-delete.md)（当前 ready-for-dev Story，负责后台评论治理列表与管理员删除评论）
+- [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（当前 ready-for-dev Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
 
 当前推荐下一个动作：
-- 进入 `Story 5.4` 管理员删除评论：新增 `DELETE /api/admin/comment/{id}`，在 `/admin/comments` 展示评论治理列表并支持管理员删除。
+- 进入 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/note/{id}/ai/chat`，并在笔记详情页提供受笔记内容约束的 AI 问答入口。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 5.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -35,7 +35,7 @@
 - 暂无。
 
 当前 ready-for-dev Story：
-- `Story 5.4` 管理员删除评论。
+- `Story 6.1` 基于笔记内容的 AI 对话。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
@@ -51,6 +51,7 @@
 - 2026-05-09：`Story 5.1` 已完成集中验收；管理员不需要普通前台可见后台入口，该项不再作为剩余缺口。当前 deferred work 切换为 `Story 5.2` 后台统计接口与仪表盘实现。
 - 2026-05-12：`Story 5.2` deferred work 已关闭。`GET /api/admin/stats`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`frontend/src/api/admin.ts` 和 `frontend/src/views/admin/DashboardView.vue` 已共同形成后台统计闭环。
 - 2026-05-12：`Story 5.3` deferred work 已关闭。`DELETE /api/admin/note/{id}`、`NoteService.adminDelete()`、`frontend/src/views/admin/AdminNotesView.vue` 和后台笔记管理删除交互已在当前代码中落地。
+- 2026-05-13：`Story 5.4` deferred work 已关闭。`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 和 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理闭环。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
@@ -71,6 +72,7 @@
 - 2026-05-08：重新核对 `frontend/src/router/index.ts`、`frontend/src/App.vue`、`frontend/src/utils/auth.ts` 和 `frontend/src/views/admin/*`，确认后台路由空间、后台登录、后台布局、占位子页和前端管理员守卫已进入当前代码；`pnpm type-check` 通过，因此 Sprint 状态同步更新为 `epic-5 = in-progress`、`5-1-admin-routes-layout = in-progress`。
 - 2026-05-09：根据集中验收结论，Sprint 状态同步更新为 `5-1-admin-routes-layout = done`、`5-2-admin-stats-cards = ready-for-dev`。下一条具体功能 Story 切换为 `Story 5.2`。
 - 2026-05-12：重新核对 `backend/src/main/java/org/backend/controller/admin/AdminStatsController.java`、`backend/src/main/java/org/backend/controller/admin/AdminNoteController.java`、`backend/src/main/java/org/backend/service/impl/AdminStatsServiceImpl.java`、`backend/src/main/resources/org/backend/mapper/AdminMapper.xml`、`frontend/src/views/admin/DashboardView.vue` 与 `frontend/src/views/admin/AdminNotesView.vue`，确认 `Story 5.2`、`Story 5.3` 均已按当前代码事实落地；`pnpm type-check` 通过，因此 Sprint 状态同步更新为 `5-2-admin-stats-cards = done`、`5-3-admin-note-delete = done`、`5-4-admin-comment-delete = ready-for-dev`，下一条具体功能 Story 切换为 `Story 5.4`。
+- 2026-05-13：重新核对 `backend/src/main/java/org/backend/controller/admin/AdminCommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`backend/src/main/resources/org/backend/mapper/CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue`，确认 `Story 5.4` 已按当前代码事实完成；Sprint 状态同步更新为 `epic-5 = done`、`5-4-admin-comment-delete = done`、`epic-6 = in-progress`、`6-1-note-ai-chat = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.1`。
 - 2026-04-18：`pnpm build` 已通过；构建提示 Markdown 编辑器相关 chunk 偏大，后续可作为性能优化项处理。
 - 2026-04-19：笔记详情页 Markdown 渲染已切换到 `md-editor-v3` `MdPreview`，并清理项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 直接依赖；本轮 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 2026-04-19：发布页取消操作已改为清理本机草稿并重置表单 / 导入状态；本轮 `pnpm type-check` 通过，`pnpm build` 仍受当前沙箱 `spawn EPERM` 限制失败。

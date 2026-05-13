@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
@@ -18,9 +19,11 @@ import {
   loadNotePublishDraft,
   saveNotePublishDraft,
 } from '@/utils/noteDraft'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
+const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
 
 const formRef = ref<FormInstance>()
 const fileInputRef = ref<HTMLInputElement>()
@@ -317,8 +320,9 @@ onMounted(() => {
         <MdEditor
           v-model="form.content"
           language="zh-CN"
-          preview-theme="github"
-          code-theme="github"
+          :theme="markdownTheme"
+          :preview-theme="markdownPreviewTheme"
+          :code-theme="markdownCodeTheme"
           :toolbars-exclude="['github']"
           placeholder="# 写下你的课堂笔记"
           @on-save="saveDraft"
@@ -348,27 +352,27 @@ onMounted(() => {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #2f6f73;
+  color: var(--app-accent);
   font-weight: 700;
 }
 
 .publish-header h1 {
   margin: 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 32px;
   line-height: 1.25;
 }
 
 .summary {
   margin: 12px 0 0;
-  color: #5f6b76;
+  color: var(--app-subtle);
 }
 
 .publish-form {
-  border: 1px solid #d9e1e8;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 24px;
-  background: #ffffff;
+  background: var(--app-surface);
 }
 
 .form-grid {
@@ -387,11 +391,11 @@ onMounted(() => {
   gap: 14px;
   min-height: 92px;
   margin: 4px 0 18px;
-  border: 1px dashed #8fb7aa;
+  border: 1px dashed color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
   border-radius: 8px;
   padding: 18px;
-  background: #f4faf7;
-  color: #244743;
+  background: var(--app-accent-soft);
+  color: var(--app-text);
   cursor: pointer;
   transition:
     border-color 0.18s ease,
@@ -402,8 +406,8 @@ onMounted(() => {
 .markdown-import:hover,
 .markdown-import:focus-visible,
 .markdown-import.is-dragging {
-  border-color: #2f6f73;
-  background: #e9f5ef;
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
   outline: none;
   transform: translateY(-1px);
 }
@@ -417,8 +421,8 @@ onMounted(() => {
   width: 46px;
   height: 46px;
   border-radius: 8px;
-  background: #2f6f73;
-  color: #ffffff;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
   font-size: 24px;
 }
 
@@ -429,12 +433,12 @@ onMounted(() => {
 }
 
 .import-copy strong {
-  color: #172026;
+  color: var(--app-heading);
   font-size: 16px;
 }
 
 .import-copy span {
-  color: #5f6b76;
+  color: var(--app-subtle);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

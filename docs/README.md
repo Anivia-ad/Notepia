@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-09。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-13。
 
 ## 知识地图
 
@@ -64,6 +64,7 @@
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
+- 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/.env.example`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `MAIL_FROM` 环境变量说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
 - 当前前端视图目录已从 `frontend/src/views/users/*` 收敛为 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`，路由已按新目录组织

@@ -48,4 +48,42 @@
         join user u on c.user_id = u.id
         where c.id = #{id}
     </select>
+
+    <select id="selectAdminPage" resultType="org.backend.vo.AdminCommentItemVO">
+        select
+        c.id,
+        c.note_id,
+        n.title as note_title,
+        c.user_id,
+        u.username,
+        c.content,
+        c.create_time
+        from comment c
+        join note n on c.note_id = n.id
+        join user u on c.user_id = u.id
+        <where>
+            <if test="noteTitle != null and noteTitle != ''">
+                and n.title like concat('%', #{noteTitle}, '%')
+            </if>
+        </where>
+        order by c.create_time desc, c.id desc
+    </select>
+
+    <select id="selectAdminNoteTitles" resultType="java.lang.String">
+        select distinct n.title
+        from comment c
+        join note n on c.note_id = n.id
+        order by n.title asc
+    </select>
+
+    <select id="countById" resultType="java.lang.Integer">
+        select count(1)
+        from comment
+        where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from comment
+        where id = #{id}
+    </delete>
 </mapper>

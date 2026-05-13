@@ -2,7 +2,7 @@
 
 ## 状态
 
-`ready-for-dev`
+`done`
 
 ## 目标
 
