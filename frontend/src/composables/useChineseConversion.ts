@@ -6,6 +6,7 @@ const toTraditional = OpenCC.Converter({ from: 'cn', to: 'tw' })
 const toSimplified = OpenCC.Converter({ from: 'tw', to: 'cn' })
 
 const originalTexts = new WeakMap<Text, string>()
+const originalAttributes = new WeakMap<Element, Map<string, string>>()
 const ignoredTags = new Set([
   'INPUT',
   'KBD',
@@ -16,6 +17,7 @@ const ignoredTags = new Set([
   'SVG',
   'TEXTAREA',
 ])
+const convertibleAttributes = ['aria-label', 'content', 'placeholder', 'title']
 
 function shouldSkipTextNode(node: Text) {
   const parent = node.parentElement
@@ -37,13 +39,32 @@ function shouldSkipTextNode(node: Text) {
         '.md-editor-toolbar',
       ].join(','),
     ) ||
-      parent.closest(Array.from(ignoredTags).join(',')) ||
-      (!isMarkdownPreview && parent.closest('code,pre')),
+    parent.closest(Array.from(ignoredTags).join(',')) ||
+    (!isMarkdownPreview && parent.closest('code,pre')),
   )
 }
 
 function convertText(text: string, mode: ChineseMode) {
   return mode === 'traditional' ? toTraditional(text) : toSimplified(text)
+}
+
+function shouldSkipElement(element: Element) {
+  const tagName = element.tagName
+
+  return Boolean(
+    ignoredTags.has(tagName) ||
+    element.closest(
+      [
+        '[contenteditable="true"]',
+        '[data-no-chinese-convert]',
+        '.cm-editor',
+        '.md-editor-footer',
+        '.md-editor-input-wrapper',
+        '.md-editor-toolbar',
+      ].join(','),
+    ) ||
+    element.closest(Array.from(ignoredTags).join(',')),
+  )
 }
 
 function convertTextNode(node: Text, mode: ChineseMode, refreshOriginal = false) {
@@ -63,29 +84,75 @@ function convertTextNode(node: Text, mode: ChineseMode, refreshOriginal = false)
   }
 }
 
-function collectTextNodes(root: Node) {
+function convertElementAttributes(element: Element, mode: ChineseMode, refreshOriginal = false) {
+  if (shouldSkipElement(element)) {
+    return
+  }
+
+  convertibleAttributes.forEach((attribute) => {
+    const value = element.getAttribute(attribute)
+
+    if (!value?.trim()) {
+      return
+    }
+
+    let attributes = originalAttributes.get(element)
+
+    if (!attributes) {
+      attributes = new Map<string, string>()
+      originalAttributes.set(element, attributes)
+    }
+
+    if (refreshOriginal || !attributes.has(attribute)) {
+      attributes.set(attribute, value)
+    }
+
+    const originalValue = attributes.get(attribute) ?? value
+    const convertedValue = convertText(originalValue, mode)
+
+    if (value !== convertedValue) {
+      element.setAttribute(attribute, convertedValue)
+    }
+  })
+}
+
+function collectConvertibleNodes(root: Node) {
   const nodes: Text[] = []
+  const elements: Element[] = []
 
   if (root.nodeType === Node.TEXT_NODE) {
     nodes.push(root as Text)
-    return nodes
+    return { elements, nodes }
   }
 
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  if (root.nodeType === Node.ELEMENT_NODE) {
+    elements.push(root as Element)
+  }
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
 
   while (walker.nextNode()) {
-    nodes.push(walker.currentNode as Text)
+    if (walker.currentNode.nodeType === Node.TEXT_NODE) {
+      nodes.push(walker.currentNode as Text)
+      continue
+    }
+
+    elements.push(walker.currentNode as Element)
   }
 
-  return nodes
+  return { elements, nodes }
 }
 
 function convertRoot(root: HTMLElement, mode: ChineseMode) {
-  collectTextNodes(root).forEach((node) => convertTextNode(node, mode))
+  const { elements, nodes } = collectConvertibleNodes(root)
+
+  nodes.forEach((node) => convertTextNode(node, mode))
+  elements.forEach((element) => convertElementAttributes(element, mode))
 }
 
 function convertMutationRecords(records: MutationRecord[], mode: ChineseMode) {
   const addedNodes = new Set<Node>()
+  const changedElements = new Set<Element>()
   const changedTextNodes = new Set<Text>()
 
   records.forEach((record) => {
@@ -94,19 +161,29 @@ function convertMutationRecords(records: MutationRecord[], mode: ChineseMode) {
       return
     }
 
+    if (record.type === 'attributes' && record.target.nodeType === Node.ELEMENT_NODE) {
+      changedElements.add(record.target as Element)
+      return
+    }
+
     record.addedNodes.forEach((node) => addedNodes.add(node))
   })
 
   addedNodes.forEach((node) => {
-    collectTextNodes(node).forEach((textNode) => convertTextNode(textNode, mode))
+    const { elements, nodes } = collectConvertibleNodes(node)
+
+    nodes.forEach((textNode) => convertTextNode(textNode, mode))
+    elements.forEach((element) => convertElementAttributes(element, mode))
   })
 
   changedTextNodes.forEach((node) => convertTextNode(node, mode, true))
+  changedElements.forEach((element) => convertElementAttributes(element, mode, true))
 }
 
 export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#app') {
   let observer: MutationObserver | undefined
   let pending = false
+  let needsFullConversion = false
   let pendingRecords: MutationRecord[] = []
 
   function getRoot() {
@@ -122,6 +199,8 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
       childList: true,
       subtree: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: convertibleAttributes,
     })
   }
 
@@ -147,7 +226,8 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
     applyWithoutObserving(() => convertRoot(root, mode.value))
   }
 
-  function scheduleConversion(records: MutationRecord[] = []) {
+  function scheduleConversion(records: MutationRecord[] = [], forceFullConversion = false) {
+    needsFullConversion = needsFullConversion || forceFullConversion
     pendingRecords.push(...records)
 
     if (pending) {
@@ -158,10 +238,12 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
     window.requestAnimationFrame(() => {
       pending = false
 
+      const shouldConvertRoot = needsFullConversion
       const recordsToConvert = pendingRecords
       pendingRecords = []
+      needsFullConversion = false
 
-      if (recordsToConvert.length === 0) {
+      if (shouldConvertRoot || recordsToConvert.length === 0) {
         applyConversion()
         return
       }
@@ -180,12 +262,12 @@ export function useChineseConversion(mode: Ref<ChineseMode>, rootSelector = '#ap
         return
       }
 
-      observer = new MutationObserver(scheduleConversion)
+      observer = new MutationObserver((records) => scheduleConversion(records))
       observe(root)
     })
   })
 
-  watch(mode, () => scheduleConversion())
+  watch(mode, () => scheduleConversion([], true))
 
   onBeforeUnmount(() => {
     observer?.disconnect()
