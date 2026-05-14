@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { Moon, Sunny, Top, Switch } from '@element-plus/icons-vue'
 import { storeToRefs } from 'pinia'
-import { useChineseConversion } from '@/composables/useChineseConversion'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const uiPreferences = useUiPreferencesStore()
 const { chineseMode, isDark } = storeToRefs(uiPreferences)
 const { toggleChineseMode, toggleTheme } = uiPreferences
-
-useChineseConversion(chineseMode)
 </script>
 
 <template>

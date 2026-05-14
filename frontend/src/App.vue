@@ -5,14 +5,21 @@ import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
 import AppFloatingTools from '@/components/AppFloatingTools.vue'
 import GlobalNoteSearch from '@/components/GlobalNoteSearch.vue'
+import { useChineseConversion } from '@/composables/useChineseConversion'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import { getLoginUser, removeLoginUser } from '@/utils/auth'
 import type { LoginUser } from '@/types/user'
+import { storeToRefs } from 'pinia'
 
 const route = useRoute()
 const router = useRouter()
 const loginUser = ref<LoginUser | null>(getLoginUser())
+const uiPreferences = useUiPreferencesStore()
+const { chineseMode } = storeToRefs(uiPreferences)
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'))
+
+useChineseConversion(chineseMode)
 
 watch(
   () => route.fullPath,
