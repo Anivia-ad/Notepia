@@ -130,8 +130,8 @@
 - Markmap 思维导图渲染
 
 当前状态：
-- Epic 6 已在 Sprint 状态中切到 `in-progress`，但当前代码仍未落地 Spring AI 依赖、AI 控制器、AI 服务或详情页 AI 入口。
-- 下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
+- 当前代码仍未落地 Spring AI 依赖、AI 控制器、AI 服务或详情页 AI 入口。
+- Sprint 状态现已回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`，表示 AI 主线尚未开工但下一条 Story 已准备就绪。
 
 依赖关系：
 - 强依赖 Epic 2 的笔记详情与内容读取
