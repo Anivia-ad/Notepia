@@ -1,9 +1,5 @@
 package org.backend.utils;
 
-/**
- * JWT 工具类，负责生成与解析 JWT 令牌。
- */
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -18,55 +14,107 @@ import java.util.Map;
 
 @Component
 public class JwtUtils {
+    private static final String TOKEN_TYPE = "tokenType";
+    private static final String USER_TOKEN = "user";
+    private static final String ADMIN_TOKEN = "admin";
 
-    @Value("${jwt.secret}")
-    private String secret;
+    @Value("${notepia.jwt.user-secret-key}")
+    private String userSecret;
 
-    @Value("${jwt.expiration}")
-    private long expiration;
+    @Value("${notepia.jwt.admin-secret-key}")
+    private String adminSecret;
 
-    private SecretKey jwtKey;
+    @Value("${notepia.jwt.user-ttl}")
+    private long userTtl;
+
+    @Value("${notepia.jwt.admin-ttl}")
+    private long adminTtl;
+
+    private SecretKey userKey;
+    private SecretKey adminKey;
 
     @PostConstruct
     public void init() {
-        this.jwtKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.userKey = Keys.hmacShaKeyFor(userSecret.getBytes(StandardCharsets.UTF_8));
+        this.adminKey = Keys.hmacShaKeyFor(adminSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateJWT(Map<String, Object> claims) {
+    public String generateUserToken(Map<String, Object> claims) {
+        claims.put(TOKEN_TYPE, USER_TOKEN);
+        return generateJWT(claims, userKey, userTtl);
+    }
+
+    public String generateAdminToken(Map<String, Object> claims) {
+        claims.put(TOKEN_TYPE, ADMIN_TOKEN);
+        return generateJWT(claims, adminKey, adminTtl);
+    }
+
+    public Claims parseUserToken(String token) {
+        Claims claims = parseJWT(token, userKey);
+        validateTokenType(claims, USER_TOKEN);
+        return claims;
+    }
+
+    public Claims parseAdminToken(String token) {
+        Claims claims = parseJWT(token, adminKey);
+        validateTokenType(claims, ADMIN_TOKEN);
+        return claims;
+    }
+
+    public Integer getUserIdFromUserToken(String token) {
+        return getUserId(parseUserToken(token));
+    }
+
+    public Integer getRoleFromUserToken(String token) {
+        return getRole(parseUserToken(token));
+    }
+
+    public Integer getUserIdFromAdminToken(String token) {
+        return getUserId(parseAdminToken(token));
+    }
+
+    public Integer getRoleFromAdminToken(String token) {
+        return getRole(parseAdminToken(token));
+    }
+
+    private String generateJWT(Map<String, Object> claims, SecretKey key, long ttl) {
         return Jwts.builder()
                 .claims(claims)
-                .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(jwtKey)
+                .expiration(new Date(System.currentTimeMillis() + ttl))
+                .signWith(key)
                 .compact();
     }
 
-    public Claims parseJWT(String token) {
+    private Claims parseJWT(String token, SecretKey key) {
         return Jwts.parser()
-                .verifyWith(jwtKey)
+                .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
 
-    public Integer getUserId(String token) {
-        Claims claims = parseJWT(token);
+    private void validateTokenType(Claims claims, String expectedType) {
+        Object tokenType = claims.get(TOKEN_TYPE);
+        if (!expectedType.equals(tokenType)) {
+            throw new IllegalArgumentException("JWT tokenType 不匹配");
+        }
+    }
+
+    private Integer getUserId(Claims claims) {
         Object userId = claims.get("userId");
         if (userId == null) {
             return null;
         }
-
         if (userId instanceof Integer) {
             return (Integer) userId;
         }
         if (userId instanceof Number) {
             return ((Number) userId).intValue();
         }
-
         return Integer.valueOf(userId.toString());
     }
 
-    public Integer getRole(String token) {
-        Claims claims = parseJWT(token);
+    private Integer getRole(Claims claims) {
         Object role = claims.get("role");
         if (role == null) {
             return null;
@@ -79,5 +127,4 @@ public class JwtUtils {
         }
         throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
     }
-
 }

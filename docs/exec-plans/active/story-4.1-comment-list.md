@@ -40,7 +40,7 @@ Status: done
 
 ### Current Implementation Facts
 
-- 当前后端已新增 `CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml`；`GET /api/note/{noteId}/comments` 已落地，`POST /api/comments` 也已作为后续评论发布 Story 的前置实现起步。
+- 当前后端已新增 `CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml`；`GET /api/note/{noteId}/comments` 已落地，`POST /api/user/comments` 也已作为后续评论发布 Story 的前置实现起步。
 - 当前前端 `NoteDetailView.vue` 已完成笔记详情 Markdown 渲染与浏览量展示，并通过 `NoteCommentsSection` 接入评论列表与评论发布交互。
 - 当前 `Story 1.4` 已按当前已落地接口范围对齐为完成：笔记编辑 / 删除已做作者归属校验，评论发布不信任前端作者 ID；若未来新增学生侧评论删除能力，需继续复用同一 Service 约束。
 - 当前笔记详情公开可访问，因此评论列表查询默认应保持公开读取，避免先引入不必要的登录前置。
@@ -49,7 +49,7 @@ Status: done
 
 - 本 Story 原边界只要求评论列表读取；当前工作树顺手接入了评论发布前端交互，但不改变 `4.1` 的关闭依据仍是详情页评论展示闭环。
 - 评论列表接口应保持最小返回集，不在本 Story 中提前耦合后台管理字段或 AI 上下文拼接字段。
-- 当前代码库虽然已经顺手起了 `POST /api/comments`，但这不改变本 Story 的验收边界；`4.1` 关闭前，仍以详情页评论列表展示闭环为主。
+- 当前代码库虽然已经顺手起了 `POST /api/user/comments`，但这不改变本 Story 的验收边界；`4.1` 关闭前，仍以详情页评论列表展示闭环为主。
 
 ### Verification
 

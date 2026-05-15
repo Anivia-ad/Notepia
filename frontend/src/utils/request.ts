@@ -3,7 +3,7 @@ import type { AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
 import type { ApiResult } from '@/types/apiResult'
-import { getLoginUser, removeLoginUser } from '@/utils/auth'
+import { getAdminUser, getLoginUser, removeAdminUser, removeLoginUser } from '@/utils/auth'
 
 const request = axios.create({
   baseURL: '/api',
@@ -12,7 +12,8 @@ const request = axios.create({
 
 request.interceptors.request.use(
   (config) => {
-    const loginUser = getLoginUser()
+    const requestUrl = config.url || ''
+    const loginUser = requestUrl.startsWith('/admin/') ? getAdminUser() : getLoginUser()
 
     if (loginUser?.token) {
       config.headers.Authorization = `Bearer ${loginUser.token}`
@@ -31,12 +32,20 @@ request.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
-      removeLoginUser()
-      ElMessage.error('登录已过期，请重新登录')
+      const currentPath = router.currentRoute.value.fullPath
+      const isAdminRoute = currentPath.startsWith('/admin')
+
+      if (isAdminRoute) {
+        removeAdminUser()
+      } else {
+        removeLoginUser()
+      }
+
+      ElMessage.error(isAdminRoute ? '后台登录已过期，请重新登录' : '登录已过期，请重新登录')
       void router.push({
-        path: '/login',
+        path: isAdminRoute ? '/admin/login' : '/login',
         query: {
-          redirect: router.currentRoute.value.fullPath,
+          redirect: currentPath,
         },
       })
     } else if (error.response?.status === 403) {

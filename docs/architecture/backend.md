@@ -73,7 +73,8 @@
 
 当前已存在：
 
-- `LoginInterceptor`
+- `JwtTokenUserInterceptor`
+- `JwtTokenAdminInterceptor`
 - `JwtUtils`
 - `AuthTokenResolver`
 - `UserContextHolder`
@@ -149,13 +150,13 @@
 
 ### 笔记发布流程
 
-- `POST /api/note`
-- Controller：`NoteController`
+- `POST /api/user/note`
+- Controller：`UserNoteController`
 - DTO：`NoteCreateRequest`
 - Service：`NoteServiceImpl`
 - Mapper：`NoteMapper`、`CourseMapper`
 - SQL：`NoteMapper.xml`、`CourseMapper.xml`
-- 登录：命中 `LoginInterceptor`，从 `UserContextHolder` 读取当前用户 ID
+- 登录：命中 `JwtTokenUserInterceptor`，从 `UserContextHolder` 读取当前用户 ID
 - 校验：`title`、`content`、`courseId` 必填，课程必须存在
 - 写入：`note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`
 - 返回：`NoteCreateResponse`，包含新建笔记 ID
@@ -163,14 +164,14 @@
 
 ### 笔记编辑流程
 
-- `GET /api/note/{id}/edit`
-- `PUT /api/note/{id}`
-- Controller：`NoteController`
+- `GET /api/user/note/{id}/edit`
+- `PUT /api/user/note/{id}`
+- Controller：`UserNoteController`
 - DTO：`NoteUpdateRequest`
 - Service：`NoteServiceImpl`
 - Mapper：`NoteMapper`、`CourseMapper`
 - SQL：`NoteMapper.xml`、`CourseMapper.xml`
-- 登录：`GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 均命中 `LoginInterceptor`
+- 登录：`GET /api/user/note/{id}/edit` 与 `PUT /api/user/note/{id}` 均命中 `JwtTokenUserInterceptor`
 - 回显：`editDetail(id)` 查询 `NoteDetailVO`，校验当前用户是笔记作者，不递增浏览量
 - 更新：`update(id, request)` 校验当前用户、笔记存在性、作者归属和课程存在性
 - 写入：更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`
@@ -191,13 +192,13 @@
 
 ### 评论发布流程
 
-- `POST /api/comments`
-- Controller：`CommentController`
+- `POST /api/user/comments`
+- Controller：`UserCommentController`
 - DTO：`CommentCreateRequest`
 - Service：`CommentServiceImpl`
 - Mapper：`CommentMapper`、`NoteMapper`
 - SQL：`CommentMapper.xml`、`NoteMapper.xml`
-- 登录：命中 `LoginInterceptor`，从 `UserContextHolder` 读取当前用户 ID
+- 登录：命中 `JwtTokenUserInterceptor`，从 `UserContextHolder` 读取当前用户 ID
 - 校验：`noteId` 必填且为正整数、`content` 必填且最大 500 字符、目标笔记必须存在
 - 写入：`comment.note_id`、`comment.user_id`、`comment.content`、`comment.create_time`、`comment.update_time`
 - 返回：`CommentItemVO`，包含新建评论的最小展示字段集合
@@ -205,7 +206,7 @@
 
 ### 登录态验证流程
 
-- 写操作命中 `LoginInterceptor`
+- 用户端接口命中 `JwtTokenUserInterceptor`
 - `AuthTokenResolver` 从请求解析 Token
 - `JwtUtils` 解析 `userId` 与 `role`
 - `UserContextHolder` 保存当前用户上下文
@@ -218,7 +219,7 @@
 - Service：`AdminStatsServiceImpl`
 - Mapper：`AdminMapper`
 - SQL：`AdminMapper.xml`
-- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 保护：命中 `JwtTokenAdminInterceptor`
 - 返回：`AdminStatsVO`，包含 `totalUsers`、`totalNotes`、`totalComments`、`totalViews` 和 `topCourses`
 - 状态：前后端主链路已落地；后台仪表盘已接入统计卡片与课程分布图
 
@@ -228,7 +229,7 @@
 - Controller：`AdminNoteController`
 - Service：`NoteServiceImpl.adminDelete()`
 - Mapper：`NoteMapper`
-- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 保护：命中 `JwtTokenAdminInterceptor`
 - 校验：`id` 必须为正整数，目标笔记必须存在
 - 返回：`Result.success()`
 - 状态：后台笔记管理页已接入真实删除操作
@@ -242,7 +243,7 @@
 - Service：`CommentServiceImpl.adminCommentList()`、`CommentServiceImpl.listAdminCommentNoteTitles()`、`CommentServiceImpl.adminDelete()`
 - Mapper：`CommentMapper`
 - SQL：`CommentMapper.xml`
-- 保护：命中 `LoginInterceptor` 与 `AdminInterceptor`
+- 保护：命中 `JwtTokenAdminInterceptor`
 - 列表返回：`PageResult<AdminCommentItemVO>`，包含评论 ID、笔记 ID、笔记标题、评论作者、评论内容和创建时间
 - 删除校验：`id` 必须为正整数，目标评论必须存在
 - 状态：后台评论管理页已接入真实筛选、分页和删除交互

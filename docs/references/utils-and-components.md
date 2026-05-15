@@ -360,18 +360,22 @@ return Result.error("笔记不存在");
 JWT 生成与解析工具。
 
 核心能力：
-- 从 `jwt.secret` 初始化签名密钥。
-- 从 `jwt.expiration` 设置过期时间。
-- 生成包含自定义 claims 的 JWT。
-- 解析 token 并读取 `userId`、`role`。
+- 从 `notepia.jwt.user-secret-key` 和 `notepia.jwt.admin-secret-key` 初始化用户端 / 管理端签名密钥。
+- 从 `notepia.jwt.user-ttl` 和 `notepia.jwt.admin-ttl` 分别设置用户端 / 管理端过期时间。
+- 生成包含 `userId`、`role` 和 `tokenType` claims 的用户端 / 管理端 JWT。
+- 按 token 类型解析 token 并读取 `userId`、`role`。
 
 主要方法：
 
 ```java
-generateJWT(Map<String, Object> claims)
-parseJWT(String token)
-getUserId(String token)
-getRole(String token)
+generateUserToken(Map<String, Object> claims)
+generateAdminToken(Map<String, Object> claims)
+parseUserToken(String token)
+parseAdminToken(String token)
+getUserIdFromUserToken(String token)
+getRoleFromUserToken(String token)
+getUserIdFromAdminToken(String token)
+getRoleFromAdminToken(String token)
 ```
 
 使用示例：
@@ -419,7 +423,7 @@ if (token == null) {
 核心能力：
 - 使用 `ThreadLocal<CurrentUser>` 保存当前请求的用户信息。
 - 供 Service 层读取当前登录用户 ID 和角色。
-- 请求结束后由 `LoginInterceptor.afterCompletion()` 清理。
+- 请求结束后由对应 JWT 拦截器的 `afterCompletion()` 清理。
 
 主要方法：
 
@@ -501,26 +505,25 @@ Spring Security 基础配置。
 
 注意事项：
 - 当前项目认证仍由自定义 JWT 拦截器处理。
-- 不要误以为这里的 `permitAll()` 表示后台接口无保护；后台保护由 `LoginInterceptor` 和 `AdminInterceptor` 执行。
+- 不要误以为这里的 `permitAll()` 表示后台接口无保护；后台保护由 `JwtTokenUserInterceptor` 和 `JwtTokenAdminInterceptor` 执行。
 
 ### `backend/src/main/java/org/backend/utils/WebConfig.java`
 
 Spring MVC 拦截器注册配置。
 
 当前注册：
-- `LoginInterceptor` 作用于 `/api/**`，排除 `/api/user/login` 和 `/api/course/**`。
-- `AdminInterceptor` 作用于 `/api/admin/**`。
+- `JwtTokenUserInterceptor` 作用于 `/api/user/**`，排除 `/api/user/login`、`/api/user/register` 和 `/api/user/reset-password`。
+- `JwtTokenAdminInterceptor` 作用于 `/api/admin/**`，排除 `/api/admin/login`。
 
 注意事项：
-- 是否真正要求登录还会经过 `LoginInterceptor.shouldCheckLogin(...)` 的方法和路径判断。
-- 新增公开接口或后台接口时，需要同步检查这里和拦截器内部判断。
+- 新增用户侧受保护接口时，优先放到 `/api/user/**`；新增管理端接口时放到 `/api/admin/**`。
+- 如需新增公开接口，应避免误落入 `/api/user/**` 或 `/api/admin/**` 受保护命名空间。
 
-### `backend/src/main/java/org/backend/interceptor/LoginInterceptor.java`
+### `backend/src/main/java/org/backend/interceptor/JwtTokenUserInterceptor.java`
 
 登录校验拦截器。
 
 核心能力：
-- 判断当前请求是否需要登录。
 - 解析 Bearer Token。
 - 从 JWT 中读取 `userId` 与 `role`。
 - 写入 `UserContextHolder`。
@@ -528,20 +531,20 @@ Spring MVC 拦截器注册配置。
 - 请求结束后清理 `UserContextHolder`。
 
 当前需要登录的范围：
-- `/api/admin/**`
-- `GET /api/note/{id}/edit`
-- `POST /api/note**`
-- `PUT /api/note**`
-- `DELETE /api/note**`
-- `POST /api/comments**`
-- `PUT /api/comments**`
-- `DELETE /api/comments**`
+- `/api/user/profile`
+- `/api/user/stats`
+- `/api/user/notes`
+- `/api/user/note/**`
+- `/api/user/comments`
+- `/api/user/email`
+- `/api/user/account`
+- `/api/user/verification/send-code`
 
 注意事项：
-- 新增写接口时，要确认路径是否被当前规则覆盖。
-- 如果新增的公开 `POST` 接口不应登录，需要调整规则。
+- 新增学生侧写接口时，优先放到 `/api/user/**`，以复用现有拦截链路。
+- `/api/user/register`、`/api/user/login` 和 `/api/user/reset-password` 当前显式排除，不要求登录。
 
-### `backend/src/main/java/org/backend/interceptor/AdminInterceptor.java`
+### `backend/src/main/java/org/backend/interceptor/JwtTokenAdminInterceptor.java`
 
 管理员权限拦截器。
 

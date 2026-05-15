@@ -19,7 +19,7 @@
 
 ### 3.1 当前现实
 
-- 后端当前已实现 `GET /api/course`、`POST /api/user/login`、`POST /api/user/register`、`GET /api/note`、`GET /api/note/search`、`GET /api/note/{id}`、`POST /api/note`、`GET /api/note/{id}/edit`、`PUT /api/note/{id}` 和 `DELETE /api/note/{id}`，并具备基础 JWT / 管理员拦截能力
+- 后端当前已实现 `GET /api/course`、`POST /api/user/login`、`POST /api/user/register`、`GET /api/note`、`GET /api/note/search`、`GET /api/note/{id}`、`POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}` 和 `POST /api/user/comments`，并具备用户端 / 管理端双 JWT 拦截能力
 - 后端已有 `Course`、`Note`、`Comment`、`User`、`Result` 等基础实体
 - 前端已有 Vue 3 + Vite + TypeScript 项目，并已接入登录、注册、课程列表、笔记列表、笔记详情、顶部后端分页笔记搜索、`/note/publish` 发布页、`/notes/:id/edit` 编辑页和个人中心我的笔记删除流程；发布页已支持 Markdown 编辑和前端文件导入
 
@@ -182,9 +182,10 @@ JWT 中至少包含：
 
 - `GET /api/note`
 - `GET /api/note/{id}`
-- `POST /api/note`
-- `PUT /api/note/{id}`
-- `DELETE /api/note/{id}`
+- `POST /api/user/note`
+- `GET /api/user/note/{id}/edit`
+- `PUT /api/user/note/{id}`
+- `DELETE /api/user/note/{id}`
 - `DELETE /api/admin/note/{id}`
 
 ### 8.4 评论模块
@@ -198,7 +199,7 @@ JWT 中至少包含：
 目标接口：
 
 - `GET /api/note/{noteId}/comments`
-- `POST /api/comments`
+- `POST /api/user/comments`
 - `DELETE /api/admin/comment/{id}`
 
 ### 8.5 AI 模块
@@ -212,9 +213,9 @@ JWT 中至少包含：
 
 建议接口：
 
-- `POST /api/note/{id}/ai/chat`
-- `POST /api/note/{id}/ai/summary`
-- `POST /api/note/{id}/ai/mindmap`
+- `POST /api/user/note/{id}/ai/chat`
+- `POST /api/user/note/{id}/ai/summary`
+- `POST /api/user/note/{id}/ai/mindmap`
 
 ### 8.6 管理后台模块
 
@@ -348,9 +349,9 @@ JWT 中至少包含：
 - `/login`
 - `/courses`
 - `/notes`
-- `/note/:id`
+- `/notes/:id`
 - `/note/publish`
-- `/note/edit/:id`
+- `/notes/:id/edit`
 
 ### 12.2 管理页面
 

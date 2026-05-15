@@ -24,7 +24,7 @@
 | 前端应用 | 正式 Vue 页面已覆盖登录、注册、课程、笔记列表、顶部后端分页搜索、笔记详情、`/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心、详情页评论区、`/admin/login`、后台统计仪表盘、后台笔记管理页和后台评论管理页；AI、Markmap 流程仍未落地 | 下一阶段主线已切到 Story 6.1 基于笔记内容的 AI 对话，随后再进入总结与思维导图 |
 | 验证缺口 | Story 3.1 后端发布链路、Story 3.2 编辑链路、Story 3.4 发布页、Story 3.5 Markdown 导入、Story 5.2 后台统计页和 Story 5.3 后台笔记治理前端代码均已通过 `pnpm type-check` 或主路径核对，但后端测试仍受 Maven wrapper 启动问题限制，后台管理员链路集中验收记录仍主要依赖手工核对 | 后续修复 Maven wrapper 或在可用 Maven 环境复跑后端测试，并补后台治理相关 Story 的集中联调记录 |
 | 前端性能 | 2026-04-18 `pnpm build` 通过，但 Vite 提示 `NotePublishView` 和主 chunk 超过 500 kB；详情页已改用 `md-editor-v3` `MdPreview` 并清理项目显式 Markdown / KaTeX 直接依赖，但 `md-editor-v3` 仍可能保留相关传递依赖 | 后续可考虑对编辑器、预览器、语言包或 Markdown 相关依赖做动态加载 / manual chunks |
-| AI 集成 | `backend/pom.xml` 仍未引入 Spring AI 依赖，当前也没有 `POST /api/note/{id}/ai/*`、AI Service 或详情页 AI 入口；Markmap 渲染同样未开始 | 更新后的课程项目目标尚未实现；下一条主线继续保持为 Story 6.1 |
+| AI 集成 | `backend/pom.xml` 仍未引入 Spring AI 依赖，当前也没有 `POST /api/user/note/{id}/ai/*`、AI Service 或详情页 AI 入口；Markmap 渲染同样未开始 | 更新后的课程项目目标尚未实现；下一条主线继续保持为 Story 6.1 |
 | 异常处理 | 已存在 `GlobalExceptionHandler` 和 `BusinessException`，但仍缺少更完整的业务接口场景联调 | 接口增长后仍需持续验证失败响应是否稳定、可被前端消费 |
 
 ## 跟踪规则

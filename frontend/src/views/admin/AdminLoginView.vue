@@ -4,9 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
-import { login } from '@/api/user'
+import { adminLogin } from '@/api/adminAuth'
 import type { LoginRequest } from '@/types/user'
-import { isAdminUser, removeLoginUser, setLoginUser } from '@/utils/auth'
+import { isAdminUser, removeAdminUser, setAdminUser } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
@@ -35,15 +35,15 @@ async function handleLogin() {
 
   loading.value = true
   try {
-    const loginUser = await login(form)
+    const adminUser = await adminLogin(form)
 
-    if (!isAdminUser(loginUser)) {
-      removeLoginUser()
+    if (!isAdminUser(adminUser)) {
+      removeAdminUser()
       ElMessage.error('当前账号无后台访问权限')
       return
     }
 
-    setLoginUser(loginUser)
+    setAdminUser(adminUser)
     ElMessage.success('登录成功')
 
     const redirect =
