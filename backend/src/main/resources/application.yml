@@ -10,8 +10,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/notes?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8
-    username:
-    password:
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
   servlet:
     multipart:
       #单个文件大小限制
@@ -22,10 +22,10 @@ spring:
   # Redis 配置
   data:
     redis:
-      host: localhost
-      port: 6379
-      password:
-      database: 0
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
       timeout: 3000ms
       lettuce:
         pool:
@@ -45,23 +45,23 @@ spring:
   
   # 邮件配置
   mail:
-    host: smtp.163.com
-    port: 465
-    username:
-    password:
-    protocol: smtp
+    host: ${MAIL_HOST:smtp.163.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    protocol: ${MAIL_PROTOCOL:smtp}
     default-encoding: UTF-8
     properties:
       mail:
         smtp:
-          auth: true
+          auth: ${MAIL_SMTP_AUTH:true}
           starttls:
-            enable: false
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:false}
           ssl:
-            enable: true
+            enable: ${MAIL_SMTP_SSL_ENABLE:true}
           socketFactory:
             class: javax.net.ssl.SSLSocketFactory
-            port: 465
+            port: ${MAIL_PORT:465}
 
 app:
   mail:
@@ -76,5 +76,5 @@ mybatis:
     map-underscore-to-camel-case: true
 
 jwt:
-  secret:
+  secret: ${JWT_SECRET:}
   expiration: 86400000
