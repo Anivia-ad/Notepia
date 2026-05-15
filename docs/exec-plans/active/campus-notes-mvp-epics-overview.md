@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-13 按 Story 5.4 已落地和下一条 Story 切换到 6.1 重新对齐。
+初版创建于 2026-04-04；2026-05-15 按当前代码、Epic 6 实际未开工状态和下一条 Story 重新对齐。
 
 ## Epic 总览
 
@@ -128,6 +128,10 @@
 - 无依据问题的边界提示
 - 学习总结生成
 - Markmap 思维导图渲染
+
+当前状态：
+- Epic 6 已在 Sprint 状态中切到 `in-progress`，但当前代码仍未落地 Spring AI 依赖、AI 控制器、AI 服务或详情页 AI 入口。
+- 下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
 
 依赖关系：
 - 强依赖 Epic 2 的笔记详情与内容读取

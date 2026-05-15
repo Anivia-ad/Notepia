@@ -157,6 +157,22 @@ const viewNote = (id: number) => {
     auto;
 }
 
+:global(html[data-theme='dark']) .personal-center {
+  --pc-ink: var(--app-heading);
+  --pc-muted: var(--app-muted);
+  --pc-line: var(--app-border);
+  --pc-paper: var(--app-surface);
+  --pc-wash: var(--app-surface-soft);
+  --pc-accent: var(--app-accent);
+  --pc-accent-strong: var(--app-accent-strong);
+  --pc-danger: var(--app-danger);
+  --pc-gold: #ffd60a;
+  background:
+    radial-gradient(circle at 12% -10%, rgba(100, 210, 255, 0.16), transparent 30%),
+    radial-gradient(circle at 92% 4%, rgba(94, 92, 230, 0.12), transparent 26%),
+    linear-gradient(180deg, #2c2c2e 0%, var(--app-bg) 28%, #111113 100%);
+}
+
 .header-panel {
   grid-column: 1 / -1;
 }
@@ -168,6 +184,15 @@ const viewNote = (id: number) => {
   border: 1px solid var(--pc-line);
   border-radius: 8px;
   box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
+}
+
+:global(html[data-theme='dark']) .navigation {
+  background: rgba(44, 44, 46, 0.72);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.32),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
+  -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
 }
 
 .tab-container {
@@ -210,6 +235,14 @@ const viewNote = (id: number) => {
   border-radius: 8px;
   text-align: center;
   box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
+}
+
+:global(html[data-theme='dark']) .tab-placeholder {
+  box-shadow:
+    0 22px 58px rgba(0, 0, 0, 0.34),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
+  -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
 }
 
 @media (max-width: 1200px) {

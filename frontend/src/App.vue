@@ -114,13 +114,18 @@ async function handleUserCommand(command: string) {
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid var(--app-border);
   padding: 16px 24px;
-  background: var(--app-surface);
+  background: var(--app-surface-elevated);
+  backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
+  -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
 }
 
 .brand {
@@ -207,6 +212,19 @@ nav a.router-link-active {
 .login-link {
   color: var(--app-accent);
   font-weight: 700;
+}
+
+:global(html[data-theme='dark'] .app-shell) {
+  background:
+    radial-gradient(circle at 16% -8%, rgba(100, 210, 255, 0.18), transparent 28%),
+    radial-gradient(circle at 86% 8%, rgba(94, 92, 230, 0.12), transparent 24%),
+    linear-gradient(180deg, #2c2c2e 0%, var(--app-bg) 26%, #111113 100%);
+}
+
+:global(html[data-theme='dark'] .app-header) {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  background: rgba(28, 28, 30, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
 }
 
 @media (max-width: 640px) {
