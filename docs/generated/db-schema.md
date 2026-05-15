@@ -196,6 +196,6 @@
 
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/note`、`GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`DELETE /api/note/{id}`、`GET /api/note/{noteId}/comments` 和 `POST /api/comments` 已实现。
+- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}`、`GET /api/note/{noteId}/comments` 和 `POST /api/user/comments` 已实现。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
 - 基于 JustAuth 的第三方登录尚未落地；当前仅前置落地了 `user_oauth_account` 的 Flyway 迁移脚本，实体、Mapper 和正式接口仍未实现。

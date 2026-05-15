@@ -10,7 +10,8 @@
 本目录中的快照都应当能够从代码或数据库定义重新推导出来。
 
 ## 最后更新
-`/docs/generated` 已于 2026-04-13 按当前代码与 schema 快照对齐。
+`/docs/generated` 已于 2026-05-15 按当前代码与 schema 快照对齐。
 
 ## 内容
 - [db-schema.md](./db-schema.md)：基于当前已提交 SQL 快照、后端实体和 Mapper XML 的 schema 快照，并补充代码/实体差异
+- [api-paths.md](./api-paths.md)：基于当前后端控制器映射导出的 API 路径快照

@@ -20,7 +20,7 @@
 
 ## 推荐实施顺序
 
-当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4 已完成。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；第三方登录账号绑定表迁移脚本已入仓但基于 JustAuth 的正式登录仍未实现。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页和后台评论管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与对应前端交互均已落地。`backend/pom.xml` 当前仍未引入 Spring AI 依赖，代码中也没有 `POST /api/note/{id}/ai/*` 或详情页 AI 面板，因此下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
+当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4 已完成。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；第三方登录账号绑定表迁移脚本已入仓但基于 JustAuth 的正式登录仍未实现。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/user/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页和后台评论管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与对应前端交互均已落地。`backend/pom.xml` 当前仍未引入 Spring AI 依赖，代码中也没有 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板，因此下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
 
 认证侧后续 UI 计划：第三方登录正式接入时，同步改造 `/login` 页面，在账号密码输入框区域底部增加第三方平台登录按钮区，用于展示当前支持的 `Google`、`GitHub` 等 provider 入口；该项属于认证增强体验，不改变当前主线已切到 `Story 6.1`。
 

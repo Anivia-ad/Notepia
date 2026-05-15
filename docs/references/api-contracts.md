@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-12。
+已根据当前代码实现进度更新到 2026-05-15。
 
 ## 响应包裹结构
 
@@ -254,9 +254,9 @@
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `POST` | `/api/note/{id}/ai/chat` | 计划纳入 MVP |
-| `POST` | `/api/note/{id}/ai/summary` | 计划纳入 MVP |
-| `POST` | `/api/note/{id}/ai/mindmap` | 计划纳入 MVP |
+| `POST` | `/api/user/note/{id}/ai/chat` | 计划纳入 MVP |
+| `POST` | `/api/user/note/{id}/ai/summary` | 计划纳入 MVP |
+| `POST` | `/api/user/note/{id}/ai/mindmap` | 计划纳入 MVP |
 
 ## Markdown 导入契约
 

@@ -16,7 +16,7 @@
 
 ## 验收标准
 
-1. 后端提供 `DELETE /api/admin/comment/{id}`，接口位于 `/api/admin/**` 下，并继续经过 `LoginInterceptor` 与 `AdminInterceptor` 保护。
+1. 后端提供 `DELETE /api/admin/comment/{id}`，接口位于 `/api/admin/**` 下，并继续经过 `JwtTokenAdminInterceptor` 保护。
 2. 匿名访问管理员评论删除接口返回 `401`，学生账号访问返回 `403`，管理员账号可删除成功。
 3. 后端提供后台评论列表查询能力，供 `/admin/comments` 页面展示真实评论数据；列表至少包含评论 ID、笔记 ID 或笔记标题、评论作者、评论内容和创建时间。
 4. 后端评论治理查询与删除逻辑放在 Service / Mapper 分层中，不在 Controller 直接拼装复杂 SQL。
@@ -46,7 +46,7 @@
 ## 代码入口
 
 - 后端权限入口：`backend/src/main/java/org/backend/utils/WebConfig.java`
-- 后端管理员保护：`backend/src/main/java/org/backend/interceptor/AdminInterceptor.java`
+- 后端管理员保护：`backend/src/main/java/org/backend/interceptor/JwtTokenAdminInterceptor.java`
 - 后端评论控制器：`backend/src/main/java/org/backend/controller/CommentController.java`
 - 后端评论服务：`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`
 - 后端评论 SQL：`backend/src/main/resources/org/backend/mapper/CommentMapper.xml`
