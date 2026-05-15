@@ -6,11 +6,7 @@ package org.backend.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import org.backend.dto.ChangeEmailRequest;
-import org.backend.dto.LoginRequest;
-import org.backend.dto.RegisterRequest;
-import org.backend.dto.ResetPasswordRequest;
-import org.backend.dto.UpdateUserRequest;
+import org.backend.dto.*;
 import org.backend.entity.User;
 import org.backend.enums.VerificationPurpose;
 import org.backend.exception.BusinessException;
@@ -158,7 +154,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 获取当前登录用户的笔记列表
      *
-     * @param userId 当前登录用户 ID
+     * @param userId   当前登录用户 ID
      * @param courseId 课程 ID，可为空
      * @return List<NoteListItemVO>
      */
@@ -348,7 +344,7 @@ public class UserServiceImpl implements UserService {
         claims.put("userId", user.getId());
         claims.put("role", user.getRole());
 
-        String token = jwtUtils.generateJWT(claims);
+        String token = jwtUtils.generateUserToken(claims);
 
         return new LoginResponse(
                 token,

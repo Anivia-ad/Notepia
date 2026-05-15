@@ -16,7 +16,7 @@
 
 ## 验收标准
 
-1. 后端提供 `GET /api/admin/stats`，接口位于 `/api/admin/**` 下，并继续经过 `LoginInterceptor` 与 `AdminInterceptor` 保护。
+1. 后端提供 `GET /api/admin/stats`，接口位于 `/api/admin/**` 下，并继续经过 `JwtTokenAdminInterceptor` 保护。
 2. 匿名访问统计接口返回 `401`，学生账号访问统计接口返回 `403`，管理员账号可获得成功响应。
 3. 响应使用 `Result.success(data)` 包装，`data` 至少包含 4 个统计卡片所需字段，例如用户数、笔记数、评论数、总浏览量。
 4. 后端统计 SQL 使用 MyBatis XML 或既有 Mapper 分层实现，复杂聚合不写在 Controller 中。
@@ -46,7 +46,7 @@
 ## 代码入口
 
 - 后端权限入口：`backend/src/main/java/org/backend/utils/WebConfig.java`
-- 后端管理员保护：`backend/src/main/java/org/backend/interceptor/AdminInterceptor.java`
+- 后端管理员保护：`backend/src/main/java/org/backend/interceptor/JwtTokenAdminInterceptor.java`
 - 后端测试控制器参考：`backend/src/main/java/org/backend/controller/AdminTestController.java`
 - 统计 SQL 参考：`backend/src/main/resources/org/backend/mapper/AdminMapper.xml`
 - 前端后台路由：`frontend/src/router/index.ts`

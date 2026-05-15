@@ -1,4 +1,4 @@
-import { isAdmin, isLoggedIn } from '@/utils/auth'
+import { isAdminLoggedIn, isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
 
@@ -161,20 +161,29 @@ const router = createRouter({
 
 // 每次页面跳转前，先检查用户是否有权限进入目标页面。
 router.beforeEach((to) => {
+  const isAdminRoute = to.path.startsWith('/admin')
+
   // 需要登录的页面，未登录就去登录页
-  if (to.meta.requireAuth && !isLoggedIn()) {
+  if (to.meta.requireAuth && isAdminRoute && !isAdminLoggedIn()) {
     return {
-      path: to.path.startsWith('/admin') ? '/admin/login' : '/login',
+      path: '/admin/login',
       query: { redirect: to.fullPath },
     }
   }
 
-  if (to.meta.adminPublicOnly && isLoggedIn()) {
-    return isAdmin() ? '/admin/dashboard' : '/courses'
+  if (to.meta.requireAuth && !isAdminRoute && !isLoggedIn()) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+    }
   }
 
-  if (to.meta.requireAdmin && !isAdmin()) {
-    return '/courses'
+  if (to.meta.adminPublicOnly && isAdminLoggedIn()) {
+    return '/admin/dashboard'
+  }
+
+  if (to.meta.requireAdmin && !isAdminLoggedIn()) {
+    return '/admin/login'
   }
 
   // 只给未登录用户看的页面，已登录就去课程页

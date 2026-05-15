@@ -6,7 +6,7 @@
 
 ## 目标
 
-在当前笔记详情、评论互动和后台治理闭环已稳定的基础上，补齐 AI 学习助手主入口：后端提供受当前笔记 Markdown 内容约束的 `POST /api/note/{id}/ai/chat`，前端在笔记详情页提供 AI 对话入口，让用户围绕当前笔记内容提问并获得受约束的回答。
+在当前笔记详情、评论互动和后台治理闭环已稳定的基础上，补齐 AI 学习助手主入口：后端提供受当前笔记 Markdown 内容约束的 `POST /api/user/note/{id}/ai/chat`，前端在笔记详情页提供 AI 对话入口，让用户围绕当前笔记内容提问并获得受约束的回答。
 
 ## Story 边界
 
@@ -16,7 +16,7 @@
 
 ## 验收标准
 
-1. 后端提供 `POST /api/note/{id}/ai/chat`，匿名访问返回 `401`，登录用户可访问。
+1. 后端提供 `POST /api/user/note/{id}/ai/chat`，匿名访问返回 `401`，登录用户可访问。
 2. AI 输入上下文必须来自当前笔记 Markdown 内容与用户当前问题，不允许脱离当前笔记进行开放域回答。
 3. 当问题与笔记内容不相关或笔记信息不足时，接口明确返回“无法根据当前笔记确定”的约束性回答，而不是编造事实。
 4. 后端 AI 编排遵循当前项目技术边界，优先使用 Spring AI，不引入额外重型对话框架。
@@ -26,7 +26,7 @@
 ## 建议任务
 
 - [ ] 后端 AI 对话接口
-  - [ ] 新增 `POST /api/note/{id}/ai/chat`。
+  - [ ] 新增 `POST /api/user/note/{id}/ai/chat`。
   - [ ] 新增 AI 对话请求 DTO 与响应 VO。
   - [ ] 在 Service 层读取当前笔记正文并组装受限提示词。
   - [ ] 接入 Spring AI，并为上下文不足场景提供稳定兜底文案。
@@ -44,7 +44,7 @@
 
 - 后端笔记接口：`backend/src/main/java/org/backend/controller/NoteController.java`
 - 后端笔记服务：`backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`
-- 后端登录保护：`backend/src/main/java/org/backend/interceptor/LoginInterceptor.java`
+- 后端登录保护：`backend/src/main/java/org/backend/interceptor/JwtTokenUserInterceptor.java`
 - 前端详情页：`frontend/src/views/notes/NoteDetailView.vue`
 - 前端笔记 API：`frontend/src/api/note.ts`
 - 产品范围：`docs/product-specs/ai-chat.md`

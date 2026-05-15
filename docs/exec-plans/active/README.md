@@ -25,7 +25,7 @@
 - [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（当前 ready-for-dev Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
 
 当前推荐下一个动作：
-- 进入 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/note/{id}/ai/chat`，并在笔记详情页提供受笔记内容约束的 AI 问答入口。
+- 进入 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/user/note/{id}/ai/chat`，并在笔记详情页提供受笔记内容约束的 AI 问答入口。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 5.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -39,11 +39,11 @@
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
-- Story 3.4 的编辑模式已明确拆分到 Story 3.2，因为该能力依赖后续 `PUT /api/note/{id}` 与归属校验。
+- Story 3.4 的编辑模式已明确拆分到 Story 3.2，因为该能力依赖后续 `PUT /api/user/note/{id}` 与归属校验。
 - Story 3.5 剩余 deferred work 已关闭：异常场景手工验收确认非法扩展名、空文件和读取失败提示均正常。
 - Story 3.2 的编辑接口、编辑回显和编辑页直达路径已完成；应用内入口后续由个人中心 / 我的笔记承接，不阻塞当前 Story。
 - Story 3.3 的独立 Story 文件已完成收尾并转为已完成状态。
-- 2026-04-24 关闭个人中心删除能力缺口：`DELETE /api/note/{id}`、删除确认、成功提示和列表刷新均已在当前代码中落地。
+- 2026-04-24 关闭个人中心删除能力缺口：`DELETE /api/user/note/{id}`、删除确认、成功提示和列表刷新均已在当前代码中落地。
 - 2026-04-24 关闭编辑页应用内入口缺口：个人中心“我的笔记”列表已提供编辑入口并直达 `/notes/:id/edit`。
 - 2026-05-04：评论详情页 deferred work 已关闭。`frontend/src/api/comment.ts`、`frontend/src/components/notes/NoteCommentsSection.vue` 与 `frontend/src/views/notes/NoteDetailView.vue` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
 - 2026-05-04：评论发布前端入口 deferred work 已关闭。详情页已提供评论输入、提交与成功后刷新；当前剩余评论相关缺口转为后续可能新增的评论删除治理能力，而非详情页闭环缺口。
@@ -52,16 +52,16 @@
 - 2026-05-12：`Story 5.2` deferred work 已关闭。`GET /api/admin/stats`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`frontend/src/api/admin.ts` 和 `frontend/src/views/admin/DashboardView.vue` 已共同形成后台统计闭环。
 - 2026-05-12：`Story 5.3` deferred work 已关闭。`DELETE /api/admin/note/{id}`、`NoteService.adminDelete()`、`frontend/src/views/admin/AdminNotesView.vue` 和后台笔记管理删除交互已在当前代码中落地。
 - 2026-05-13：`Story 5.4` deferred work 已关闭。`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 和 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理闭环。
-- 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes`，确认当前工作区仍未引入 Spring AI 依赖，也不存在 `POST /api/note/{id}/ai/*` 或详情页 AI 入口；Epic 6 仍未进入实现态，下一条具体功能 Story 继续保持为 `Story 6.1`。
+- 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes`，确认当前工作区仍未引入 Spring AI 依赖，也不存在 `POST /api/user/note/{id}/ai/*` 或详情页 AI 入口；Epic 6 仍未进入实现态，下一条具体功能 Story 继续保持为 `Story 6.1`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
 - 顶部搜索已按当前代码从 `GET /api/note/search-index` + Fuse.js 本地索引，调整为 `GET /api/note/search` 后端分页搜索；`GlobalNoteSearch` 通过组合式函数请求搜索结果，下拉面板每页展示 6 条，并继续避免调用详情接口递增浏览量。
-- `POST /api/note` 后端发布链路已在当前 main 工作区代码中落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteService.create()`、课程存在性校验和 `NoteMapper.insert()`，并已通过前后端联调验收。
+- `POST /api/user/note` 后端发布链路已在当前 main 工作区代码中落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteService.create()`、课程存在性校验和 `NoteMapper.insert()`，并已通过前后端联调验收。
 - `/note/publish` 前端发布页已在当前 main 工作区代码中落地，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页，并已通过前后端联调验收。
 - Markdown 文件导入已在发布页中落地，采用前端 `FileReader` 回填编辑器，不涉及后端上传或对象存储；合法导入并发布主路径已通过前后端联调。
 - 2026-04-19：Story 3.5 Markdown 导入异常场景手工验收已完成，非法扩展名、空文件和读取失败提示均正常；随后已进入并完成 Story 3.2。
-- 2026-04-19：Story 3.2 编辑自己的笔记已完成，包含 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页和编辑保存联调；下一条实现型 Story 明确为 Story 3.3。
+- 2026-04-19：Story 3.2 编辑自己的笔记已完成，包含 `GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页和编辑保存联调；下一条实现型 Story 明确为 Story 3.3。
 - 2026-04-20：已确认 `_bmad/bmm/config.yaml` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml` 均存在；Sprint 状态已与 active 计划、Sprint Plan、Story Order 和 Story 完成跟踪表重新对齐。
 - 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除自己的笔记已在当前 main 工作区代码中完成；Sprint 状态同步更新为 `3-3-note-delete-own = done`、`1-4-note-comment-ownership = in-progress`。
 - 2026-04-24：基于当前 Story 顺序和已完成范围，下一条具体功能 Story 明确调整为 Story 4.1 评论列表查询。

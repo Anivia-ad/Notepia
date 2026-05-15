@@ -169,7 +169,7 @@
 认证补充状态：
 
 - `POST /api/user/register`、前端 `/register` 页面、`RegisterRequest`、`User.email`、默认学生角色和默认头像写入已在当前代码中落地。
-- `POST /api/user/register` 会进入 `LoginInterceptor` 拦截器链，但当前 `shouldCheckLogin()` 只检查 `/api/admin/**` 与 note/comment 写操作，因此注册接口仍是公开可用接口。
+- `POST /api/user/register` 当前已从 `JwtTokenUserInterceptor` 的受保护范围中显式排除，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
 - `POST /api/verification/send-code`、前端注册 / 找回密码 / 安全设置验证码调用、Redis 验证码存储以及 SMTP 本地 dev profile 配置已在当前代码中落地；验证码属于认证增强能力，当前不改变下一条实现型 Story，继续作为 Epic 1 已实现能力的一部分服务后续主线。
 - 第三方登录仍处于后续规划阶段；接入 JustAuth 时需同步改造 `/login` 页面，在账号密码输入区底部增加第三方平台按钮区，只展示当前已启用的 provider，作为认证增强体验一并验收。
@@ -200,7 +200,7 @@
 - `frontend/src/router/index.ts` 已注册 `/note/publish`，并通过 `meta.requireAuth` 做前端登录守卫。
 - `frontend/src/views/notes/NotePublishView.vue` 已落地发布页面，包含课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页。
 - 发布页取消操作当前会清理本机草稿并重置标题、正文、课程、导入文件名和拖拽态。
-- Story 3.4 当前为 `done`：发布页已落地，2026-04-19 `pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境仍受 `spawn EPERM` 限制失败。前后端联调测试确认 `/note/publish` 可创建笔记，选择课程，编辑 Markdown 正文，导入 Markdown 文件，提交到 `POST /api/note`，成功后跳转到笔记详情页并可读取内容。编辑模式已明确拆分到 Story 3.2。
+- Story 3.4 当前为 `done`：发布页已落地，2026-04-19 `pnpm type-check` 通过；完整 `pnpm build` 在当前沙箱环境仍受 `spawn EPERM` 限制失败。前后端联调测试确认 `/note/publish` 可创建笔记，选择课程，编辑 Markdown 正文，导入 Markdown 文件，提交到 `POST /api/user/note`，成功后跳转到笔记详情页并可读取内容。编辑模式已明确拆分到 Story 3.2。
 
 Markdown 导入状态：
 
@@ -209,13 +209,13 @@ Markdown 导入状态：
 
 笔记编辑状态：
 
-- Story 3.2 当前为 `done`：后端已实现 `GET /api/note/{id}/edit` 编辑回显接口和 `PUT /api/note/{id}` 更新接口，编辑回显不递增浏览量，更新接口会校验登录态、笔记作者归属和课程存在性，并更新 `title`、`content`、`course_id`、`update_time`。
+- Story 3.2 当前为 `done`：后端已实现 `GET /api/user/note/{id}/edit` 编辑回显接口和 `PUT /api/user/note/{id}` 更新接口，编辑回显不递增浏览量，更新接口会校验登录态、笔记作者归属和课程存在性，并更新 `title`、`content`、`course_id`、`update_time`。
 - 前端已新增 `/notes/:id/edit` 编辑页，接入 `getNoteEditDetail()` 回显和 `updateNote()` 保存；前后端联调确认笔记回显与编辑更新均正常。
 - Story 3.2 code review 发现的 `update()` 未登录空值保护已修复；详情页 / 个人中心编辑入口后续作为入口增强补齐。
 
 笔记删除状态：
 
-- Story 3.3 当前为 `done`：后端已实现 `DELETE /api/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新。
+- Story 3.3 当前为 `done`：后端已实现 `DELETE /api/user/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新。
 - 2026-04-24 本轮验证：`frontend` 目录下 `pnpm type-check` 通过；`backend` 目录下 `.\mvnw.cmd -q test` 仍因 Maven wrapper 启动失败未通过。
 
 当前 Story 3.1 状态：
@@ -224,13 +224,13 @@ Markdown 导入状态：
 
 已核对代码事实：
 
-- `POST /api/note` 已在 `NoteController` 中落地。
+- `POST /api/user/note` 已在 `UserNoteController` 中落地。
 - `NoteCreateRequest` 已校验 `title`、`content`、`courseId`。
 - `NoteServiceImpl.create()` 已从 `UserContextHolder` 读取当前用户，不信任前端作者 ID。
 - 发布前已通过 `CourseMapper.countById()` 校验课程存在。
 - `NoteMapper.insert()` 已写入 `title`、`content`、`user_id`、`course_id`、`view_count`、`create_time`、`update_time` 并回填新笔记 ID。
 - 当前自动化测试仍受环境限制：`mvnw.cmd test` 在 PowerShell 环境中未能启动 Maven wrapper，系统 `mvn` 不可用。
-- 2026-04-19 前后端联调测试确认：有效学生可通过发布页调用 `POST /api/note` 创建笔记，成功后跳转到详情页，并可通过 `GET /api/note/{id}` 读取 Markdown 正文。
+- 2026-04-19 前后端联调测试确认：有效学生可通过发布页调用 `POST /api/user/note` 创建笔记，成功后跳转到详情页，并可通过 `GET /api/note/{id}` 读取 Markdown 正文。
 
 当前进行中 Story：
 
@@ -246,7 +246,7 @@ Markdown 导入状态：
 
 当前下一条具体功能 Story：
 
-- Story 6.1 基于笔记内容的 AI 对话：新增 `POST /api/note/{id}/ai/chat`，基于当前笔记 Markdown 内容返回受约束的 AI 回答。
+- Story 6.1 基于笔记内容的 AI 对话：新增 `POST /api/user/note/{id}/ai/chat`，基于当前笔记 Markdown 内容返回受约束的 AI 回答。
 
 原因：
 
@@ -259,7 +259,7 @@ Markdown 导入状态：
 - Story 1.4 已按当前已落地接口范围对齐为完成：笔记编辑 / 删除已做作者归属校验，评论发布不信任前端作者 ID；若未来新增学生侧评论删除能力，需继续复用同一 Service 约束。
 - 当前评论域已形成最小闭环：`CommentController`、`CommentServiceImpl`、`CommentMapper` 与 `CommentMapper.xml` 已落地评论列表读取和评论发布后端接口，前端 `NoteDetailView.vue` 通过 `NoteCommentsSection` 已接入评论列表、加载态、空态、失败态和登录后评论提交。
 - `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；随后 `Story 5.1` 后台路由与布局、`Story 5.2` 后台统计、`Story 5.3` 管理员删除笔记和 `Story 5.4` 管理员删除评论均已完成，主线切换到 AI 学习助手。
-- 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前代码仍未引入 Spring AI、未实现 `POST /api/note/{id}/ai/chat`，也没有详情页 AI 入口；因此 Sprint 状态已回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`，表示 Epic 6 尚未开工而不是 `in-progress`。
+- 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前代码仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/chat`，也没有详情页 AI 入口；因此 Sprint 状态已回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`，表示 Epic 6 尚未开工而不是 `in-progress`。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
 - 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/src/main/resources/application-dev.yml.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和本地配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-12。
+已根据当前代码实现进度更新到 2026-05-15。
 
 ## 角色模型
 
@@ -32,13 +32,13 @@
 | 查看评论 | yes | yes | yes | 已落地，`GET /api/note/{noteId}/comments` 公开可访问 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
 | 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
-| 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/note` 复用写操作登录拦截和当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
-| 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/note/{id}/edit` 和 `PUT /api/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
-| 删除自己的笔记 | no | yes | yes | 已落地，`DELETE /api/note/{id}` 会校验登录态和作者归属；个人中心“我的笔记”列表已接入删除确认、真实删除和成功反馈 | 后端登录校验 + Service 归属校验 |
-| 发表评论 | no | yes | yes | 已落地，`POST /api/comments` 复用写操作登录拦截并在 Service 层校验目标笔记存在 | 后端登录校验 + Service |
+| 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/user/note` 由 `JwtTokenUserInterceptor` 保护并复用当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
+| 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
+| 删除自己的笔记 | no | yes | yes | 已落地，`DELETE /api/user/note/{id}` 会校验登录态和作者归属；个人中心“我的笔记”列表已接入删除确认、真实删除和成功反馈 | 后端登录校验 + Service 归属校验 |
+| 发表评论 | no | yes | yes | 已落地，`POST /api/user/comments` 由 `JwtTokenUserInterceptor` 保护并在 Service 层校验目标笔记存在 | 后端登录校验 + Service |
 | 删除自己的评论 | no | yes | yes | 未落地 | Service 归属校验 |
 | 进入后台 UI | no | no | yes | 已落地，`/admin/login`、`/admin` 路由空间、后台布局和前端管理员守卫已完成集中验收 | 前端守卫 + 后端 API |
-| 访问 `/api/admin/**` | no | no | yes | 已落地，已通过 `/api/admin/test` 验收 | 后端 `AdminInterceptor` |
+| 访问 `/api/admin/**` | no | no | yes | 已落地，已通过 `/api/admin/test` 验收 | 后端 `JwtTokenAdminInterceptor` |
 | 删除任意笔记 | no | no | yes | 已落地，`DELETE /api/admin/note/{id}` 已实现，后台笔记管理页已接入删除确认和真实删除 | 后端 `/api/admin/**` + Service |
 | 查看后台评论治理列表 | no | no | yes | 已落地，`GET /api/admin/comment` 支持分页和按笔记标题筛选，`GET /api/admin/comment/note-titles` 提供筛选下拉选项 | 后端 `/api/admin/**` |
 | 删除任意评论 | no | no | yes | 已落地，`DELETE /api/admin/comment/{id}` 已实现，后台评论管理页已接入删除确认和真实删除 | 后端 `/api/admin/**` |
@@ -49,16 +49,16 @@
 
 - `POST /api/user/login` 已实现。
 - `POST /api/user/register` 已实现，新用户默认 `role = 0`。
-- `LoginInterceptor` 已对部分写操作建立登录拦截基础。
-- 当前已开始对 `/api/note**` 与 `/api/comments**` 的写请求做登录校验。
+- `JwtTokenUserInterceptor` 已对 `/api/user/**` 建立普通用户登录拦截基础，并排除 `/api/user/login`、`/api/user/register`、`/api/user/reset-password`。
+- 当前学生侧写接口已收敛到 `/api/user/note/**` 与 `/api/user/comments`，由同一条用户端 JWT 链路保护。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。
 - `GET /api/note/{id}` 笔记详情查询已落地，匿名、学生和管理员均可访问；详情访问会递增 `note.view_count` 并返回最新 `viewCount`。
 - `GET /api/note/{noteId}/comments` 评论列表查询已落地，匿名、学生和管理员均可访问，不会触发笔记浏览量递增；前端详情页已接入评论区、加载态、空态和失败态。
-- `POST /api/note` 发布笔记接口已实现并通过前后端联调验收，匿名请求应由 `LoginInterceptor` 返回 `401`，有效登录用户由后端当前用户上下文确定作者。
-- `POST /api/comments` 评论发布接口已落地，匿名请求应由 `LoginInterceptor` 返回 `401`，有效登录用户由后端当前用户上下文确定评论作者；前端详情页已提供评论输入、提交和成功后刷新流程。
-- `GET /api/note/{id}/edit` 编辑回显接口已实现并通过前后端联调验收，匿名请求应返回 `401`，非作者请求返回无权限业务失败。
-- `PUT /api/note/{id}` 编辑保存接口已实现并通过前后端联调验收，Service 层校验当前用户是否为笔记作者。
-- `DELETE /api/note/{id}` 删除自己的笔记接口已落地，匿名请求应返回 `401`，非作者请求返回无权限业务失败，作者删除成功后返回 `Result.success()`。
+- `POST /api/user/note` 发布笔记接口已实现并通过前后端联调验收，匿名请求应由 `JwtTokenUserInterceptor` 返回 `401`，有效登录用户由后端当前用户上下文确定作者。
+- `POST /api/user/comments` 评论发布接口已落地，匿名请求应由 `JwtTokenUserInterceptor` 返回 `401`，有效登录用户由后端当前用户上下文确定评论作者；前端详情页已提供评论输入、提交和成功后刷新流程。
+- `GET /api/user/note/{id}/edit` 编辑回显接口已实现并通过前后端联调验收，匿名请求应返回 `401`，非作者请求返回无权限业务失败。
+- `PUT /api/user/note/{id}` 编辑保存接口已实现并通过前后端联调验收，Service 层校验当前用户是否为笔记作者。
+- `DELETE /api/user/note/{id}` 删除自己的笔记接口已落地，匿名请求应返回 `401`，非作者请求返回无权限业务失败，作者删除成功后返回 `Result.success()`。
 - 个人中心“我的笔记”列表已接入删除确认弹窗、真实删除请求、成功提示和列表刷新；由于列表只展示当前用户自己的笔记，删除入口默认仅对作者可见。
 - 前端 `/note/publish` 发布页已注册 `meta.requireAuth`；该守卫只作为体验保护，后端登录校验仍是强制边界。
 - 前端 `/notes/:id/edit` 编辑页和 `/user/personal-center` 个人中心已注册 `meta.requireAuth`。
@@ -68,8 +68,8 @@
 - `GET /api/admin/comment` 与 `GET /api/admin/comment/note-titles` 已落地，后台评论管理页已接入按笔记标题输入或下拉选择筛选、分页和真实评论列表。
 - `DELETE /api/admin/comment/{id}` 已落地，后台评论管理页已接入删除确认、真实删除请求、成功提示和列表刷新。
 - `POST /api/comment/test` 已用于验收写操作登录校验链路，验收结果为匿名请求 `401`、有效 Token 请求可通过并返回当前用户 ID；正式评论发布接口已在同一鉴权边界下落地。
-- `LoginInterceptor` 已将 `/api/admin/**` 纳入登录态解析范围。
-- `AdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。
+- `JwtTokenAdminInterceptor` 已将 `/api/admin/**` 纳入管理员登录态解析范围。
+- `JwtTokenAdminInterceptor` 已实现 `/api/admin/**` 管理员权限保护。
 - `GET /api/admin/test` 已用于验收管理员保护链路，验收结果为：未登录 `401`、学生 `403`、管理员 `200`。
 - 当前笔记编辑 / 删除归属校验和管理员评论治理已落地；学生侧评论删除仍待后续评论治理 Story 补齐。
 

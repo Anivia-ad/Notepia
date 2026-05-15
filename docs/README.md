@@ -45,7 +45,7 @@
 
 - 后端已不止有 `GET /api/course`，还已实现 `POST /api/user/login`
 - 后端已实现 `POST /api/user/register`，新用户默认学生角色并返回登录结果；注册链路当前已接入邮箱验证码
-- 后端已具备 JWT / 登录拦截基础设施
+- 后端已具备用户端 / 管理端 JWT 鉴权基础设施
 - 前端已有正式 Vue 3 + Vite + TypeScript 工程
 - 前端已有 `/login`、`/register` 和密码找回相关页面
 - 前端已接入课程列表业务页：`/` 重定向到 `/courses`，`/courses` 调用 `GET /api/course` 展示课程列表
@@ -54,18 +54,18 @@
 - 前端已接入笔记详情业务页：`/notes/:id` 调用 `GET /api/note/{id}`，并使用 `md-editor-v3` 的 `MdPreview` 展示 Markdown 正文；当前 `mermaid` 代码块也会在详情页按图形渲染
 - 后端已接入 Flyway，`backend/src/main/resources/db/migration/V1__init_schema.sql` 是当前初始化迁移脚本
 - 后端笔记详情访问已递增 `note.view_count`，`Story 2.4` 浏览量支持已随详情接口补齐
-- 后端已实现 `POST /api/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 已通过前后端联调验收
-- 后端已实现 `GET /api/note/{id}/edit` 和 `PUT /api/note/{id}`，编辑回显不递增浏览量，编辑保存会在 Service 层校验当前用户是否为笔记作者；`Story 3.2` 已通过前后端联调验收
+- 后端已实现 `POST /api/user/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 已通过前后端联调验收
+- 后端已实现 `GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}`，编辑回显不递增浏览量，编辑保存会在 Service 层校验当前用户是否为笔记作者；`Story 3.2` 已通过前后端联调验收
 - 当前 `Story 3.4` 前端笔记发布页已完成：`/note/publish` 路由、登录守卫、课程选择、Markdown 编辑、导入 Markdown、发布提交和详情跳转已通过前后端联调；编辑模式拆分到 `Story 3.2`
 - `Story 1.4` 归属校验作为后续写接口安全补强项同步推进；笔记编辑归属校验已随 `Story 3.2` 落地，删除和评论相关归属校验后续继续补齐
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
-- 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
-- 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
+- 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
+- 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
-- 当前后端 `pom.xml` 仍未引入 Spring AI 依赖，代码中也尚未实现 `POST /api/note/{id}/ai/*` 或详情页 AI 面板；Epic 6 仍处于文档就绪、代码未开工状态，下一条 ready-for-dev Story 继续保持为 `Story 6.1`
+- 当前后端 `pom.xml` 仍未引入 Spring AI 依赖，代码中也尚未实现 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板；Epic 6 仍处于文档就绪、代码未开工状态，下一条 ready-for-dev Story 继续保持为 `Story 6.1`
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/src/main/resources/application-dev.yml.example`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `app.mail.from` 本地 dev profile 配置说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
 - 当前前端视图目录已从 `frontend/src/views/users/*` 收敛为 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`，路由已按新目录组织

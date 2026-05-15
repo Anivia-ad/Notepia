@@ -20,16 +20,16 @@
 - 2026-04-17 当前代码核对确认：`GET /api/note/{id}` 已在 `NoteServiceImpl.detail()` 中调用 `incrementViewCount(id)`，`Story 2.4` 浏览量支持已随详情接口落地
 - 2026-04-20 当前代码核对确认：顶部搜索已从 `GET /api/note/search-index` + Fuse.js 本地索引调整为 `GET /api/note/search` 后端分页搜索；前端通过 `useNoteSearch()` 调用后端并在下拉面板分页展示，搜索不调用详情接口、不递增浏览量
 - 2026-04-19 当前代码核对确认：`NoteDetailView.vue` 已改用 `md-editor-v3` `MdPreview` 渲染 Markdown 正文，并移除项目显式维护的 `markdown-it`、`markdown-it-texmath`、`katex` 直接依赖；Story 2.3 保持已完成，属于实现收敛和样式优化
-- 2026-04-18 当前代码核对确认：`POST /api/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；2026-04-19 前后端联调已确认发布成功并可读取详情
+- 2026-04-18 当前代码核对确认：`POST /api/user/note` 后端发布链路已落地，包含 `NoteCreateRequest`、`NoteCreateResponse`、`NoteServiceImpl.create()`、课程存在性校验和 `NoteMapper.insert()`；2026-04-19 前后端联调已确认发布成功并可读取详情
 - 2026-04-18 当前代码核对确认：`/note/publish` 前端发布页已落地，包含登录守卫、课程选择、Markdown 编辑器、草稿暂存、发布提交和成功后跳转详情页；2026-04-19 前后端联调已确认发布主路径成功，编辑模式拆分到 Story 3.2
 - 2026-04-18 当前代码核对确认：Markdown 文件导入已在发布页落地，采用 `FileReader` 回填编辑器，支持 `.md` / `.markdown`、2MB 大小限制、空文件和读取失败提示；合法导入并发布主路径已通过联调
 - 2026-04-19 手工验收确认：非法扩展名、空文件和读取失败提示均正常；Story 3.5 关闭为已完成
 - 2026-04-19 当前代码核对确认：发布页取消操作已清理本机草稿并重置表单、导入文件名和拖拽态；`pnpm type-check` 通过，`pnpm build` 在当前沙箱环境仍因 `spawn EPERM` 失败
-- 2026-04-19 当前代码核对确认：Story 3.2 已实现 `GET /api/note/{id}/edit`、`PUT /api/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页、编辑回显与保存 API 封装；前后端联调确认笔记回显和编辑更新均正常
+- 2026-04-19 当前代码核对确认：Story 3.2 已实现 `GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`NoteUpdateRequest`、Service 层作者归属校验、前端 `/notes/:id/edit` 编辑页、编辑回显与保存 API 封装；前后端联调确认笔记回显和编辑更新均正常
 - 2026-04-19 Sprint 状态重新对齐确认：`3-3-note-delete-own` 已标记为 `ready-for-dev`，当前没有 in-progress 或 review Story；下一条实现型 Story 为 `Story 3.3` 删除自己的笔记
 - 2026-04-20 当前文档漂移核对确认：仓库内存在 `_bmad-output/implementation-artifacts/sprint-status.yaml`，当前 Sprint 状态已与 active 执行计划、Sprint Plan、Story Order 和本跟踪表对齐；`story-3.3-note-delete-own.md` 已补齐为下一条可执行 Story
 - 2026-04-22 当前代码核对确认：当时个人中心“我的笔记”列表虽已出现删除按钮，但删除流程仍未落地，因此 Story 3.3 在该时点继续保持 `ready-for-dev`；该缺口已于 2026-04-24 关闭
-- 2026-04-24 当前代码核对确认：后端已实现 `DELETE /api/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新，`frontend/src/api/note.ts` 已提供 `deleteNote()`，因此 Story 3.3 更新为已完成
+- 2026-04-24 当前代码核对确认：后端已实现 `DELETE /api/user/note/{id}`、`NoteService.delete()`、`NoteMapper.deleteById()` 与作者归属校验；前端个人中心已接入删除确认、真实删除请求、成功提示和列表刷新，`frontend/src/api/note.ts` 已提供 `deleteNote()`，因此 Story 3.3 更新为已完成
 - 2026-04-24 当前验证核对确认：`pnpm type-check` 在 `frontend/` 目录通过；`backend/.\\mvnw.cmd -q test` 仍因 Maven wrapper 启动失败而未通过，本轮未额外复跑删除接口联调
 - 2026-04-24 Sprint 对齐结论：`Story 1.4` 曾作为跨写接口安全 Story 单独跟踪；当时下一条具体功能 Story 调整为 `Story 4.1` 评论列表查询
 - 2026-04-30 文档重新对齐确认：`main` 分支当前代码已包含邮箱验证码环境配置和后端文档补充；`story-4.1-comment-list.md` 已创建，`Story 4.1` 当前状态提升为 `可开发`
@@ -55,11 +55,11 @@
 | Epic 1 | 1.4 | 笔记与评论归属校验 | 已完成 | 按当前已落地接口范围完成：笔记编辑 / 删除已做作者归属校验，评论发布不信任前端作者 ID；若未来新增学生侧评论删除能力，需复用同一 Service 约束 |
 | Epic 3 | 3.1 | 发布笔记接口 | 已完成 | 后端实现已落地；前后端联调已确认学生发布成功和详情可读 |
 | Epic 3 | 3.2 | 编辑自己的笔记 | 已完成 | 已实现编辑回显、编辑保存、前端编辑页和 Service 层作者归属校验；前后端联调确认笔记回显和编辑更新均正常 |
-| Epic 3 | 3.3 | 删除自己的笔记 | 已完成 | 已实现 `DELETE /api/note/{id}`、Service 层作者归属校验、前端删除确认、真实删除请求、成功提示和个人中心列表刷新；本轮 `pnpm type-check` 通过 |
+| Epic 3 | 3.3 | 删除自己的笔记 | 已完成 | 已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验、前端删除确认、真实删除请求、成功提示和个人中心列表刷新；本轮 `pnpm type-check` 通过 |
 | Epic 3 | 3.4 | 前端笔记发布页面 | 已完成 | `/note/publish` 路由、登录守卫、发布页、课程选择、Markdown 编辑器、草稿暂存、取消清草稿 / 重置状态和发布提交已落地；2026-04-19 前后端联调已确认发布主路径成功；编辑模式拆分到 Story 3.2 |
 | Epic 3 | 3.5 | Markdown 文件导入 | 已完成 | `FileReader` 导入代码已落地，合法导入并发布主路径已通过联调；非法扩展名、空文件和读取失败提示手工验收均正常 |
 | Epic 4 | 4.1 | 评论列表查询 | 已完成 | 后端 `GET /api/note/{noteId}/comments`、前端评论区、加载态、空态和失败态均已落地；本轮 `pnpm type-check` 通过 |
-| Epic 4 | 4.2 | 发表评论 | 已完成 | 后端 `POST /api/comments`、前端评论输入、提交交互和成功后刷新均已落地；本轮 `pnpm type-check` 通过 |
+| Epic 4 | 4.2 | 发表评论 | 已完成 | 后端 `POST /api/user/comments`、前端评论输入、提交交互和成功后刷新均已落地；本轮 `pnpm type-check` 通过 |
 | Epic 5 | 5.1 | 后台路由与布局 | 已完成 | `/admin` 路由空间、后台登录页、后台布局、占位子页和前端管理员守卫已落地；2026-05-09 已完成集中验收，管理员不需要普通前台可见后台入口 |
 | Epic 5 | 5.2 | 后台统计接口与仪表盘 | 已完成 | `GET /api/admin/stats`、统计 VO、`AdminMapper.xml` 聚合 SQL、后台统计卡片和课程分布图已落地；本轮 `pnpm type-check` 通过 |
 | Epic 5 | 5.3 | 管理员删除笔记 | 已完成 | `DELETE /api/admin/note/{id}`、`NoteService.adminDelete()`、后台笔记管理列表与删除交互已落地 |
@@ -73,7 +73,7 @@
 | --- | --- | --- | --- | --- |
 | Epic 1 | 1.1 | 登录接口与 JWT 签发 | 已完成 | 已在当前对话中确认完成 |
 | Epic 1 | 1.2 | 写操作的后端登录校验 | 已完成 | 已通过 `POST /api/comment/test` 验收写操作登录校验链路；匿名请求返回 `401`，有效 Token 请求可通过并返回当前用户 ID |
-| Epic 1 | 1.3 | `/api/admin/**` 的管理员保护 | 已完成 | 已实现 `AdminInterceptor`、`WebConfig` 注册和 `/api/admin/test` 验收接口；三类验收结果为未登录 `401`、学生 `403`、管理员 `200` |
+| Epic 1 | 1.3 | `/api/admin/**` 的管理员保护 | 已完成 | 已实现 `JwtTokenAdminInterceptor`、`WebConfig` 注册和 `/api/admin/test` 验收接口；三类验收结果为未登录 `401`、学生 `403`、管理员 `200` |
 | Epic 2 | 2.1 | 课程列表页面与接口接入 | 已完成 | `/courses` 页面调用 `GET /api/course`，展示 loading、空状态、错误状态和课程卡片；`查看笔记` 已接入 `/notes?courseId=` |
 | Epic 2 | 2.2 | 带分页的笔记列表接口 | 已完成 | 已实现 `GET /api/note`、`PageResult`、`NoteListItemVO`、MyBatis XML 联表分页查询、前端 `/notes` 页面和 API 契约同步；列表项不返回 `content` |
 | Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页使用 `md-editor-v3` `MdPreview` 展示 Markdown 正文、课程、作者、发布时间和浏览量 |
@@ -82,7 +82,7 @@
 ## 建议下一步
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. 下一条具体功能 Story 明确为 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/note/{id}/ai/chat`，并在详情页提供受笔记内容约束的问答入口。
+3. 下一条具体功能 Story 明确为 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/user/note/{id}/ai/chat`，并在详情页提供受笔记内容约束的问答入口。
 4. 2026-05-15 已重新确认 Epic 6 的 Story 拆分口径为 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图`；`grounding / guardrails` 作为 `Story 6.1` 验收边界保留，不再单列为重复 Story。
 5. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 6. 第三方登录绑定表迁移脚本已进入 Flyway，但基于 JustAuth 的正式第三方登录仍未进入当前 Sprint 主线。

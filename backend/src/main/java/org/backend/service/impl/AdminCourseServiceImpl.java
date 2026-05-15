@@ -1,0 +1,38 @@
+package org.backend.service.impl;
+
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
+import lombok.extern.slf4j.Slf4j;
+import org.backend.dto.CourseDTO;
+import org.backend.dto.CoursesPageQueryDTO;
+import org.backend.entity.Course;
+import org.backend.mapper.AdminCourseMapper;
+import org.backend.service.AdminCourseService;
+import org.backend.vo.PageResult;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+@Slf4j
+public class AdminCourseServiceImpl implements AdminCourseService {
+    @Autowired
+    private AdminCourseMapper adminCourseMapper;
+    @Override
+    public PageResult list(CoursesPageQueryDTO queryParam) {
+        log.info("管理员查询课程列表");
+        PageHelper.startPage(queryParam.getPage(),queryParam.getPageSize());
+        Page<Course> page = adminCourseMapper.CoursePageQuery(queryParam);
+        return new PageResult(page.getTotal(),page.getResult());
+
+    }
+
+    @Override
+    public void add(CourseDTO courseDTO) {
+        log.info("管理员增加课程");
+        courseDTO.setCreateTime(LocalDateTime.now());
+        courseDTO.setUpdateTime(LocalDateTime.now());
+        adminCourseMapper.add(courseDTO);
+    }
+}

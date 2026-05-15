@@ -18,16 +18,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class LoginInterceptorTest {
+class JwtTokenUserInterceptorTest {
 
     private final JwtUtils jwtUtils = mock(JwtUtils.class);
     private final AuthTokenResolver authTokenResolver = mock(AuthTokenResolver.class);
 
-    private LoginInterceptor loginInterceptor;
+    private JwtTokenUserInterceptor loginInterceptor;
 
     @BeforeEach
     void setUp() {
-        loginInterceptor = new LoginInterceptor();
+        loginInterceptor = new JwtTokenUserInterceptor();
         ReflectionTestUtils.setField(loginInterceptor, "jwtUtils", jwtUtils);
         ReflectionTestUtils.setField(loginInterceptor, "authTokenResolver", authTokenResolver);
         UserContextHolder.clear();
@@ -39,28 +39,28 @@ class LoginInterceptorTest {
     }
 
     @Test
-    void shouldAllowAnonymousAccessToPublicEndpointWhenTokenMissing() throws Exception {
-        MockHttpServletRequest request = buildRequest("POST", "/api/verification/send-code");
+    void shouldRejectUserEndpointWhenTokenMissing() throws Exception {
+        MockHttpServletRequest request = buildRequest("GET", "/api/user/profile");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(authTokenResolver.resolveToken(request)).thenReturn(null);
 
         boolean allowed = loginInterceptor.preHandle(request, response, new Object());
 
-        assertTrue(allowed);
-        assertEquals(200, response.getStatus());
+        assertFalse(allowed);
+        assertEquals(401, response.getStatus());
         assertNull(UserContextHolder.get());
         verifyNoInteractions(jwtUtils);
     }
 
     @Test
-    void shouldPopulateUserContextForPublicEndpointWhenTokenIsValid() throws Exception {
-        MockHttpServletRequest request = buildRequest("POST", "/api/verification/send-code");
+    void shouldPopulateUserContextForUserEndpointWhenTokenIsValid() throws Exception {
+        MockHttpServletRequest request = buildRequest("GET", "/api/user/profile");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(authTokenResolver.resolveToken(request)).thenReturn("valid-token");
-        when(jwtUtils.getUserId("valid-token")).thenReturn(7);
-        when(jwtUtils.getRole("valid-token")).thenReturn(0);
+        when(jwtUtils.getUserIdFromUserToken("valid-token")).thenReturn(7);
+        when(jwtUtils.getRoleFromUserToken("valid-token")).thenReturn(0);
 
         boolean allowed = loginInterceptor.preHandle(request, response, new Object());
 
@@ -71,12 +71,12 @@ class LoginInterceptorTest {
     }
 
     @Test
-    void shouldRejectPublicEndpointWhenBearerTokenIsInvalid() throws Exception {
-        MockHttpServletRequest request = buildRequest("POST", "/api/verification/send-code");
+    void shouldRejectUserEndpointWhenBearerTokenIsInvalid() throws Exception {
+        MockHttpServletRequest request = buildRequest("GET", "/api/user/profile");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(authTokenResolver.resolveToken(request)).thenReturn("expired-token");
-        when(jwtUtils.getUserId("expired-token")).thenThrow(new IllegalArgumentException("expired"));
+        when(jwtUtils.getUserIdFromUserToken("expired-token")).thenThrow(new IllegalArgumentException("expired"));
 
         boolean allowed = loginInterceptor.preHandle(request, response, new Object());
 

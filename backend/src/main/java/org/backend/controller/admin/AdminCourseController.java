@@ -1,0 +1,35 @@
+package org.backend.controller.admin;
+
+import lombok.extern.slf4j.Slf4j;
+import org.backend.dto.CourseDTO;
+import org.backend.dto.CoursesPageQueryDTO;
+import org.backend.entity.Result;
+import org.backend.service.AdminCourseService;
+import org.backend.vo.PageResult;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Slf4j
+@RequestMapping("/api/admin/course")
+public class AdminCourseController {
+    @Autowired
+    private AdminCourseService adminCourseService;
+//  分页展示课程列表
+    @GetMapping
+    public Result list(CoursesPageQueryDTO queryParam) {
+        log.info("管理员查询课程列表");
+        PageResult pageResult = adminCourseService.list(queryParam);
+        return Result.success(pageResult);
+    }
+
+//   增加课程
+    @PostMapping("/add")
+    public Result add(@RequestBody CourseDTO courseDTO) {
+        log.info("管理员增加课程");
+        adminCourseService.add(courseDTO);
+        return Result.success();
+    }
+
+
+}

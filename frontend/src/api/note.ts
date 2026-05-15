@@ -30,10 +30,10 @@ export const searchNote = (params: SearchNoteParams) =>
 export const getNoteDetail = (id: number) => get<NoteDetail>(`/note/${id}`)
 
 export const createNote = (data: NoteCreateRequest) =>
-  post<NoteCreateResponse, NoteCreateRequest>('/note', data)
+  post<NoteCreateResponse, NoteCreateRequest>('/user/note', data)
 
-export const getNoteEditDetail = (id: number) => get<NoteDetail>(`/note/${id}/edit`)
+export const getNoteEditDetail = (id: number) => get<NoteDetail>(`/user/note/${id}/edit`)
 
-export const updateNote = (id: number, data: NoteUpdateRequest) => put(`/note/${id}`, data)
+export const updateNote = (id: number, data: NoteUpdateRequest) => put(`/user/note/${id}`, data)
 
-export const deleteNote = (id: number) => del<void>(`/note/${id}`)
+export const deleteNote = (id: number) => del<void>(`/user/note/${id}`)

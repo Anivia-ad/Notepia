@@ -118,7 +118,7 @@
 
 验收标准：
 
-- 提供 `POST /api/note`
+- 提供 `POST /api/user/note`
 - 仅登录用户可发布
 - 必填字段至少包括标题、正文、课程归属
 
@@ -128,7 +128,7 @@
 
 验收标准：
 
-- 提供 `PUT /api/note/{id}`
+- 提供 `PUT /api/user/note/{id}`
 - 仅资源所有者可编辑
 - 非所有者返回无权限错误
 
@@ -138,7 +138,7 @@
 
 验收标准：
 
-- 提供 `DELETE /api/note/{id}`
+- 提供 `DELETE /api/user/note/{id}`
 - 仅资源所有者可删除
 - 非所有者返回无权限错误
 
@@ -152,7 +152,7 @@
 - 支持标题、课程、Markdown 正文编辑
 - 表单校验清晰可见
 - 发布成功后跳转笔记详情页
-- 编辑模式随 Story 3.2 的 `PUT /api/note/{id}` 与归属校验接入
+- 编辑模式随 Story 3.2 的 `PUT /api/user/note/{id}` 与归属校验接入
 
 ### Story 3.5 Markdown 文件导入
 
@@ -182,7 +182,7 @@
 
 验收标准：
 
-- 提供 `POST /api/comments`
+- 提供 `POST /api/user/comments`
 - 仅登录用户可发表评论
 - 笔记详情页可直接提交评论
 
@@ -237,7 +237,7 @@
 
 验收标准：
 
-- 提供 `POST /api/note/{id}/ai/chat`
+- 提供 `POST /api/user/note/{id}/ai/chat`
 - AI 输入上下文来自当前笔记内容
 - 上下文不足时明确提示而非编造答案
 
@@ -247,7 +247,7 @@
 
 验收标准：
 
-- 提供 `POST /api/note/{id}/ai/summary`
+- 提供 `POST /api/user/note/{id}/ai/summary`
 - 返回结构清晰的总结结果
 
 ### Story 6.3 笔记思维导图接口与前端渲染
@@ -256,7 +256,7 @@
 
 验收标准：
 
-- 提供 `POST /api/note/{id}/ai/mindmap`
+- 提供 `POST /api/user/note/{id}/ai/mindmap`
 - 返回可供 Markmap.js 渲染的结构化结果
 - 前端可在详情页查看思维导图
 

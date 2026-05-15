@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
  * 邮箱验证码控制器
  */
 @RestController
-@RequestMapping("/api/verification")
+@RequestMapping("/api")
 public class VerificationController {
 
     @Autowired
@@ -29,7 +29,7 @@ public class VerificationController {
     /**
      * 发送验证码
      */
-    @PostMapping("/send-code")
+    @PostMapping({"/verification/send-code", "/user/verification/send-code"})
     public Result sendVerificationCode(@Valid @RequestBody SendVerificationCodeRequest request) {
         VerificationTarget target = resolveTarget(request.getPurpose(), request.getEmail(), getCurrentUserId());
         emailVerificationService.sendCode(request.getPurpose(), target.userId(), target.email());

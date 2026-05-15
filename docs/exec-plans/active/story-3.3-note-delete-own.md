@@ -10,7 +10,7 @@ Status: done
 
 ## Acceptance Criteria
 
-1. 后端提供 `DELETE /api/note/{id}`。
+1. 后端提供 `DELETE /api/user/note/{id}`。
 2. 匿名用户删除笔记时由登录拦截返回 `401`。
 3. 已登录用户只能删除自己发布的笔记；非作者删除时返回清晰无权限响应。
 4. 不存在或非法的笔记 id 返回清晰失败响应。
@@ -32,7 +32,7 @@ Status: done
   - [x] 在个人中心“我的笔记”列表中接入作者可见删除入口。
   - [x] 增加删除确认、成功提示和失败提示。
 - [x] 文档与验收
-  - [x] 更新 `docs/references/api-contracts.md` 中 `DELETE /api/note/{id}` 状态和行为。
+  - [x] 更新 `docs/references/api-contracts.md` 中 `DELETE /api/user/note/{id}` 状态和行为。
   - [x] 更新 `docs/references/permissions-matrix.md` 中“删除自己的笔记”的当前代码状态。
   - [x] 更新 `docs/references/story-completion-tracker.md`、`docs/exec-plans/active/campus-notes-mvp-sprint-plan.md` 和 `docs/exec-plans/active/README.md`。
 
@@ -40,7 +40,7 @@ Status: done
 
 ### Current Implementation Facts
 
-- `LoginInterceptor` 已将 `DELETE /api/note**` 纳入登录校验范围。
+- `JwtTokenUserInterceptor` 已将 `DELETE /api/user/note/**` 纳入登录校验范围。
 - `NoteController` 当前已具备列表、详情、发布、编辑回显、编辑保存和删除接口。
 - `NoteServiceImpl.update()` 已形成可复用的作者归属校验模式：校验 id、读取当前用户、查询笔记作者、比较作者归属。
 - `NoteMapper.selectUserIdById(id)` 已存在，可直接用于删除前的存在性和归属校验。
@@ -50,12 +50,12 @@ Status: done
 ### Boundary Guidance
 
 - 前端隐藏删除按钮只能改善体验，不能替代后端 Service 层归属校验。
-- 学生删除自己的笔记使用 `DELETE /api/note/{id}`；管理员删除任意笔记仍归后续 `DELETE /api/admin/note/{id}`。
+- 学生删除自己的笔记使用 `DELETE /api/user/note/{id}`；管理员删除任意笔记仍归后续 `DELETE /api/admin/note/{id}`。
 - 本 Story 不引入软删除，除非实现前先同步调整数据模型、列表查询和详情查询契约。
 
 ### Verification
 
-- [x] 代码核对确认：匿名请求 `DELETE /api/note/{id}` 命中登录拦截范围，预期返回 `401`。
+- [x] 代码核对确认：匿名请求 `DELETE /api/user/note/{id}` 命中登录拦截范围，预期返回 `401`。
 - [x] 代码核对确认：非作者请求会在 Service 层返回无权限业务失败。
 - [x] 代码核对确认：作者请求会调用 `NoteMapper.deleteById(id)` 删除笔记。
 - [x] 代码核对确认：删除成功后个人中心通过 `refreshUserNotes()` 刷新列表。
