@@ -22,7 +22,8 @@
 
 - 已实现 `POST /api/user/login`
 - 已实现 `POST /api/user/register`
-- 已存在 `LoginInterceptor`
+- 已存在 `JwtTokenUserInterceptor`
+- 已存在 `JwtTokenAdminInterceptor`
 - 已存在 `JwtUtils`
 - 已存在 `AuthTokenResolver`
 - 已存在 `UserContextHolder`
@@ -63,34 +64,32 @@
 - 当前用户信息保存在 `UserContextHolder`
 - 请求完成后清理上下文
 - 未登录或 Token 无效时返回 `401`
-- `POST /api/note` 发布笔记业务接口已复用该上下文读取当前用户 ID，并已通过前后端联调验收
-- `GET /api/note/{id}/edit` 与 `PUT /api/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
-- `DELETE /api/note/{id}` 已复用该上下文完成删除自己的笔记作者归属校验
-- `POST /api/comments` 已复用该上下文读取当前评论作者 ID；管理员评论删除已通过 `/api/admin/comment/{id}` 走独立后台治理链路
-- 邮箱验证码当前收敛为一个公开发送接口 `POST /api/verification/send-code`
+- `POST /api/user/note` 发布笔记业务接口已复用该上下文读取当前用户 ID，并已通过前后端联调验收
+- `GET /api/user/note/{id}/edit` 与 `PUT /api/user/note/{id}` 已复用该上下文完成编辑回显和编辑保存的作者归属校验
+- `DELETE /api/user/note/{id}` 已复用该上下文完成删除自己的笔记作者归属校验
+- `POST /api/user/comments` 已复用该上下文读取当前评论作者 ID；管理员评论删除已通过 `/api/admin/comment/{id}` 走独立后台治理链路
+- 注册 / 找回密码验证码继续使用公开接口 `POST /api/verification/send-code`；修改密码 / 邮箱验证码使用登录接口 `POST /api/user/verification/send-code`
 - 验证码校验与消费不再额外暴露独立校验接口，而是在 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password` 业务流程内完成
 - 邮箱验证码用途当前包含 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE`
 
 ## 当前登录拦截范围
 
-`LoginInterceptor` 当前会检查写操作：
+`JwtTokenUserInterceptor` 当前会检查 `/api/user/**` 用户端接口：
 
-- `POST /api/note**`
-- `PUT /api/note**`
-- `DELETE /api/note**`
-- `POST /api/comments**`
-- `PUT /api/comments**`
-- `DELETE /api/comments**`
+- `POST /api/user/note`
+- `GET /api/user/note/{id}/edit`
+- `PUT /api/user/note/{id}`
+- `DELETE /api/user/note/{id}`
+- `POST /api/user/comments`
+- `/api/user/profile`、`/api/user/stats`、`/api/user/notes`、`/api/user/email`、`/api/user/account`
 
-同时，`LoginInterceptor` 当前也会检查：
-
-- `GET /api/note/{id}/edit`
+`JwtTokenAdminInterceptor` 当前会检查 `/api/admin/**` 管理端接口，并排除 `/api/admin/login`。
 
 这说明：
 
-- 系统已经开始对“写接口”实施登录保护
-- 但目前更像基础登录校验阶段
-- 还没有形成完整的管理员专属权限体系
+- 用户端和管理端已经通过不同 JWT 密钥和不同拦截器拆分
+- 普通 user token 不能访问 `/api/admin/**`
+- admin token 仅由 `/api/admin/login` 签发
 
 ## 当前角色模型
 
@@ -118,7 +117,7 @@
 - Better Auth 是 TypeScript 认证框架；若用于当前项目，需要新增 Node / TypeScript auth sidecar，再与 Java 后端账号和 JWT 打通，复杂度不符合当前最小可运行课程项目目标。
 - 第三方登录统一采用 JustAuth 组件。
 - JustAuth 负责第三方授权地址生成、回调结果解析和标准化用户信息读取。
-- 不把现有 JWT、`LoginInterceptor`、`AdminInterceptor` 和极简 RBAC 体系整体迁移成完整 Spring Security 授权体系。
+- 不把现有 JWT、`JwtTokenUserInterceptor`、`JwtTokenAdminInterceptor` 和极简 RBAC 体系整体迁移成完整 Spring Security 授权体系。
 
 ### 本地注册
 

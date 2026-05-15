@@ -360,18 +360,22 @@ return Result.error("笔记不存在");
 JWT 生成与解析工具。
 
 核心能力：
-- 从 `jwt.secret` 初始化签名密钥。
-- 从 `jwt.expiration` 设置过期时间。
-- 生成包含自定义 claims 的 JWT。
-- 解析 token 并读取 `userId`、`role`。
+- 从 `notepia.jwt.user-secret-key` 和 `notepia.jwt.admin-secret-key` 初始化用户端 / 管理端签名密钥。
+- 从 `notepia.jwt.user-ttl` 和 `notepia.jwt.admin-ttl` 分别设置用户端 / 管理端过期时间。
+- 生成包含 `userId`、`role` 和 `tokenType` claims 的用户端 / 管理端 JWT。
+- 按 token 类型解析 token 并读取 `userId`、`role`。
 
 主要方法：
 
 ```java
-generateJWT(Map<String, Object> claims)
-parseJWT(String token)
-getUserId(String token)
-getRole(String token)
+generateUserToken(Map<String, Object> claims)
+generateAdminToken(Map<String, Object> claims)
+parseUserToken(String token)
+parseAdminToken(String token)
+getUserIdFromUserToken(String token)
+getRoleFromUserToken(String token)
+getUserIdFromAdminToken(String token)
+getRoleFromAdminToken(String token)
 ```
 
 使用示例：

@@ -89,10 +89,10 @@
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
 | `GET` | `/api/note/search` | 已实现 | 通过 `NoteController.search()` 返回顶部栏后端分页搜索结果，支持 `keyword`、`page`、`pageSize` 查询参数，不递增浏览量 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
-| `POST` | `/api/note` | 已实现并通过联调验收 | 通过 `NoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
-| `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 | 通过 `NoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
-| `PUT` | `/api/note/{id}` | 已实现并通过联调验收 | 通过 `NoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属 |
-| `DELETE` | `/api/note/{id}` | 已实现 | 通过 `NoteController.delete()` 删除当前用户自己的笔记，Service 层校验作者归属 |
+| `POST` | `/api/user/note` | 已实现并通过联调验收 | 通过 `UserNoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
+| `GET` | `/api/user/note/{id}/edit` | 已实现并通过联调验收 | 通过 `UserNoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
+| `PUT` | `/api/user/note/{id}` | 已实现并通过联调验收 | 通过 `UserNoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属 |
+| `DELETE` | `/api/user/note/{id}` | 已实现 | 通过 `UserNoteController.delete()` 删除当前用户自己的笔记，Service 层校验作者归属 |
 
 响应数据说明：
 - 返回 `Result.success(data)` 包装。
@@ -116,22 +116,22 @@
 - 发布前通过 `CourseMapper.countById()` 校验课程存在，课程不存在时返回 `Result.error("课程不存在")`。
 - 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
 - 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
-- 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/note`，发布成功后跳转到 `/notes/{id}`。
+- 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/user/note`，发布成功后跳转到 `/notes/{id}`。
 - 编辑回显接口返回 `NoteDetailVO`，字段与详情接口一致，但必须登录且仅作者可访问，不调用 `incrementViewCount(id)`。
 - 编辑笔记请求体使用 `NoteUpdateRequest`，字段为 `title`、`content`、`courseId`。
 - 编辑保存仅更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`，不修改 `note.user_id`、`note.view_count` 或 `note.create_time`。
 - 编辑保存前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属，并通过 `CourseMapper.countById()` 校验课程存在。
-- 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入编辑回显，通过 `updateNote()` 接入 `PUT /api/note/{id}`，保存成功后跳转回 `/notes/{id}`。
+- 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入 `GET /api/user/note/{id}/edit` 编辑回显，通过 `updateNote()` 接入 `PUT /api/user/note/{id}`，保存成功后跳转回 `/notes/{id}`。
 - 删除笔记成功返回 `Result.success()`，当前不返回额外 `data`。
-- 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `LoginInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
-- 前端个人中心已通过 `deleteNote()` 接入 `DELETE /api/note/{id}`，删除前弹出确认框，成功后提示并刷新“我的笔记”列表。
+- 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `JwtTokenUserInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
+- 前端个人中心已通过 `deleteNote()` 接入 `DELETE /api/user/note/{id}`，删除前弹出确认框，成功后提示并刷新“我的笔记”列表。
 
 ### 评论
 
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `GET` | `/api/note/{noteId}/comments` | 已实现 | 通过 `CommentController.listByNoteId()` 返回指定笔记的评论列表，公开可访问 |
-| `POST` | `/api/comments` | 已实现 | 通过 `CommentController.create()` 发布评论，仅登录用户可访问 |
+| `POST` | `/api/user/comments` | 已实现 | 通过 `UserCommentController.create()` 发布评论，仅登录用户可访问 |
 
 响应数据说明：
 - 评论列表接口返回 `Result.success(data)` 包装，`data` 为 `List<CommentItemVO>`。
@@ -169,19 +169,12 @@
 
 ## 当前鉴权实现现状
 
-- `LoginInterceptor` 已存在。
-- 当前会对以下写操作进行登录校验：
-  - `POST /api/note**`
-  - `PUT /api/note**`
-  - `DELETE /api/note**`
-- `POST /api/comments**`
-- `PUT /api/comments**`
-- `DELETE /api/comments**`
-- 当前会对 `GET /api/note/{id}/edit` 进行登录校验，用于编辑页回显并写入当前用户上下文。
-- 当前会对 `/api/user/profile`、`/api/user/stats`、`/api/user/notes` 进行登录校验，用于个人中心读取当前登录用户资料、统计和笔记列表。
-- 当前会对 `PUT /api/user/profile`、`PUT /api/user/email` 和 `DELETE /api/user/account` 进行登录校验。
-- 当前会对 `/api/admin/**` 进行登录校验，并将当前用户信息写入 `UserContextHolder`。
-- `AdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员角色校验。
+- `JwtTokenUserInterceptor` 已存在，并对 `/api/user/**` 进行普通用户 JWT 校验，排除 `/api/user/login`、`/api/user/register`、`/api/user/reset-password`。
+- `JwtTokenAdminInterceptor` 已存在，并对 `/api/admin/**` 进行管理员 JWT 校验，排除 `/api/admin/login`。
+- 用户端登录写接口已收敛到 `/api/user/**`，包括 `POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}` 和 `POST /api/user/comments`。
+- 公开浏览接口继续保留在 `/api/note/**` 和 `/api/course/**`，不要求登录。
+- 当前会对 `/api/user/profile`、`/api/user/stats`、`/api/user/notes`、`PUT /api/user/profile`、`PUT /api/user/email` 和 `DELETE /api/user/account` 进行普通用户登录校验。
+- 管理员接口使用独立 admin token，不再依赖普通用户 token 进入 `/api/admin/**`。
 - Token 通过 `AuthTokenResolver` 解析。
 - 当前用户信息通过 `UserContextHolder` 存入上下文。
 - 未登录或 Token 无效时返回 `401`，响应内容为 UTF-8 JSON。
@@ -191,8 +184,8 @@
 ## 当前实现补充说明
 
 - 当前后端不再只是“只有课程接口”，登录接口也已经实现。
-- 当前已通过 `POST /api/comment/test` 验收写操作登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/comments` 已按正式业务接口落地。
-- 当前已具备基础 JWT / 登录拦截能力，并已形成 `/api/admin/**` 管理员保护基础链路。
+- 当前已通过拦截器测试覆盖用户端登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/user/comments` 已按正式业务接口落地。
+- 当前已具备用户端 / 管理端双 JWT 拦截能力，并已形成 `/api/user/**` 与 `/api/admin/**` 两条独立保护链路。
 - 当前除 `/api/admin/test` 外，已进一步落地 `GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment` 和 `DELETE /api/admin/comment/{id}` 正式后台业务接口。
 - 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口、评论发布接口、后台统计接口、管理员删除笔记接口和后台评论治理接口；AI 接口尚未实现。
 - 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心页面、详情页评论区、`/admin/login` 后台登录页和 `/admin` 后台布局骨架；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
@@ -232,17 +225,17 @@
 | --- | --- | --- |
 | `GET` | `/api/note` | 已实现，需继续联调前端列表页 |
 | `GET` | `/api/note/{id}` | 已实现并接入前端详情页 |
-| `POST` | `/api/note` | 已实现并通过联调验收 |
-| `GET` | `/api/note/{id}/edit` | 已实现并通过联调验收 |
-| `PUT` | `/api/note/{id}` | 已实现并通过联调验收 |
-| `DELETE` | `/api/note/{id}` | 已实现 |
+| `POST` | `/api/user/note` | 已实现并通过联调验收 |
+| `GET` | `/api/user/note/{id}/edit` | 已实现并通过联调验收 |
+| `PUT` | `/api/user/note/{id}` | 已实现并通过联调验收 |
+| `DELETE` | `/api/user/note/{id}` | 已实现 |
 
 ### 评论
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/note/{noteId}/comments` | 已实现 |
-| `POST` | `/api/comments` | 已实现 |
+| `POST` | `/api/user/comments` | 已实现 |
 | `GET` | `/api/admin/comment` | 已实现 |
 | `GET` | `/api/admin/comment/note-titles` | 已实现 |
 | `DELETE` | `/api/admin/comment/{id}` | 已实现 |
