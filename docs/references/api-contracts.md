@@ -68,8 +68,8 @@
 - `DELETE /api/user/account` 必须登录访问，请求体使用 `DeleteAccountRequest`，字段为 `password`。
 - `POST /api/verification/send-code` 请求体使用 `SendVerificationCodeRequest`，字段为 `purpose`、`email`；其中 `purpose=REGISTER` 时要求邮箱未注册；`purpose=PASSWORD_CHANGE` 时忽略前端传入邮箱，强制发往当前绑定邮箱；`purpose=PASSWORD_RESET` 时要求邮箱已注册；`purpose=EMAIL_CHANGE` 时要求新邮箱未被占用。
 - 邮箱验证码当前只保留 `send-code` 对外接口；验证码校验与消费统一在用户业务接口内部完成，不再额外暴露独立校验接口。
-- 验证码接口当前依赖 Redis；Redis 连接信息通过环境变量 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_DATABASE` 配置。
-- 邮件发送配置当前通过 `MAIL_HOST`、`MAIL_PORT`、`MAIL_PROTOCOL`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`MAIL_FROM`、`MAIL_SMTP_AUTH`、`MAIL_SMTP_SSL_ENABLE`、`MAIL_SMTP_STARTTLS_ENABLE` 覆盖；`MAIL_FROM` 默认回退到 `MAIL_USERNAME`。
+- 验证码接口当前依赖 Redis；本地开发通过 `application-dev.yml` 中的 `spring.data.redis.*` 配置 Redis 连接信息。
+- 邮件发送配置当前通过 `application-dev.yml` 中的 `spring.mail.*` 和 `app.mail.from` 覆盖；`app.mail.from` 默认可回退到 `spring.mail.username`。
 
 ### 课程
 

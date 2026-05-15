@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    username: root
+    password: your-db-password
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: your-redis-password
+      database: 11
+
+  mail:
+    host: smtp.163.com
+    port: 465
+    username: your-email@example.com
+    password: your-smtp-authorization-code
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: false
+          ssl:
+            enable: true
+          socketFactory:
+            port: 465
+
+app:
+  mail:
+    from: your-email@example.com
+
+jwt:
+  secret: replace-with-your-own-jwt-secret-at-least-32-bytes

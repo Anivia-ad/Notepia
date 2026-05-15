@@ -10,6 +10,7 @@
 /frontend/demo/
 .env
 /backend/.env
+/backend/src/main/resources/application-dev.yml
 
 # MemPalace per-project files (issue #185)
 mempalace.yaml

@@ -62,37 +62,43 @@ IntelliJ IDEA 需要至少检查这几个位置：
 
 请先在本地创建数据库，并执行项目的建表脚本。
 
-### 3. 配置环境变量
+### 3. 配置本地 dev Profile
 
-可先复制 `backend/.env.example` 为 `backend/.env`，再按本机环境填写。`backend/.env` 仅用于本地，不应提交到仓库。
+可先复制 `backend/src/main/resources/application-dev.yml.example` 为 `backend/src/main/resources/application-dev.yml`，再按本机环境填写。`application-dev.yml` 仅用于本地，不应提交到仓库。
 
-在 `backend/.env` 中至少提供以下变量：
+在 `application-dev.yml` 中至少提供以下配置：
 
-```env
-DB_USER=root
-DB_PASSWORD=你的数据库密码
-JWT_SECRET=换成你自己的密钥
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=你的 Redis 密码
-REDIS_DATABASE=11
-MAIL_HOST=smtp.example.com
-MAIL_PORT=465
-MAIL_PROTOCOL=smtp
-MAIL_USERNAME=your_account@example.com
-MAIL_PASSWORD=你的 SMTP 授权码
-MAIL_FROM=your_account@example.com
-MAIL_SMTP_AUTH=true
-MAIL_SMTP_SSL_ENABLE=true
-MAIL_SMTP_STARTTLS_ENABLE=false
+```yaml
+spring:
+  datasource:
+    username: root
+    password: 你的数据库密码
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 你的 Redis 密码
+      database: 11
+  mail:
+    host: smtp.example.com
+    port: 465
+    username: your_account@example.com
+    password: 你的 SMTP 授权码
+
+app:
+  mail:
+    from: your_account@example.com
+
+jwt:
+  secret: 换成你自己的密钥
 ```
 
 其中：
 
-- Redis 验证码功能依赖 `REDIS_*` 配置；如果本机 Redis 开启了密码，`REDIS_PASSWORD` 必须与 Redis 实例配置一致。
-- 邮件验证码功能依赖 `MAIL_*` 配置；`MAIL_PASSWORD` 通常应填写 SMTP 授权码，而不是邮箱网页登录密码。
-- `MAIL_FROM` 默认回退到 `MAIL_USERNAME`，仅在 SMTP 服务商允许时才应设置为不同地址。
-- `mozmail.com` 这类 Firefox Relay 掩码地址不是常规 SMTP 发信账号，不能直接作为 `MAIL_USERNAME` 使用。
+- Redis 验证码功能依赖 `spring.data.redis.*` 配置；如果本机 Redis 开启了密码，`spring.data.redis.password` 必须与 Redis 实例配置一致。
+- 邮件验证码功能依赖 `spring.mail.*` 配置；`spring.mail.password` 通常应填写 SMTP 授权码，而不是邮箱网页登录密码。
+- `app.mail.from` 默认可回退到 `spring.mail.username`，仅在 SMTP 服务商允许时才应设置为不同地址。
+- `mozmail.com` 这类 Firefox Relay 掩码地址不是常规 SMTP 发信账号，不能直接作为 `spring.mail.username` 使用。
 
 ## 启动方式
 
@@ -102,14 +108,14 @@ MAIL_SMTP_STARTTLS_ENABLE=false
 
 ```powershell
 cd backend
-./mvnw.cmd spring-boot:run
+./mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 ### 方式二：IDEA 启动
 
 启动类：`org.backend.BackendApplication`
 
-启动前确认运行配置使用的是 `JDK 21`，不是系统默认的旧版本 JDK。
+启动前确认运行配置使用的是 `JDK 21`，不是系统默认的旧版本 JDK，并在 Active profiles 中填写 `dev`。
 
 ## 自检命令
 
@@ -137,7 +143,8 @@ mise exec -- java -version
 
 - 用了 `JDK 11` 或其他低版本 JDK
 - IDEA 的 `Project SDK`、`Maven JDK`、`Run Configuration JRE` 没有统一到 `21`
-- 没有配置 `backend/.env`
+- 没有配置 `backend/src/main/resources/application-dev.yml`
+- 启动时没有启用 `dev` profile
 - 本地没有 `notes` 数据库或数据库账号密码不对
 
 ### 2. 为什么仓库里明明写了 Java 21，IDE 还是用 11？
@@ -148,7 +155,7 @@ mise exec -- java -version
 
 常见原因：
 
-- 没有配置 `MAIL_HOST`、`MAIL_USERNAME`、`MAIL_PASSWORD`
+- 没有配置 `spring.mail.host`、`spring.mail.username`、`spring.mail.password`
 - 使用了邮箱登录密码，而不是 SMTP 授权码
-- `MAIL_FROM` 配成了 SMTP 服务商不允许代发的地址
+- `app.mail.from` 配成了 SMTP 服务商不允许代发的地址
 - 使用了 Firefox Relay / `mozmail.com` 之类的掩码地址作为 SMTP 账号
