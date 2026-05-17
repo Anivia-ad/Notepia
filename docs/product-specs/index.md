@@ -10,7 +10,7 @@
 本文件是产品规格文档的导航索引，具体行为要求以子文档为准。
 
 ## 最后更新
-`/docs` 产品规格索引已于 2026-05-15 按当前 Sprint 进度重新对齐；当前 Epic 5 已完成，下一条 ready-for-dev Story 为 6.1 基于笔记内容的 AI 对话。
+`/docs` 产品规格索引已于 2026-05-17 按当前 Sprint 进度重新对齐；当前 Epic 5 已完成，GitHub 第三方登录已作为认证增强落地，下一条 ready-for-dev Story 为 6.1 基于笔记内容的 AI 对话。
 
 ## 推荐阅读顺序
 1. [campus-notes-mvp.md](./campus-notes-mvp.md)

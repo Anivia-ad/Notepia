@@ -26,6 +26,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/oauth/callback',
+      name: 'oauthCallback',
+      component: () => import('@/views/auth/OAuthCallbackView.vue'),
+      meta: {
+        publicOnly: true,
+      },
+    },
+    {
       path: '/admin/login',
       name: 'adminLogin',
       component: () => import('@/views/admin/AdminLoginView.vue'),

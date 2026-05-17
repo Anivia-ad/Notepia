@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-15。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-17。
 
 ## 知识地图
 
@@ -65,11 +65,12 @@
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
+- 当前后端 `pom.xml` 已引入 JustAuth 和 OAuth2 client 依赖，GitHub 第三方登录已实现授权跳转、回调处理、一次性登录 ticket 交换、本地用户映射和前端 `/oauth/callback` 落地。
 - 当前后端 `pom.xml` 仍未引入 Spring AI 依赖，代码中也尚未实现 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板；Epic 6 仍处于文档就绪、代码未开工状态，下一条 ready-for-dev Story 继续保持为 `Story 6.1`
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/src/main/resources/application-dev.yml.example`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `app.mail.from` 本地 dev profile 配置说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
 - 当前前端视图目录已从 `frontend/src/views/users/*` 收敛为 `frontend/src/views/auth/*`、`frontend/src/views/courses/*`、`frontend/src/views/notes/*` 和 `frontend/src/views/user/*`，路由已按新目录组织
-- 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`，第三方登录账号绑定表已进入 Flyway 迁移层；基于 JustAuth 的正式登录接口、实体和 Mapper 仍未落地
+- 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 和 `V4__simplify_user_oauth_account_table.sql`，第三方登录账号绑定表、JustAuth GitHub 登录控制器、实体、Mapper、Service 和前端回调页均已进入当前代码现实。
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 当前 `frontend/src/main.ts` 已集中配置 `md-editor-v3` 的 Mermaid 渲染选项，`frontend/src/views/notes/NoteDetailView.vue` 不再禁用 Mermaid 代码块预览
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装

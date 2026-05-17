@@ -30,5 +30,7 @@ public interface UserMapper {
 
     int update(User user);
 
+    int updateOAuthProfile(User user);
+
     int deleteUser(Integer userId);
 }

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-15。
+已根据当前代码实现进度更新到 2026-05-17。
 
 ## 角色模型
 
@@ -31,6 +31,7 @@
 | 浏览笔记详情 | yes | yes | yes | 已落地，`GET /api/note/{id}` 公开可访问 | 后端 API |
 | 查看评论 | yes | yes | yes | 已落地，`GET /api/note/{noteId}/comments` 公开可访问 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
+| GitHub 第三方登录 | yes | no | no | 已落地，`GET /api/oauth/authorize/github` 会跳转 GitHub 且携带 `prompt=select_account` | 后端 OAuth 入口 |
 | 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
 | 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/user/note` 由 `JwtTokenUserInterceptor` 保护并复用当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
@@ -49,6 +50,7 @@
 
 - `POST /api/user/login` 已实现。
 - `POST /api/user/register` 已实现，新用户默认 `role = 0`。
+- `GET /api/oauth/authorize/github` 和 `GET /api/oauth/callback/github` 已实现；GitHub 授权入口携带 `prompt=select_account`，退出本站登录后再次点击 GitHub 登录会进入 GitHub 账号选择 / 授权页面。
 - `JwtTokenUserInterceptor` 已对 `/api/user/**` 建立普通用户登录拦截基础，并排除 `/api/user/login`、`/api/user/register`、`/api/user/reset-password`。
 - 当前学生侧写接口已收敛到 `/api/user/note/**` 与 `/api/user/comments`，由同一条用户端 JWT 链路保护。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。

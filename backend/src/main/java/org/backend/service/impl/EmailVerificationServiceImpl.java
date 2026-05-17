@@ -14,6 +14,8 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -25,8 +27,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private static final String VERIFICATION_CODE_KEY_PREFIX = "notepia:verification:code:";
     private static final String VERIFICATION_COOLDOWN_KEY_PREFIX = "notepia:verification:cooldown:";
-    private static final long CODE_EXPIRATION_SECONDS = 5 * 60;
-    private static final long SEND_INTERVAL_SECONDS = 60;
+    private static final Duration CODE_EXPIRATION_TTL = Duration.ofMinutes(5);
+    private static final Duration SEND_INTERVAL_TTL = Duration.ofMinutes(1);
 
     @Autowired(required = false)
     private JavaMailSender mailSender;
@@ -52,8 +54,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         log.info("向邮箱 {} 发送 {} 验证码", targetEmail, purpose);
 
         sendEmail(purpose, targetEmail, code);
-        storeValue(codeKey, code, CODE_EXPIRATION_SECONDS);
-        storeValue(cooldownKey, "1", SEND_INTERVAL_SECONDS);
+        storeValue(codeKey, code, CODE_EXPIRATION_TTL);
+        storeValue(cooldownKey, "1", SEND_INTERVAL_TTL);
     }
 
     @Override
@@ -121,9 +123,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         }
     }
 
-    private void storeValue(String key, String value, long ttlSeconds) {
+    private void storeValue(String key, String value, Duration ttl) {
         try {
-            redisTemplate.opsForValue().set(key, value, ttlSeconds, TimeUnit.SECONDS);
+            redisTemplate.opsForValue().set(key, value, ttl);
         } catch (DataAccessException e) {
             log.error("写入验证码缓存失败。key={}", key, e);
             throw new BusinessException("验证码服务暂时不可用，请稍后重试");

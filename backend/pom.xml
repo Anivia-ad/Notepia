@@ -182,6 +182,12 @@
             <version>4.5.0</version>   <!-- 或检查最新版本，推荐 4.5.x 或更高兼容版 -->
         </dependency>
 
+        <dependency>
+            <groupId>me.zhyd.oauth</groupId>
+            <artifactId>JustAuth</artifactId>
+            <version>1.16.7</version>
+        </dependency>
+
     </dependencies>
 
     <build>

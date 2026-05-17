@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-15。
+已根据当前代码实现进度更新到 2026-05-17。
 
 ## 当前现实
 
@@ -22,6 +22,7 @@
 
 - 已实现 `POST /api/user/login`
 - 已实现 `POST /api/user/register`
+- 已实现 GitHub 第三方登录：`GET /api/oauth/authorize/github` 与 `GET /api/oauth/callback/github`
 - 已存在 `JwtTokenUserInterceptor`
 - 已存在 `JwtTokenAdminInterceptor`
 - 已存在 `JwtUtils`
@@ -104,8 +105,7 @@
 
 - 学生侧评论删除和评论资源归属校验的完整业务实现
 - 后台登录页、后台路由空间和前端管理员路由守卫已完成 `Story 5.1` 集中验收；`Story 5.2` 后台统计接口与仪表盘、`Story 5.3` 管理员删除笔记、`Story 5.4` 管理员删除评论均已按代码事实落地；当前下一条 ready-for-dev Story 为 `Story 6.1` 基于笔记内容的 AI 对话
-- 基于 JustAuth 的第三方登录接入
-- `user_oauth_account` 相关实体、Mapper 和正式 OAuth 回调链路
+- Google 第三方登录接入
 
 ## 目标注册与第三方登录方案
 
@@ -134,17 +134,19 @@
 - 首版第三方登录 provider 至少支持 `google` 与 `github`，并使用 JustAuth `source` 标识统一管理。
 - 第三方登录成功后仍签发项目自己的 JWT。
 - JWT 继续至少携带 `userId` 与 `role`。
-- 当前 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 作为 OAuth 绑定表前置迁移；正式 OAuth 登录控制流、实体和 Mapper 仍未实现。
+- 当前 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 作为 OAuth 绑定表迁移；GitHub OAuth 登录控制流、实体和 Mapper 已实现。
+- GitHub 授权入口必须携带 `prompt=select_account`，避免用户退出本站后再次点击 GitHub 登录时被 GitHub 浏览器会话静默跳过账号选择。
+- GitHub 登录创建或同步本地用户时，`user.username` 优先使用 GitHub 登录名；如果该用户名已被其他本地账号占用，则在 GitHub 登录名后追加短哈希后缀。
 - 首次第三方登录时，如果没有绑定记录，后端自动创建 `role = 0` 的本地用户并创建 OAuth 账号绑定。
 - 再次第三方登录时，通过 `provider + provider_user_id` 查找绑定记录并复用同一个本地用户。
 - 第三方登录创建的普通用户访问 `/api/admin/**` 仍必须按 `role = 0` 返回 `403`。
 
 ### 前端登录态
 
-- 前端已新增 `/login`、`/register`，`/oauth/callback` 仍为目标页面。
+- 前端已新增 `/login`、`/register` 和 `/oauth/callback`；GitHub 第三方登录成功后会进入 `/oauth/callback` 完成 ticket 交换并保存登录态。
 - 前端已新增 `/admin/login` 和 `/admin` 路由空间；后台路由使用 `meta.requireAuth` + `meta.requireAdmin`，后台登录页使用 `meta.adminPublicOnly`。
 - `isAdmin()` 当前基于本地 `loginUser.role === 1` 判断，仅用于前端体验；真正管理员权限仍以后端 `/api/admin/**` 拦截为准。
-- 登录页提供账号密码登录、注册入口和第三方登录入口；首版展示 `Google`、`GitHub`。
+- 登录页提供账号密码登录、注册入口和第三方登录入口；当前展示已启用的 `GitHub`。
 - 第三方登录接入时，登录页应在账号密码输入区底部新增一排第三方平台登录按钮，视觉上与账号密码表单分区，交互形态可参考独立图标按钮行。
 - 第三方登录按钮区只展示当前后端已启用的 provider；未配置的平台不应提前展示为可点击入口。
 - JustAuth 登录成功后由后端统一跳转到 `/oauth/callback`，前端落地 `loginUser`，后续继续由请求拦截器写入 `Authorization: Bearer <token>`。

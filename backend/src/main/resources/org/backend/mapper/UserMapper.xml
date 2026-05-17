@@ -61,6 +61,15 @@
         where id = #{id}
     </update>
 
+    <update id="updateOAuthProfile">
+        update user
+        set username = #{username},
+            avatar = #{avatar},
+            nickname = #{nickname},
+            update_time = #{updateTime}
+        where id = #{id}
+    </update>
+
     <delete id="deleteUser">
         delete from user where id = #{userId}
     </delete>
