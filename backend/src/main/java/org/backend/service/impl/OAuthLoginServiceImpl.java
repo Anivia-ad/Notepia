@@ -37,15 +37,14 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final StringRedisTemplate stringRedisTemplate;
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public OAuthLoginServiceImpl(UserOauthAccountMapper oauthAccountMapper, UserMapper userMapper, PasswordEncoder passwordEncoder, JwtUtils jwtUtils, StringRedisTemplate stringRedisTemplate, ObjectMapper objectMapper) {
+    public OAuthLoginServiceImpl(UserOauthAccountMapper oauthAccountMapper, UserMapper userMapper, PasswordEncoder passwordEncoder, JwtUtils jwtUtils, StringRedisTemplate stringRedisTemplate) {
         this.oauthAccountMapper = oauthAccountMapper;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
         this.stringRedisTemplate = stringRedisTemplate;
-        this.objectMapper = objectMapper;
     }
 
     @Override
