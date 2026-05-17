@@ -16,8 +16,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -107,8 +107,8 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             String payload = objectMapper.writeValueAsString(loginResponse);
             stringRedisTemplate.opsForValue().set(key, payload, OAUTH_LOGIN_TICKET_TTL);
             return ticket;
-        } catch (Exception e) {
-            throw new BusinessException("GitHub登录结果序列化失败");
+        } catch (JsonProcessingException e) {
+            throw new BusinessException("GitHub登录结果序列化失败", e);
         }
     }
 
@@ -126,8 +126,8 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
 
         try {
             return objectMapper.readValue(payload, LoginResponse.class);
-        } catch (JacksonException e) {
-            throw new BusinessException("Github登录结果解析失败，请重新登录");
+        } catch (JsonProcessingException e) {
+            throw new BusinessException("Github登录结果解析失败，请重新登录", e);
         }
     }
 

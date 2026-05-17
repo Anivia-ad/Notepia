@@ -9,8 +9,15 @@ import type { LoginUser } from '@/types/user'
 const route = useRoute()
 const router = useRouter()
 
+const resolveTicket = (): string => {
+  const rawTicket = route.query.ticket
+  const ticket = Array.isArray(rawTicket) ? rawTicket[0] : rawTicket
+
+  return typeof ticket === 'string' ? ticket.trim() : ''
+}
+
 onMounted(async () => {
-  const ticket = String(route.query.ticket || '')
+  const ticket = resolveTicket()
 
   if (!ticket) {
     ElMessage.error('GitHub 登录失败')
