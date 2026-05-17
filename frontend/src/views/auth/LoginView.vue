@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
+import { Platform } from '@element-plus/icons-vue'
 import { login } from '@/api/user'
 import type { LoginRequest } from '@/types/user'
 import { isAdminUser, setLoginUser } from '@/utils/auth'
@@ -105,6 +106,9 @@ const handleGithubLogin = () => {
         </div>
 
         <el-button class="github-button" size="large" @click="handleGithubLogin">
+          <el-icon class="github-icon">
+            <Platform />
+          </el-icon>
           GitHub 登录
         </el-button>
 
@@ -210,6 +214,13 @@ const handleGithubLogin = () => {
   width: 100%;
   border-radius: 8px;
   font-weight: 700;
+}
+
+.github-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  flex: 0 0 auto;
 }
 
 .forgot-password {
