@@ -11,7 +11,7 @@
 
 ## 最后更新
 
-已根据当前代码实现更新到 2026-05-15。
+已根据当前代码实现更新到 2026-05-17。
 
 ## 导出范围说明
 
@@ -34,6 +34,9 @@
 | `GET` | `/api/note` | `NoteController` |
 | `GET` | `/api/note/search` | `NoteController` |
 | `GET` | `/api/note/{id}` | `NoteController` |
+| `GET` | `/api/oauth/authorize/github` | `OAuthController` |
+| `GET` | `/api/oauth/callback/github` | `OAuthController` |
+| `POST` | `/api/oauth/exchange/github` | `OAuthController` |
 | `POST` | `/api/user/comments` | `UserCommentController` |
 | `POST` | `/api/user/login` | `LoginController` |
 | `DELETE` | `/api/user/account` | `UserController` |
@@ -64,6 +67,7 @@
 | `CourseController` | `/api/course` | 1 |
 | `LoginController` | 无 | 1 |
 | `NoteController` | `/api/note` | 3 |
+| `OAuthController` | `/api/oauth` | 3 |
 | `UserCommentController` | `/api/user/comments` | 1 |
 | `UserController` | `/api/user` | 7 |
 | `UserNoteController` | `/api/user/note` | 5 |
@@ -73,3 +77,4 @@
 
 - `VerificationController` 的发送验证码接口同时暴露 `/api/verification/send-code` 与 `/api/user/verification/send-code` 两个别名路径。
 - `LoginController` 直接在方法上声明完整路径 `/api/user/login`，没有类级 `@RequestMapping`。
+- `OAuthController` 当前只启用 GitHub provider；回调成功后先跳转前端 `/oauth/callback?ticket=...`，再由前端调用 `/api/oauth/exchange/github` 交换本项目登录态。

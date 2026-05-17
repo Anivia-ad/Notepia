@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 和当前项目代码现实整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-15 按当前代码、Epic 6 实际状态和下一条 Story 重新对齐。
+初版创建于 2026-04-04；2026-05-17 按当前代码、GitHub 第三方登录事实、Epic 6 实际状态和下一条 Story 重新对齐。
 
 ## 排序原则
 - 优先打通最小可运行闭环
@@ -20,9 +20,9 @@
 
 ## 推荐实施顺序
 
-当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4 已完成。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；第三方登录账号绑定表迁移脚本已入仓但基于 JustAuth 的正式登录仍未实现。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/user/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页和后台评论管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与对应前端交互均已落地。`backend/pom.xml` 当前仍未引入 Spring AI 依赖，代码中也没有 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板，因此下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
+当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4 已完成。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；GitHub 第三方登录已通过 JustAuth、OAuth 账号绑定表、后端回调 / ticket 交换和前端 `/oauth/callback` 页面落地。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/user/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页和后台评论管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与对应前端交互均已落地。`backend/pom.xml` 当前仍未引入 Spring AI 依赖，代码中也没有 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板，因此下一条具体功能 Story 继续保持为 `Story 6.1` 基于笔记内容的 AI 对话。
 
-认证侧后续 UI 计划：第三方登录正式接入时，同步改造 `/login` 页面，在账号密码输入框区域底部增加第三方平台登录按钮区，用于展示当前支持的 `Google`、`GitHub` 等 provider 入口；该项属于认证增强体验，不改变当前主线已切到 `Story 6.1`。
+认证侧补充状态：GitHub 第三方登录已经正式接入，`/login` 页面展示 GitHub 登录入口，后端通过 JustAuth 完成 GitHub 授权回调并签发本项目 JWT；Google 仍是后续可选 provider。该项属于认证增强体验，不改变当前主线已切到 `Story 6.1`。
 
 后台侧 UI 计划：`Story 5.1` 及后续管理员页面实现时，以 `RuoYi-Vue-Plus` 的后台布局为主要模仿对象，优先对齐左侧导航、顶部工具栏、工作区和主内容容器分层；对应参考资料固定为 `https://github.com/dromara/RuoYi-Vue-Plus`，但实现仍保持本项目现有 Vue 3 + TypeScript + Element Plus 技术边界。
 

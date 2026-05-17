@@ -51,6 +51,10 @@ const handleLogin = async () => {
     loading.value = false
   }
 }
+
+const handleGithubLogin = () => {
+  window.location.href = '/api/oauth/authorize/github'
+}
 </script>
 
 <template>
@@ -94,6 +98,14 @@ const handleLogin = async () => {
           @click="handleLogin"
         >
           登录
+        </el-button>
+
+        <div class="oauth-divider">
+          <span>或使用第三方账号登录</span>
+        </div>
+
+        <el-button class="github-button" size="large" @click="handleGithubLogin">
+          GitHub 登录
         </el-button>
 
         <div class="forgot-password">
@@ -175,6 +187,29 @@ const handleLogin = async () => {
   width: 100%;
   margin-top: 8px;
   border-radius: 8px;
+}
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 14px;
+  color: #6b7c73;
+  font-size: 13px;
+}
+
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #d9e2dc;
+}
+
+.github-button {
+  width: 100%;
+  border-radius: 8px;
+  font-weight: 700;
 }
 
 .forgot-password {

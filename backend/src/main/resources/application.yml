@@ -93,3 +93,9 @@ notepia:
     user-ttl: ${JWT_USER_TTL:86400000}
     # 用户端前端传递令牌的请求头名称
     user-token-name: ${JWT_USER_TOKEN_NAME:Authorization}
+  oauth:
+    frontend-callback-url: ${OAUTH_FRONTEND_CALLBACK_URL:http://localhost:5173/oauth/callback}
+    github:
+      client-id: ${GITHUB_CLIENT_ID:}
+      client-secret: ${GITHUB_CLIENT_SECRET:}
+      redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/oauth/callback/github}

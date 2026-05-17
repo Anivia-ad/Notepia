@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-05-13 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证目标方案更新。
+已于 2026-05-17 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证实现状态更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -19,7 +19,7 @@
 - schema 快照文件：`docs/references/console_13.sql`
 - 密码存储策略：`user.password` 只存 BCrypt 哈希
 - 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
-- OAuth 账号绑定：`docs/references/console_13.sql` 仍未包含该表，但 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本
+- OAuth 账号绑定：`docs/references/console_13.sql` 仍未包含该表，但 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本，`V4__simplify_user_oauth_account_table.sql` 已精简当前 MVP 未使用的预留列
 
 ## SQL 表快照
 
@@ -41,15 +41,16 @@
 - 唯一：`uk_user_email(email)`
 - 普通索引：`idx_user_role(role)`
 
-### `user_oauth_account`（Flyway V3 已新增，SQL 快照仍未同步）
+### `user_oauth_account`（Flyway V3 新增，V4 已精简预留列）
 | 列 | 类型 | 可空 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `id` | `INT UNSIGNED` | no | auto increment | 主键 |
 | `user_id` | `INT UNSIGNED` | no | none | 关联本地用户 |
 | `provider` | `VARCHAR(32)` | no | none | 第三方登录提供方，保存 JustAuth `source` 标识；首版至少支持 `google`、`github` |
 | `provider_user_id` | `VARCHAR(191)` | no | none | 第三方平台用户唯一 ID |
+| `provider_username` | `VARCHAR(100)` | yes | `NULL` | 第三方平台用户名，如 GitHub login |
 | `email` | `VARCHAR(191)` | yes | `NULL` | 第三方平台返回的邮箱 |
-| `display_name` | `VARCHAR(100)` | yes | `NULL` | 第三方平台展示名 |
+| `email_verified` | `TINYINT(1)` | no | `0` | 第三方邮箱是否已验证 |
 | `avatar` | `VARCHAR(255)` | yes | `NULL` | 第三方平台头像 URL |
 | `create_time` | `DATETIME` | no | none | 由应用层写入 |
 | `update_time` | `DATETIME` | no | none | 由应用层写入 |
@@ -64,6 +65,7 @@
 
 说明：
 - 该表已在 Flyway `V3__add_user_oauth_account_table.sql` 中声明，用于承接 JustAuth 登录成功后的第三方账号与本地 `user` 映射。
+- Flyway `V4__simplify_user_oauth_account_table.sql` 已删除当前 MVP 未使用的 `display_name`、`access_token_encrypted`、`refresh_token_encrypted`、`expires_at` 预留列。
 - 第三方登录成功后仍签发本项目 JWT，不使用 Better Auth 会话模型。
 
 ### `course`
@@ -165,15 +167,16 @@
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
-### `UserOauthAccount`（目标实体）
+### `UserOauthAccount`
 | 字段 | 类型 |
 | --- | --- |
 | `id` | `Integer` |
 | `userId` | `Integer` |
 | `provider` | `String` |
 | `providerUserId` | `String` |
+| `providerUsername` | `String` |
 | `email` | `String` |
-| `displayName` | `String` |
+| `emailVerified` | `Boolean` |
 | `avatar` | `String` |
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
@@ -198,4 +201,4 @@
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
 - `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}`、`GET /api/note/{noteId}/comments` 和 `POST /api/user/comments` 已实现。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
-- 基于 JustAuth 的第三方登录尚未落地；当前仅前置落地了 `user_oauth_account` 的 Flyway 迁移脚本，实体、Mapper 和正式接口仍未实现。
+- 基于 JustAuth 的 GitHub 第三方登录已落地；当前已有 `UserOauthAccount` 实体、Mapper XML、OAuth 登录 Service、后端授权 / 回调 / ticket 交换接口和前端 `/oauth/callback` 页面。

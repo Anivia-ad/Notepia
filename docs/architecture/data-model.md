@@ -10,7 +10,7 @@
 项目约束、[console_13.sql](../references/console_13.sql)、[notepia.sql](../references/notepia.sql)、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-05-04 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证目标方案和当前实现状态重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql` 与 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql`。
+已于 2026-05-17 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证实现状态和当前 Sprint 主线重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`V3__add_user_oauth_account_table.sql` 与 `V4__simplify_user_oauth_account_table.sql`。
 
 ## SQL Schema 现实
 当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张明确的 MySQL 表：
@@ -25,7 +25,7 @@
 
 ## 目标最小表结构
 - `user(id, username, email, password, avatar, role)`
-- `user_oauth_account(id, user_id, provider, provider_user_id, email, display_name, avatar, create_time, update_time)`
+- `user_oauth_account(id, user_id, provider, provider_user_id, provider_username, email, email_verified, avatar, create_time, update_time)`
 - `course(id, name, department)`
 - `note(id, title, content, user_id, course_id, view_count, create_time)`
 - `comment(id, note_id, user_id, content, create_time)`
@@ -44,7 +44,7 @@
 ## 关键 SQL 与实体不一致点
 - SQL 中已有外键和索引策略；当前 `NoteMapper.list` 已覆盖笔记列表所需的 `note`、`course`、`user` 联表读取。
 - 当前已实现笔记列表、笔记详情、浏览量递增、笔记创建、编辑和删除 Mapper；评论侧也已新增 `CommentMapper.selectByNoteId`、`CommentMapper.insert` 与 `CommentMapper.selectItemById`。
-- 当前 SQL 快照仍未包含 `user_oauth_account` 表，但 Flyway 已新增 `V3__add_user_oauth_account_table.sql`；后续实现基于 JustAuth 的第三方登录时还需要同步补齐实体 / Mapper 与 SQL 快照。
+- 当前 SQL 快照仍未包含 `user_oauth_account` 表，但 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 和 `V4__simplify_user_oauth_account_table.sql`；当前代码已补齐基于 JustAuth 的 GitHub 登录实体、Mapper、Service 与接口。
 
 ## 映射规则
 - 数据库字段使用下划线命名。

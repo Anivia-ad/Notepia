@@ -42,6 +42,7 @@
 - 2026-05-12 当前代码核对确认：`AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminNoteController`、`NoteServiceImpl.adminDelete()` 与 `AdminNotesView.vue` 已共同形成后台统计与管理员删除笔记闭环；`frontend` 目录下 `pnpm type-check` 通过，因此 `Story 5.2`、`Story 5.3` 均调整为 `已完成`，下一条具体功能 Story 切换为 `Story 5.4`
 - 2026-05-13 当前代码核对确认：`AdminCommentController`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理与管理员删除评论闭环；Sprint 状态同步更新为 `5.4 = 已完成`，下一条具体功能 Story 切换为 `Story 6.1`
 - 2026-05-15 当前代码核对确认：`backend/pom.xml` 仍未引入 Spring AI 依赖，`backend/src/main/java/org/backend/controller` / `service/impl` 目录下也尚未出现 `ai/chat`、`ai/summary` 或 `ai/mindmap` 相关实现；因此 `Story 6.1` 继续保持 `可开发`，Epic 6 的后续顺序维持为 `6.2 学习总结`、`6.3 思维导图渲染`
+- 2026-05-17 当前代码核对确认：GitHub 第三方登录已通过 JustAuth、OAuth 账号绑定表、后端回调 / ticket 交换和前端 `/oauth/callback` 页面落地；该认证增强不改变当前 Sprint 主线。`backend/pom.xml` 仍未引入 Spring AI，`Story 6.1` 继续保持 `可开发`。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -85,7 +86,7 @@
 3. 下一条具体功能 Story 明确为 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/user/note/{id}/ai/chat`，并在详情页提供受笔记内容约束的问答入口。
 4. 2026-05-15 已重新确认 Epic 6 的 Story 拆分口径为 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图`；`grounding / guardrails` 作为 `Story 6.1` 验收边界保留，不再单列为重复 Story。
 5. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
-6. 第三方登录绑定表迁移脚本已进入 Flyway，但基于 JustAuth 的正式第三方登录仍未进入当前 Sprint 主线。
+6. GitHub 第三方登录已作为认证增强落地，但不进入当前 Sprint 主线；Google 仍是后续可选 provider。
 7. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
 
 ## Story 2.1 Review Follow-ups
