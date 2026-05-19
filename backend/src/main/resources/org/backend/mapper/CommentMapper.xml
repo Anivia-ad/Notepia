@@ -82,6 +82,12 @@
         where id = #{id}
     </select>
 
+    <select id="selectNoteIdById" resultType="java.lang.Integer">
+        select note_id
+        from comment
+        where id = #{id}
+    </select>
+
     <delete id="deleteById">
         delete from comment
         where id = #{id}

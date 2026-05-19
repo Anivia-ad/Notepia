@@ -23,4 +23,6 @@ public interface CommentMapper {
     int countById(Integer id);
 
     int deleteById(Integer id);
+
+    Integer selectNoteIdById(Integer id);
 }

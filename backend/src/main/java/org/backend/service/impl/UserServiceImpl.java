@@ -20,6 +20,7 @@ import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +28,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserServiceImpl implements UserService {
     private static final String DEFAULT_AVATAR = "/images/default-avatar.png";
+    private static final String USER_PROFILE_CACHE_KEY_PREFIX = "user:profile:";
+    private static final String USER_STATS_CACHE_KEY_PREFIX = "user:stats:";
+    private static final String ADMIN_STATS_CACHE_KEY = "admin:stats";
+    private static final String NOTE_LIST_CACHE_KEY_PREFIX = "note:list:";
+    private static final String NOTE_DETAIL_CACHE_KEY_PREFIX = "note:detail:";
+    private static final String NOTE_COMMENTS_CACHE_KEY_PREFIX = "note:comments:";
+    private static final String ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY = "admin:comment:noteTitles";
 
     @Autowired
     private UserMapper userMapper;
@@ -46,6 +55,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private EmailVerificationService emailVerificationService;
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     /**
      * 用户登录
@@ -117,6 +129,7 @@ public class UserServiceImpl implements UserService {
                 request.getEmail(),
                 request.getVerificationCode()
         );
+        cleanAdminStatsCache();
 
         return buildLoginResponse(user);
     }
@@ -236,6 +249,8 @@ public class UserServiceImpl implements UserService {
                     request.getVerificationCode()
             );
         }
+
+        cleanUserProfileCache(userId);
     }
 
     @Override
@@ -272,6 +287,8 @@ public class UserServiceImpl implements UserService {
                 request.getNewEmail(),
                 request.getVerificationCode()
         );
+
+        cleanUserProfileCache(userId);
     }
 
     @Override
@@ -327,6 +344,8 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("密码错误");
         }
 
+        List<Integer> noteIds = noteMapper.selectIdsByUserId(userId);
+
         // 3. 删除用户（由于外键约束，需要先删除关联数据）
         // note 表有外键指向 user，且 comment 表有外键指向 note（带级联删除）
         // 所以先删除用户的笔记，comment 会级联删除
@@ -337,6 +356,13 @@ public class UserServiceImpl implements UserService {
         if (affectedRows == 0) {
             throw new BusinessException("注销账号失败");
         }
+
+        cleanUserProfileCache(userId);
+        cleanUserStatsCache(userId);
+        cleanNoteListCache();
+        cleanAdminCommentNoteTitlesCache();
+        cleanNoteCachesByIds(noteIds);
+        cleanAdminStatsCache();
     }
 
     private LoginResponse buildLoginResponse(User user) {
@@ -369,6 +395,41 @@ public class UserServiceImpl implements UserService {
         Integer emailCount = userMapper.countByEmail(newEmail);
         if (ObjectUtil.isNotNull(emailCount) && emailCount > 0) {
             throw new BusinessException("新邮箱已被使用");
+        }
+    }
+
+    private void cleanUserProfileCache(Integer userId) {
+        redisTemplate.delete(USER_PROFILE_CACHE_KEY_PREFIX + userId);
+    }
+
+    private void cleanUserStatsCache(Integer userId) {
+        redisTemplate.delete(USER_STATS_CACHE_KEY_PREFIX + userId);
+    }
+
+    private void cleanAdminStatsCache() {
+        redisTemplate.delete(ADMIN_STATS_CACHE_KEY);
+    }
+
+    private void cleanNoteListCache() {
+        Set<String> keys = redisTemplate.keys(NOTE_LIST_CACHE_KEY_PREFIX + "*");
+        if (keys == null || keys.isEmpty()) {
+            return;
+        }
+        redisTemplate.delete(keys);
+    }
+
+    private void cleanAdminCommentNoteTitlesCache() {
+        redisTemplate.delete(ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY);
+    }
+
+    private void cleanNoteCachesByIds(List<Integer> noteIds) {
+        if (noteIds == null || noteIds.isEmpty()) {
+            return;
+        }
+
+        for (Integer noteId : noteIds) {
+            redisTemplate.delete(NOTE_DETAIL_CACHE_KEY_PREFIX + noteId);
+            redisTemplate.delete(NOTE_COMMENTS_CACHE_KEY_PREFIX + noteId);
         }
     }
 }
