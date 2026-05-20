@@ -14,6 +14,7 @@ import org.backend.exception.BusinessException;
 import org.backend.properties.OAuthProperties;
 import org.backend.service.OAuthLoginService;
 import org.backend.vo.LoginResponse;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,7 +33,9 @@ public class OAuthController {
     private final OAuthLoginService oAuthLoginService;
     private final AuthStateCache authStateCache;
 
-    public OAuthController(OAuthProperties oauthProperties, OAuthLoginService oAuthLoginService, AuthStateCache authStateCache) {
+    public OAuthController(OAuthProperties oauthProperties,
+                           @Lazy OAuthLoginService oAuthLoginService,
+                           @Lazy AuthStateCache authStateCache) {
         this.oauthProperties = oauthProperties;
         this.oAuthLoginService = oAuthLoginService;
         this.authStateCache = authStateCache;

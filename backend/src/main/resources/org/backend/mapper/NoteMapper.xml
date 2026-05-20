@@ -132,12 +132,6 @@
         order by n.create_time desc, n.id desc
     </select>
 
-    <select id="selectIdsByUserId" resultType="java.lang.Integer">
-        select id
-        from note
-        where user_id = #{userId}
-    </select>
-
     <delete id="deleteByUserId">
         delete from note where user_id = #{userId}
     </delete>
@@ -155,12 +149,6 @@
         where n.user_id = #{userId}
         group by n.course_id, c.name, c.department
         order by latestNoteTime desc, n.course_id desc
-    </select>
-
-    <select id="selectViewCountById" resultType="java.lang.Integer">
-        select view_count
-        from note
-        where id = #{id}
     </select>
 
 

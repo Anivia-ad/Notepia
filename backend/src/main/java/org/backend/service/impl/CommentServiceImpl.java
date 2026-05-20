@@ -4,7 +4,6 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
-import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.CommentCreateRequest;
 import org.backend.entity.Comment;
 import org.backend.exception.BusinessException;
@@ -16,14 +15,17 @@ import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Slf4j
 @Service
 public class CommentServiceImpl implements CommentService {
 
@@ -34,13 +36,10 @@ public class CommentServiceImpl implements CommentService {
     private NoteMapper noteMapper;
 
     @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
-
-    private static final String COMMENT_CACHE_KEY_PREFIX = "note:comments:";
-    private static final String ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY = "admin:comment:noteTitles";
-    private static final String ADMIN_STATS_CACHE_KEY = "admin:stats";
+    private CacheManager cacheManager;
 
     @Override
+    @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
     public List<CommentItemVO> listByNoteId(Integer noteId) {
         validatePositiveId(noteId, "笔记不存在");
 
@@ -53,6 +52,12 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #request.noteId"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public CommentItemVO create(CommentCreateRequest request) {
         Integer userId = requireCurrentUserId();
         Integer noteId = request.getNoteId();
@@ -89,13 +94,14 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException("发表评论失败");
         }
 
-        cleanCommentCache(noteId);
-        cleanAdminCommentNoteTitlesCache();
-        cleanAdminStatsCache();
         return createdComment;
     }
 
     @Override
+    @Cacheable(
+            cacheNames = "admin:comment:list",
+            key = "'page:' + (#page == null || #page < 1 ? 1 : #page) + ':pageSize:' + (#pageSize == null || #pageSize < 1 ? 10 : (#pageSize > 50 ? 50 : #pageSize)) + ':noteTitle:' + (#noteTitle == null ? '' : #noteTitle.trim())"
+    )
     public PageResult<AdminCommentItemVO> adminCommentList(Integer page, Integer pageSize, String noteTitle) {
         int normalizedPage = normalizePage(page);
         int normalizedPageSize = normalizePageSize(pageSize);
@@ -111,12 +117,18 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Cacheable(cacheNames = "admin:comment:noteTitles", key = "'all'")
     public List<String> listAdminCommentNoteTitles() {
         return commentMapper.selectAdminNoteTitles();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void adminDelete(Integer id) {
         validatePositiveId(id, "评论不存在");
         Integer noteId = commentMapper.selectNoteIdById(id);
@@ -130,24 +142,14 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException("删除评论失败");
         }
 
-        cleanCommentCache(noteId);
-        cleanAdminCommentNoteTitlesCache();
-        cleanAdminStatsCache();
+        evictNoteCommentsCache(noteId);
     }
 
-    private void cleanCommentCache(Integer noteId) {
-        String cacheKey = COMMENT_CACHE_KEY_PREFIX + noteId;
-        redisTemplate.delete(cacheKey);
-        log.info("清除评论列表缓存，KEY={}", cacheKey);
-    }
-
-    private void cleanAdminCommentNoteTitlesCache() {
-        redisTemplate.delete(ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY);
-        log.info("清除后台评论笔记标题缓存，KEY={}", ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY);
-    }
-
-    private void cleanAdminStatsCache() {
-        redisTemplate.delete(ADMIN_STATS_CACHE_KEY);
+    private void evictNoteCommentsCache(Integer noteId) {
+        Cache cache = cacheManager.getCache("note:comments");
+        if (cache != null && noteId != null) {
+            cache.evict("noteId:" + noteId);
+        }
     }
 
     private Integer requireCurrentUserId() {

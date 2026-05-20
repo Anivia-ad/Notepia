@@ -43,7 +43,6 @@
 - 2026-05-13 当前代码核对确认：`AdminCommentController`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理与管理员删除评论闭环；Sprint 状态同步更新为 `5.4 = 已完成`，下一条具体功能 Story 切换为 `Story 6.1`
 - 2026-05-15 当前代码核对确认：`backend/pom.xml` 仍未引入 Spring AI 依赖，`backend/src/main/java/org/backend/controller` / `service/impl` 目录下也尚未出现 `ai/chat`、`ai/summary` 或 `ai/mindmap` 相关实现；因此 `Story 6.1` 继续保持 `可开发`，Epic 6 的后续顺序维持为 `6.2 学习总结`、`6.3 思维导图渲染`
 - 2026-05-17 当前代码核对确认：GitHub 第三方登录已通过 JustAuth、OAuth 账号绑定表、后端回调 / ticket 交换和前端 `/oauth/callback` 页面落地；该认证增强不改变当前 Sprint 主线。`backend/pom.xml` 仍未引入 Spring AI，`Story 6.1` 继续保持 `可开发`。
-- 2026-05-19 当前工作区核对确认：存在一组尚未提交的 Redis 缓存优化改动，覆盖课程列表、笔记列表/详情、评论列表、个人资料/统计、后台统计和后台评论标题选项，并在 `NoteServiceImpl`、`CommentServiceImpl`、`UserServiceImpl` 中补充部分缓存失效逻辑；由于该项尚无独立 Story、验证记录和联调结论，当前仅登记为并行 WIP / 风险，不改变 `Story 6.1` 继续保持 `可开发`。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -88,8 +87,7 @@
 4. 2026-05-15 已重新确认 Epic 6 的 Story 拆分口径为 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图`；`grounding / guardrails` 作为 `Story 6.1` 验收边界保留，不再单列为重复 Story。
 5. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 6. GitHub 第三方登录已作为认证增强落地，但不进入当前 Sprint 主线；Google 仍是后续可选 provider。
-7. 当前工作区另有未提交的缓存优化 WIP，建议先决定其是否单独成 Story / Spike，再避免与 `Story 6.1` AI 主线混做。
-8. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
+7. 前端本轮 `pnpm type-check` 通过；后端自动化测试仍受 Maven wrapper 启动失败限制。
 
 ## Story 2.1 Review Follow-ups
 

@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-19 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐；GitHub 第三方登录已作为认证增强落地，Epic 5 维持完成状态，当前下一条 Story 仍为 6.1。
+`/docs` active 执行计划已于 2026-05-21 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐；GitHub 第三方登录与后端缓存优化均已纳入代码现实，Epic 5 维持完成状态，当前下一条 Story 仍为 6.1。
 
 ## 当前状态
 当前已存在执行计划：
@@ -54,7 +54,7 @@
 - 2026-05-13：`Story 5.4` deferred work 已关闭。`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`、`CommentServiceImpl.adminCommentList()`、`CommentMapper.xml`、`frontend/src/api/admin.ts` 和 `frontend/src/views/admin/AdminCommentsView.vue` 已共同形成后台评论治理闭环。
 - 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes`，确认当前工作区仍未引入 Spring AI 依赖，也不存在 `POST /api/user/note/{id}/ai/*` 或详情页 AI 入口；Epic 6 仍未进入实现态，下一条具体功能 Story 继续保持为 `Story 6.1`。
 - 2026-05-17：重新核对 `OAuthController`、`OAuthLoginServiceImpl`、`UserOauthAccountMapper.xml`、`frontend/src/router/index.ts`、`LoginView.vue` 与 `OAuthCallbackView.vue`，确认 GitHub 第三方登录已按代码事实落地；该能力属于认证增强，不改变 Sprint 4 AI 主线。
-- 2026-05-19：当前工作区存在一组尚未提交的 Redis 缓存优化改动，覆盖 `CourseController`、`NoteController`、`CommentController`、`UserController`、`AdminStatsController`、`AdminCommentController` 以及 `NoteServiceImpl`、`CommentServiceImpl`、`UserServiceImpl` 的缓存失效逻辑；由于尚无独立 Story、联调记录和验收结论，该项暂记为并行 WIP，不将 `epic-6` / `6-1-note-ai-chat` 状态提前推进。
+- 2026-05-21：后端缓存优化 deferred work 已关闭。重新核对 `NoteServiceImpl`、`NoteCacheService`、`CommentServiceImpl`、`UserServiceImpl`、`AdminStatsServiceImpl`、`CourseServiceImpl`、`RedisCacheConfig` 与 `OAuthController`，确认课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选均已接入 Spring Cache；笔记创建/更新/删除、评论创建/删除、用户删号等写路径已补齐缓存失效；`backend/.\\mvnw.cmd -q test` 已通过。该项属于性能与一致性增强，不改变当前下一条具体功能 Story，继续保持为 `Story 6.1`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
@@ -78,7 +78,7 @@
 - 2026-05-13：重新核对 `backend/src/main/java/org/backend/controller/admin/AdminCommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`backend/src/main/resources/org/backend/mapper/CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue`，确认 `Story 5.4` 已按当前代码事实完成；当时 Sprint 状态同步更新为 `epic-5 = done`、`5-4-admin-comment-delete = done`、`epic-6 = in-progress`、`6-1-note-ai-chat = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.1`；该 Epic 6 状态已在 2026-05-15 基于“代码未开工”事实回收到 `epic-6 = backlog`。
 - 2026-05-15：重新核对 `story-6.1-note-ai-chat.md`、`campus-notes-mvp-sprint-plan.md`、`campus-notes-mvp-story-order.md`、`campus-notes-mvp-epics-overview.md` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml`，确认 Epic 6 当前统一采用 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图` 三段式拆分；此前状态文件里额外拆出的 `6-2-grounding-guardrails` 已并回 `Story 6.1` 的验收边界，避免 Story 编号和范围重复；同时基于当前代码未开工事实，将 Sprint 状态回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
 - 2026-05-17：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI，也不存在 `POST /api/user/note/{id}/ai/*`、AI Service 或详情页 AI 面板；`sprint-status.yaml` 仅更新 `last_updated`，状态继续保持 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
-- 2026-05-19：重新核对当前工作区 diff，确认现有未提交代码主要是 Redis 缓存收口而非 AI 主线实现；由于 `backend/pom.xml` 仍未引入 Spring AI，后端 controller / service 目录中也仍不存在 `POST /api/user/note/{id}/ai/*` 或 AI Service，下一条具体功能 Story 继续保持为 `Story 6.1`。
+- 2026-05-21：重新核对缓存相关改动与新增参考文档 `docs/references/spring-cache-note-list-pagination.md`，确认本轮变更聚焦现有公开/后台查询的缓存与失效策略，不新增新的产品 Story，也不改变 `Story 6.1` 作为当前唯一 ready-for-dev 主线。
 - 2026-04-18：`pnpm build` 已通过；构建提示 Markdown 编辑器相关 chunk 偏大，后续可作为性能优化项处理。
 - 2026-04-19：笔记详情页 Markdown 渲染已切换到 `md-editor-v3` `MdPreview`，并清理项目显式维护的 `markdown-it` / `markdown-it-texmath` / `katex` 直接依赖；本轮 `pnpm type-check` 通过，完整构建受当前沙箱 `spawn EPERM` 限制未复跑。
 - 2026-04-19：发布页取消操作已改为清理本机草稿并重置表单 / 导入状态；本轮 `pnpm type-check` 通过，`pnpm build` 仍受当前沙箱 `spawn EPERM` 限制失败。

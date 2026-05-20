@@ -5,7 +5,12 @@ import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
 import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
-import org.backend.vo.*;
+import org.backend.vo.NoteCreateResponse;
+import org.backend.vo.NoteDetailVO;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
+import org.backend.vo.PageResult;
+import org.backend.vo.CourseCollectionVO;
 
 import java.util.List;
 
@@ -13,6 +18,8 @@ public interface NoteService {
     PageResult<NoteListItemVO> list(NotePageQueryParam queryParam);
 
     PageResult<NoteSearchItemVO> search(NoteSearchQueryParam queryParam);
+
+    NoteDetailVO detail(Integer id);
 
     NoteCreateResponse create(@Valid NoteCreateRequest request);
 
@@ -28,6 +35,4 @@ public interface NoteService {
     List<CourseCollectionVO> getUserCollections();
 
     void adminDelete(Integer id);
-
-    NoteDetailVO detailWithCache(Integer id);
 }

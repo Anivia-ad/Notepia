@@ -3,6 +3,7 @@ package org.backend.config;
 import me.zhyd.oauth.cache.AuthStateCache;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
@@ -15,6 +16,7 @@ public class OAuthConfig {
     private static final Duration OAUTH_STATE_TTL = Duration.ofMinutes(10);
 
     @Bean
+    @Lazy
     public AuthStateCache authStateCache(StringRedisTemplate stringRedisTemplate) {
         return new AuthStateCache() {
             @Override

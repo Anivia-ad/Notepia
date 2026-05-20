@@ -2,9 +2,6 @@ package org.backend.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.github.pagehelper.Page;
-import com.github.pagehelper.PageHelper;
-import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
 import org.backend.dto.NoteSearchQueryParam;
@@ -17,26 +14,21 @@ import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 /**
  * 笔记业务服务实现。
  */
 
-@Slf4j
 @Service
 public class NoteServiceImpl implements NoteService {
-
-    private static final String NOTE_LIST_CACHE_KEY_PREFIX = "note:list:";
-    private static final String USER_STATS_CACHE_KEY_PREFIX = "user:stats:";
-    private static final String ADMIN_STATS_CACHE_KEY = "admin:stats";
-    private static final String ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY = "admin:comment:noteTitles";
 
     @Autowired
     private NoteMapper noteMapper;
@@ -45,23 +37,22 @@ public class NoteServiceImpl implements NoteService {
     private CourseMapper courseMapper;
 
     @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
-    private static final String NOTE_DETAIL_CACHE_KEY_PREFIX = "note:detail:";
+    private NoteCacheService noteCacheService;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
-        //1. 设置分页参数
+        // 先规范化原始查询参数，避免等价请求生成不同的分页缓存 key。
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizePageSize(queryParam.getPageSize());
-        PageHelper.startPage(page, pageSize);
-
-        //2. 执行查询
         String username = StrUtil.trim(queryParam.getUsername());
-        List<NoteListItemVO> noteList = noteMapper.list(queryParam.getCourseId(), username);
 
-        //3. 解析查询结果并封装
-        Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
-        return new PageResult<>(p.getTotal(), p.getResult());
+        // 通过独立 Bean 调用缓存方法，确保 @Cacheable 经过 Spring AOP 代理生效。
+        return noteCacheService.list(
+                queryParam.getCourseId(),
+                username,
+                page,
+                pageSize
+        );
     }
 
     @Override
@@ -73,16 +64,39 @@ public class NoteServiceImpl implements NoteService {
 
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizeSearchPageSize(queryParam.getPageSize());
-        PageHelper.startPage(page, pageSize);
 
-        List<NoteSearchItemVO> noteList = noteMapper.search(keyword);
-        Page<NoteSearchItemVO> p = (Page<NoteSearchItemVO>) noteList;
-        return new PageResult<>(p.getTotal(), p.getResult());
+        return noteCacheService.search(keyword, page, pageSize);
     }
-
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public NoteDetailVO detail(Integer id) {
+        validatePositiveId(id, "笔记不存在");
+
+        int affectedRows = noteMapper.incrementViewCount(id);
+        if (affectedRows == 0) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        NoteDetailVO noteDetail = noteMapper.selectById(id);
+
+        if (noteDetail == null) {
+            throw new BusinessException("笔记不存在");
+        }
+
+        return noteDetail;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true)
+    })
     public NoteCreateResponse create(NoteCreateRequest request) {
         Integer userId = requireCurrentUserId();
 
@@ -107,14 +121,21 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException("发布笔记失败");
         }
 
-        cleanNoteListCache();
-        cleanUserStatsCache(userId);
-        cleanAdminStatsCache();
         return new NoteCreateResponse(note.getId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void update(Integer id, NoteUpdateRequest request) {
         validatePositiveId(id, "笔记不存在！");
         Integer currentUserId = requireCurrentUserId();
@@ -145,11 +166,6 @@ public class NoteServiceImpl implements NoteService {
         if (affectedRows == 0) {
             throw new BusinessException("更新笔记失败");
         }
-
-        cleanNoteDetailCache(id);
-        cleanNoteListCache();
-        cleanAdminCommentNoteTitlesCache();
-        cleanAdminStatsCache();
     }
 
     @Override
@@ -171,6 +187,17 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void delete(Integer id) {
         validatePositiveId(id, "笔记不存在");
         Integer currentUserId = requireCurrentUserId();
@@ -188,21 +215,27 @@ public class NoteServiceImpl implements NoteService {
         if (affectedRows == 0) {
             throw new BusinessException("删除笔记失败");
         }
-
-        cleanNoteListCache();
-        cleanNoteDetailCache(id);
-        cleanUserStatsCache(currentUserId);
-        cleanAdminCommentNoteTitlesCache();
-        cleanAdminStatsCache();
     }
 
     @Override
+    @Cacheable(cacheNames = "user:collections", key = "'userId:' + T(org.backend.utils.UserContextHolder).getUserId()")
     public List<CourseCollectionVO> getUserCollections() {
         return noteMapper.getCollectionsByUserId(requireCurrentUserId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void adminDelete(Integer id) {
         validatePositiveId(id, "笔记不存在");
 
@@ -215,53 +248,6 @@ public class NoteServiceImpl implements NoteService {
         if (affectedRows == 0) {
             throw new BusinessException("删除笔记失败");
         }
-
-        cleanNoteListCache();
-        cleanNoteDetailCache(id);
-        cleanUserStatsCache(noteAuthorId);
-        cleanAdminCommentNoteTitlesCache();
-        cleanAdminStatsCache();
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public NoteDetailVO detailWithCache(Integer id) {
-        validatePositiveId(id, "笔记不存在");
-
-        int affectedRows = noteMapper.incrementViewCount(id);
-        if (affectedRows == 0) {
-            throw new BusinessException("笔记不存在");
-        }
-
-        String cacheKey = buildNoteDetailCacheKey(id);
-        NoteDetailVO cachedDetail = (NoteDetailVO) redisTemplate.opsForValue().get(cacheKey);
-
-        if (cachedDetail != null) {
-            Integer latestViewCount = noteMapper.selectViewCountById(id);
-            if (latestViewCount == null) {
-                throw new BusinessException("笔记不存在");
-            }
-
-            cachedDetail.setViewCount(latestViewCount);
-            cleanUserStatsCache(cachedDetail.getUserId());
-            cleanAdminStatsCache();
-            log.info("命中笔记缓存详情缓存, KEY = {}", cacheKey);
-            return cachedDetail;
-        }
-
-        NoteDetailVO noteDetail = noteMapper.selectById(id);
-        if (noteDetail == null) {
-            throw new BusinessException("笔记不存在");
-        }
-
-        redisTemplate.opsForValue().set(
-                cacheKey,
-                noteDetail
-        );
-        cleanUserStatsCache(noteDetail.getUserId());
-        cleanAdminStatsCache();
-        log.info("写入笔记详情缓存，KEY={}", cacheKey);
-        return noteDetail;
     }
 
     private Integer requireCurrentUserId() {
@@ -296,37 +282,5 @@ public class NoteServiceImpl implements NoteService {
         }
 
         return Math.min(pageSize, 50);
-    }
-
-    private void cleanNoteListCache() {
-        Set<String> keys = redisTemplate.keys(NOTE_LIST_CACHE_KEY_PREFIX + "*");
-        if (keys == null || keys.isEmpty()) {
-            return;
-        }
-
-        redisTemplate.delete(keys);
-        log.info("清除 Redis 笔记列表缓存，KEYS={}", keys);
-    }
-
-    private void cleanNoteDetailCache(Integer id) {
-        String cacheKey = buildNoteDetailCacheKey(id);
-        redisTemplate.delete(cacheKey);
-        log.info("清除 Redis 笔记详情缓存，KEY={}", cacheKey);
-    }
-
-    private void cleanUserStatsCache(Integer userId) {
-        redisTemplate.delete(USER_STATS_CACHE_KEY_PREFIX + userId);
-    }
-
-    private void cleanAdminStatsCache() {
-        redisTemplate.delete(ADMIN_STATS_CACHE_KEY);
-    }
-
-    private void cleanAdminCommentNoteTitlesCache() {
-        redisTemplate.delete(ADMIN_COMMENT_NOTE_TITLES_CACHE_KEY);
-    }
-
-    private String buildNoteDetailCacheKey(Integer id) {
-        return NOTE_DETAIL_CACHE_KEY_PREFIX + id;
     }
 }

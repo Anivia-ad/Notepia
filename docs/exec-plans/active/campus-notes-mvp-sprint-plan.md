@@ -156,7 +156,7 @@
 
 当前 Sprint 3：评论 + 管理后台治理已具备可演示闭环；当前主线进入 Sprint 4：AI 学习助手闭环。
 
-截至 2026-05-19 的当前状态：
+截至 2026-05-21 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -261,6 +261,7 @@ Markdown 导入状态：
 - `Story 4.1` 与 `Story 4.2` 已按当前代码事实关闭；随后 `Story 5.1` 后台路由与布局、`Story 5.2` 后台统计、`Story 5.3` 管理员删除笔记和 `Story 5.4` 管理员删除评论均已完成，主线切换到 AI 学习助手。
 - 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前代码仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/chat`，也没有详情页 AI 入口；因此 Sprint 状态已回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`，表示 Epic 6 尚未开工而不是 `in-progress`。
 - 2026-05-17：重新核对 GitHub OAuth 代码与文档，确认第三方登录已从“只有绑定表迁移”推进到 JustAuth 授权、回调、ticket 交换、本地用户映射和前端回调页；该认证增强不改变 Sprint 4 AI 主线。
+- 2026-05-21：重新核对 `NoteServiceImpl`、`NoteCacheService`、`CommentServiceImpl`、`UserServiceImpl`、`AdminStatsServiceImpl`、`CourseServiceImpl` 与 `RedisCacheConfig`，确认后端已补齐课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选的 Spring Cache 接入，并在笔记/评论/用户删除等写路径上补齐缓存失效；`backend/.\\mvnw.cmd -q test` 已通过。该项属于非 Story 型性能增强，不改变 Sprint 4 当前主线，下一条具体功能 Story 继续保持为 `Story 6.1`。
 - 2026-04-20：`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，并与文档状态重新对齐；Story 3.3 `story-3.3-note-delete-own.md` 已补齐。
 - 2026-04-24：重新核对 `frontend/src/views/user/PersonalCenter.vue`、`frontend/src/api/note.ts`、`backend/src/main/java/org/backend/controller/NoteController.java` 与 `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`，确认 Story 3.3 删除链路已完整落地；Sprint 状态同步更新为 `3-3-note-delete-own = done`，下一条具体功能 Story 改为 Story 4.1。
 - 2026-04-30：重新核对 `backend/src/main/java/org/backend/controller/VerificationController.java`、`backend/src/main/resources/application.yml`、`backend/src/main/resources/application-dev.yml.example`、`backend/README.md` 与 `frontend/src/api/user.ts`，确认邮箱验证码链路和本地配置说明已在当前 `main` 工作区代码中完成；Sprint 文档已补齐到当前事实。
@@ -274,7 +275,6 @@ Markdown 导入状态：
 - 2026-05-13：重新核对 `backend/src/main/java/org/backend/controller/admin/AdminCommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`backend/src/main/resources/org/backend/mapper/CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue`，确认 `Story 5.4` 后台评论治理与管理员删除评论已按当前代码事实落地；当时 Sprint 状态同步更新为 `epic-5 = done`、`5-4-admin-comment-delete = done`、`epic-6 = in-progress`、`6-1-note-ai-chat = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.1`；该 Epic 6 状态已在 2026-05-15 基于“代码未开工”事实回收到 `epic-6 = backlog`。
 - 2026-05-15：重新核对 `story-6.1-note-ai-chat.md`、`campus-notes-mvp-story-order.md`、`campus-notes-mvp-epics-overview.md` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml`，确认 Epic 6 继续按 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图` 推进；`grounding / guardrails` 作为 `Story 6.1` 的验收边界保留，不再单列为重复 backlog Story。
 - 2026-05-17：重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/*`，也没有详情页 AI 面板；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，状态继续保持 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
-- 2026-05-19：重新核对当前工作区 diff，确认未提交改动主要集中在 Redis 缓存优化：课程列表、笔记列表/详情、评论列表、个人资料/统计、后台统计与后台评论标题选项新增缓存，`NoteServiceImpl`、`CommentServiceImpl`、`UserServiceImpl` 补充相应失效逻辑；该项尚未形成独立 Story 与验收记录，因此本次仅作为并行 WIP / 风险登记，Sprint 主线继续保持 `Story 6.1`。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

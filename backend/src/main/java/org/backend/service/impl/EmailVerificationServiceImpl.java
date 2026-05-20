@@ -8,6 +8,7 @@ import org.backend.exception.BusinessException;
 import org.backend.service.EmailVerificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mail.MailException;
@@ -31,6 +32,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private static final Duration SEND_INTERVAL_TTL = Duration.ofMinutes(1);
 
     @Autowired(required = false)
+    @Lazy
     private JavaMailSender mailSender;
 
     @Value("${app.mail.from:${spring.mail.username:}}")

@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-15 按当前代码、Epic 6 实际未开工状态和下一条 Story 重新对齐。
+初版创建于 2026-04-04；2026-05-21 按当前代码、缓存优化落地情况、Epic 6 实际未开工状态和下一条 Story 重新对齐。
 
 ## Epic 总览
 
@@ -131,6 +131,7 @@
 
 当前状态：
 - 当前代码仍未落地 Spring AI 依赖、AI 控制器、AI 服务或详情页 AI 入口。
+- 2026-05-21 已补齐一轮非 Story 型后端缓存优化，用于稳定课程列表、笔记列表、搜索、评论和后台统计查询性能；该项不改变 Epic 6 仍未开工的判断。
 - Sprint 状态现已回收到 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`，表示 AI 主线尚未开工但下一条 Story 已准备就绪。
 
 依赖关系：

@@ -26,16 +26,12 @@ public interface NoteMapper {
 
     Integer selectUserIdById(Integer id);
 
-    Integer selectViewCountById(@Param("id") Integer id);
-
     int update(Note note);
 
     int deleteById(Integer id);
 
     List<NoteListItemVO> getNotesByUserId(@Param("userId") Integer userId,
                                           @Param("courseId") Integer courseId);
-
-    List<Integer> selectIdsByUserId(@Param("userId") Integer userId);
 
     int deleteByUserId(Integer userId);
 
