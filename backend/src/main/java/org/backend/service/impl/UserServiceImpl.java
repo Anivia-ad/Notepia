@@ -20,6 +20,10 @@ import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +49,7 @@ public class UserServiceImpl implements UserService {
     private JwtUtils jwtUtils;
 
     @Autowired
+    @Lazy
     private EmailVerificationService emailVerificationService;
 
     /**
@@ -76,6 +81,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(cacheNames = "adminStats", key = "'overview'")
     public LoginResponse register(RegisterRequest request) {
         Integer usernameCount = userMapper.countByUsername(request.getUsername());
         Integer emailCount = userMapper.countByEmail(request.getEmail());
@@ -146,6 +152,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Cacheable(cacheNames = "user:stats", key = "'userId:' + #userId")
     public UserStatsVO getUserStats(Integer userId) {
         UserStatsVO statsVO = userMapper.getUserStatsById(userId);
         return statsVO;
@@ -159,6 +166,7 @@ public class UserServiceImpl implements UserService {
      * @return List<NoteListItemVO>
      */
     @Override
+    @Cacheable(cacheNames = "user:notes", key = "'userId:' + #userId + ':courseId:' + (#courseId == null ? 'all' : #courseId)")
     public List<NoteListItemVO> getUserNotes(Integer userId, Integer courseId) {
         List<NoteListItemVO> notes = noteMapper.getNotesByUserId(userId, courseId);
         return notes;
@@ -314,6 +322,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "note:comments", allEntries = true),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void deleteAccount(Integer userId, String password) {
         // 1. 查询用户是否存在
         User user = userMapper.getUserById(userId);

@@ -1,0 +1,51 @@
+package org.backend.service.impl;
+
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
+import org.backend.mapper.NoteMapper;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
+import org.backend.vo.PageResult;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 内部业务辅助 Bean，不是对外服务接口
+ */
+@Service
+public class NoteCacheService {
+
+    @Autowired
+    private NoteMapper noteMapper;
+
+    /**
+     * 使用规范化后的筛选和分页参数查询笔记列表。
+     *
+     * <p>该方法由 NoteServiceImpl 通过 Spring Bean 调用，避免同类自调用绕过缓存代理。
+     * 入参应保持为已规范化值，确保 page、pageSize、username 的等价请求命中同一个缓存。</p>
+     */
+    @Cacheable(
+            cacheNames = "note:list",
+            key = "'page:' + #page + ':pageSize:' + #pageSize + ':courseId:' + (#courseId == null ? 'all' : #courseId) + ':username:' + (#username == null ? '' : #username)"
+    )
+    public PageResult<NoteListItemVO> list(Integer courseId, String username, int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+
+        List<NoteListItemVO> noteList = noteMapper.list(courseId, username);
+
+        Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
+        return new PageResult<>(p.getTotal(), p.getResult());
+    }
+
+    @Cacheable(cacheNames = "note:search", key = "'keyword:' + #keyword + ':page:' + #page + ':pageSize:' + #pageSize")
+    public PageResult<NoteSearchItemVO> search(String keyword, int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+
+        List<NoteSearchItemVO> noteList = noteMapper.search(keyword);
+        Page<NoteSearchItemVO> p = (Page<NoteSearchItemVO>) noteList;
+        return new PageResult<>(p.getTotal(), p.getResult());
+    }
+}

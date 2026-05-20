@@ -2,8 +2,6 @@ package org.backend.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.github.pagehelper.Page;
-import com.github.pagehelper.PageHelper;
 import org.backend.dto.NoteCreateRequest;
 import org.backend.dto.NotePageQueryParam;
 import org.backend.dto.NoteSearchQueryParam;
@@ -16,6 +14,9 @@ import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,20 +36,23 @@ public class NoteServiceImpl implements NoteService {
     @Autowired
     private CourseMapper courseMapper;
 
+    @Autowired
+    private NoteCacheService noteCacheService;
+
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
-        //1. 设置分页参数
+        // 先规范化原始查询参数，避免等价请求生成不同的分页缓存 key。
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizePageSize(queryParam.getPageSize());
-        PageHelper.startPage(page, pageSize);
-
-        //2. 执行查询
         String username = StrUtil.trim(queryParam.getUsername());
-        List<NoteListItemVO> noteList = noteMapper.list(queryParam.getCourseId(), username);
 
-        //3. 解析查询结果并封装
-        Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
-        return new PageResult<>(p.getTotal(), p.getResult());
+        // 通过独立 Bean 调用缓存方法，确保 @Cacheable 经过 Spring AOP 代理生效。
+        return noteCacheService.list(
+                queryParam.getCourseId(),
+                username,
+                page,
+                pageSize
+        );
     }
 
     @Override
@@ -60,11 +64,8 @@ public class NoteServiceImpl implements NoteService {
 
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizeSearchPageSize(queryParam.getPageSize());
-        PageHelper.startPage(page, pageSize);
 
-        List<NoteSearchItemVO> noteList = noteMapper.search(keyword);
-        Page<NoteSearchItemVO> p = (Page<NoteSearchItemVO>) noteList;
-        return new PageResult<>(p.getTotal(), p.getResult());
+        return noteCacheService.search(keyword, page, pageSize);
     }
 
     @Override
@@ -88,6 +89,14 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true)
+    })
     public NoteCreateResponse create(NoteCreateRequest request) {
         Integer userId = requireCurrentUserId();
 
@@ -117,6 +126,16 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void update(Integer id, NoteUpdateRequest request) {
         validatePositiveId(id, "笔记不存在！");
         Integer currentUserId = requireCurrentUserId();
@@ -168,6 +187,17 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void delete(Integer id) {
         validatePositiveId(id, "笔记不存在");
         Integer currentUserId = requireCurrentUserId();
@@ -188,12 +218,24 @@ public class NoteServiceImpl implements NoteService {
     }
 
     @Override
+    @Cacheable(cacheNames = "user:collections", key = "'userId:' + T(org.backend.utils.UserContextHolder).getUserId()")
     public List<CourseCollectionVO> getUserCollections() {
         return noteMapper.getCollectionsByUserId(requireCurrentUserId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "user:stats", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void adminDelete(Integer id) {
         validatePositiveId(id, "笔记不存在");
 

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-17。
+已根据当前代码实现进度更新到 2026-05-21。
 
 ## 当前后端技术栈
 
@@ -49,6 +49,7 @@
 
 - `CourseService` / `CourseServiceImpl`
 - `NoteService` / `NoteServiceImpl`
+- `NoteCacheService`
 - `CommentService` / `CommentServiceImpl`
 - `UserService` / `UserServiceImpl`
 - `AdminStatsService` / `AdminStatsServiceImpl`
@@ -123,6 +124,7 @@
 - Service：`NoteServiceImpl`
 - Mapper：`NoteMapper`
 - SQL：`NoteMapper.xml`
+- 缓存：`NoteServiceImpl` 会先规范化分页参数，再委托 `NoteCacheService.list()` 通过 Spring Cache 写入 `note:list`
 - 返回：`PageResult<NoteListItemVO>`，列表项不包含 `content` Markdown 正文
 
 ### 顶部笔记后端分页搜索流程
@@ -133,6 +135,7 @@
 - Service：`NoteServiceImpl`
 - Mapper：`NoteMapper`
 - SQL：`NoteMapper.xml`
+- 缓存：规范化 `keyword`、`page`、`pageSize` 后，通过 `NoteCacheService.search()` 写入 `note:search`
 - 参数：`keyword`、`page`、`pageSize`
 - 返回：`PageResult<NoteSearchItemVO>`，搜索结果包含标题、正文、课程、作者、浏览量和创建时间
 - 匹配范围：`note.title`、`note.content`、`user.username`
@@ -186,6 +189,7 @@
 - SQL：`CommentMapper.xml`
 - 访问：公开可访问，不要求登录
 - 校验：`noteId` 必须为正整数，目标笔记必须存在
+- 缓存：按 `noteId` 写入 `note:comments`；评论新增、管理员删评、笔记删除时同步失效
 - 返回：`List<CommentItemVO>`，包含评论 ID、笔记 ID、评论作者 ID、评论作者用户名、评论内容和创建时间
 - 排序：按 `create_time asc, id asc` 稳定返回
 - 状态：后端查询链路已落地；前端详情页评论区已接入并具备评论区 UI
@@ -220,6 +224,7 @@
 - Mapper：`AdminMapper`
 - SQL：`AdminMapper.xml`
 - 保护：命中 `JwtTokenAdminInterceptor`
+- 缓存：统计结果当前通过 Spring Cache 写入 `adminStats`
 - 返回：`AdminStatsVO`，包含 `totalUsers`、`totalNotes`、`totalComments`、`totalViews` 和 `topCourses`
 - 状态：前后端主链路已落地；后台仪表盘已接入统计卡片与课程分布图
 
@@ -244,6 +249,7 @@
 - Mapper：`CommentMapper`
 - SQL：`CommentMapper.xml`
 - 保护：命中 `JwtTokenAdminInterceptor`
+- 缓存：后台评论分页列表使用 `admin:comment:list`，标题筛选项使用 `admin:comment:noteTitles`；评论新增、管理员删评、笔记更新/删除、用户删号时同步失效
 - 列表返回：`PageResult<AdminCommentItemVO>`，包含评论 ID、笔记 ID、笔记标题、评论作者、评论内容和创建时间
 - 删除校验：`id` 必须为正整数，目标评论必须存在
 - 状态：后台评论管理页已接入真实筛选、分页和删除交互
@@ -252,9 +258,16 @@
 
 - `controller`：已承载 HTTP 映射
 - `service` / `service.impl`：已承载课程、笔记、评论和登录相关业务逻辑
+- `service.impl.NoteCacheService`：承接需要在参数规范化后执行的缓存查询，避免同类自调用导致 `@Cacheable` 失效
 - `mapper` + XML：已承载数据库访问
 - `entity` / `dto` / `vo`：已开始区分实体、请求 DTO 和返回对象
 - `interceptor` / `utils`：已承载认证与通用能力
+
+## 当前缓存现实
+
+- 已启用 Spring Cache + Redis，当前缓存键覆盖 `course`、`note:list`、`note:search`、`note:comments`、`adminStats`、`user:stats`、`user:notes`、`user:collections`、`admin:comment:list`、`admin:comment:noteTitles`
+- 笔记创建、编辑、删除、管理员删笔记、评论创建、管理员删评、用户删号等写路径已补齐缓存失效
+- `OAuthController`、`OAuthConfig`、`EmailVerificationServiceImpl`、`UserServiceImpl` 当前增加了局部 `@Lazy` 依赖注入，用于降低 Redis / Mail / OAuth 相关初始化耦合
 
 ## 配置事实
 

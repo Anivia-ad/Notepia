@@ -15,6 +15,11 @@ import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +35,11 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private NoteMapper noteMapper;
 
+    @Autowired
+    private CacheManager cacheManager;
+
     @Override
+    @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
     public List<CommentItemVO> listByNoteId(Integer noteId) {
         validatePositiveId(noteId, "笔记不存在");
 
@@ -43,6 +52,12 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #request.noteId"),
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public CommentItemVO create(CommentCreateRequest request) {
         Integer userId = requireCurrentUserId();
         Integer noteId = request.getNoteId();
@@ -83,6 +98,10 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Cacheable(
+            cacheNames = "admin:comment:list",
+            key = "'page:' + (#page == null || #page < 1 ? 1 : #page) + ':pageSize:' + (#pageSize == null || #pageSize < 1 ? 10 : (#pageSize > 50 ? 50 : #pageSize)) + ':noteTitle:' + (#noteTitle == null ? '' : #noteTitle.trim())"
+    )
     public PageResult<AdminCommentItemVO> adminCommentList(Integer page, Integer pageSize, String noteTitle) {
         int normalizedPage = normalizePage(page);
         int normalizedPageSize = normalizePageSize(pageSize);
@@ -98,22 +117,38 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Cacheable(cacheNames = "admin:comment:noteTitles", key = "'all'")
     public List<String> listAdminCommentNoteTitles() {
         return commentMapper.selectAdminNoteTitles();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
+            @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
+    })
     public void adminDelete(Integer id) {
         validatePositiveId(id, "评论不存在");
+        Integer noteId = commentMapper.selectNoteIdById(id);
 
-        if (commentMapper.countById(id) == 0){
+        if (commentMapper.countById(id) == 0) {
             throw new BusinessException("评论不存在");
         }
 
         int affectedRows = commentMapper.deleteById(id);
         if (affectedRows == 0) {
             throw new BusinessException("删除评论失败");
+        }
+
+        evictNoteCommentsCache(noteId);
+    }
+
+    private void evictNoteCommentsCache(Integer noteId) {
+        Cache cache = cacheManager.getCache("note:comments");
+        if (cache != null && noteId != null) {
+            cache.evict("noteId:" + noteId);
         }
     }
 
