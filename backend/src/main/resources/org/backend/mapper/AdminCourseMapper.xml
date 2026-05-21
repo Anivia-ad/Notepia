@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.AdminCourseMapper">
+    <insert id="add" parameterType="org.backend.dto.CourseDTO">
+        insert into course (name, department, create_time, update_time)
+        values (#{name}, #{department}, #{createTime}, #{updateTime})
+    </insert>
+
+
+    <select id="CoursePageQuery" resultType="org.backend.entity.Course"
+            parameterType="org.backend.dto.CoursesPageQueryDTO">
+        select id, name, department, create_time, update_time
+        from course
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+</mapper>

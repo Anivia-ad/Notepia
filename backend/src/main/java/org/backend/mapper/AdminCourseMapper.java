@@ -1,0 +1,24 @@
+package org.backend.mapper;
+
+
+import com.github.pagehelper.Page;
+import org.apache.ibatis.annotations.Mapper;
+import org.backend.dto.CourseDTO;
+import org.backend.dto.CoursesPageQueryDTO;
+import org.backend.entity.Course;
+
+@Mapper
+public interface AdminCourseMapper {
+    /**
+     * 课程列表
+     * @param queryParam
+     * @return
+     */
+    Page<Course> CoursePageQuery(CoursesPageQueryDTO queryParam);
+
+    /**
+     * 添加课程
+     * @param courseDTO
+     */
+    void add(CourseDTO courseDTO);
+}
