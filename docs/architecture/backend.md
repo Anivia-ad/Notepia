@@ -239,6 +239,19 @@
 - 返回：`Result.success()`
 - 状态：后台笔记管理页已接入真实删除操作
 
+### 后台课程管理流程
+
+- `GET /api/admin/course`
+- `GET /api/admin/course/departments`
+- `POST /api/admin/course/add`
+- Controller：`AdminCourseController`
+- Service：`AdminCourseServiceImpl`
+- Mapper：`AdminCourseMapper`
+- 保护：命中 `JwtTokenAdminInterceptor`
+- 列表返回：`PageResult<Course>`，支持按课程名称筛选
+- 院系列表返回：数据库 `course.department` 去重后的 `List<String>`，用于后台新增课程弹窗的院系下拉选择
+- 新增课程：写入课程名称、院系、创建时间和更新时间
+
 ### 后台评论治理流程
 
 - `GET /api/admin/comment`
