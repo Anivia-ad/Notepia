@@ -16,7 +16,7 @@ public interface AdminCourseMapper {
      * @param queryParam
      * @return
      */
-    Page<Course> CoursePageQuery(CoursesPageQueryDTO queryParam);
+    Page<Course> coursePageQuery(CoursesPageQueryDTO queryParam);
 
     /**
      * 添加课程

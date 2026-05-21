@@ -93,7 +93,7 @@ async function handleAddCourse() {
     ElMessage.success('课程添加成功')
     showAddDialog.value = false
     await loadCourses()
-  } catch (error) {
+  } catch {
     ElMessage.error('课程添加失败，请稍后重试')
   } finally {
     adding.value = false

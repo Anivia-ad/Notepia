@@ -3,12 +3,14 @@ package org.backend.controller.admin;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.CourseDTO;
 import org.backend.dto.CoursesPageQueryDTO;
+import org.backend.entity.Course;
 import org.backend.entity.Result;
 import org.backend.service.AdminCourseService;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -20,9 +22,9 @@ public class AdminCourseController {
 
     //  分页展示课程列表
     @GetMapping
-    public Result list(CoursesPageQueryDTO queryParam) {
+    public Result<PageResult<Course>> list(CoursesPageQueryDTO queryParam) {
         log.info("管理员查询课程列表");
-        PageResult pageResult = adminCourseService.list(queryParam);
+        PageResult<Course> pageResult = adminCourseService.list(queryParam);
         return Result.success(pageResult);
     }
 
@@ -36,7 +38,7 @@ public class AdminCourseController {
 
     //   增加课程
     @PostMapping("/add")
-    public Result add(@RequestBody CourseDTO courseDTO) {
+    public Result<Void> add(@Valid @RequestBody CourseDTO courseDTO) {
         log.info("管理员增加课程");
         adminCourseService.add(courseDTO);
         return Result.success();

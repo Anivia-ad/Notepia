@@ -88,7 +88,7 @@ A -- B -- C -- D -- E -- F  main, feature-zz
 - 同时获得 `main` 后来的缓存、认证、优化等实现
 - 不会用旧代码覆盖 `main` 的新实现
 
-## 忽略已跟踪的本地 IDE 文件
+## 清理已跟踪的 IDE 文件
 
 如果 `.idea` 文件已经被 Git 跟踪，即使 `.gitignore` 写了：
 
@@ -96,21 +96,15 @@ A -- B -- C -- D -- E -- F  main, feature-zz
 /.idea/
 ```
 
-它们仍然可能出现在 `git status` 里。
+它们仍然会继续参与版本控制。
 
-可以使用：
-
-```powershell
-git update-index --skip-worktree .idea/compiler.xml .idea/jarRepositories.xml
-```
-
-作用是让 Git 暂时忽略这两个文件的本地改动。
-
-恢复跟踪：
+更稳妥的做法是把 `.idea` 从索引里移除，保留本地文件：
 
 ```powershell
-git update-index --no-skip-worktree .idea/compiler.xml .idea/jarRepositories.xml
+git rm --cached -r .idea
 ```
+
+然后确认 `.gitignore` 中保留 `/.idea/`，避免这些 IDE 文件再次被提交。
 
 ## 本次核心命令
 
@@ -118,7 +112,7 @@ git update-index --no-skip-worktree .idea/compiler.xml .idea/jarRepositories.xml
 git status --short --branch
 git branch --show-current
 git merge-base --is-ancestor feature-zz main
-git update-index --skip-worktree .idea/compiler.xml .idea/jarRepositories.xml
+git rm --cached -r .idea
 git merge main
 git status --short --branch
 ```

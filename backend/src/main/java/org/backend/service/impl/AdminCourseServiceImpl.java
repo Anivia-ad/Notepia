@@ -22,12 +22,17 @@ public class AdminCourseServiceImpl implements AdminCourseService {
     private AdminCourseMapper adminCourseMapper;
 
     @Override
-    public PageResult list(CoursesPageQueryDTO queryParam) {
+    public PageResult<Course> list(CoursesPageQueryDTO queryParam) {
         log.info("管理员查询课程列表");
-        PageHelper.startPage(queryParam.getPage(),queryParam.getPageSize());
-        Page<Course> page = adminCourseMapper.CoursePageQuery(queryParam);
-        return new PageResult(page.getTotal(),page.getResult());
+        int page = normalizePage(queryParam.getPage());
+        int pageSize = normalizePageSize(queryParam.getPageSize());
 
+        queryParam.setPage(page);
+        queryParam.setPageSize(pageSize);
+
+        PageHelper.startPage(page, pageSize);
+        Page<Course> result = adminCourseMapper.coursePageQuery(queryParam);
+        return new PageResult<>(result.getTotal(), result.getResult());
     }
 
     @Override
@@ -42,5 +47,16 @@ public class AdminCourseServiceImpl implements AdminCourseService {
     public List<String> listDepartments() {
         log.info("管理员查询课程院系列表");
         return adminCourseMapper.listDepartments();
+    }
+
+    private int normalizePage(Integer page) {
+        return page == null || page < 1 ? 1 : page;
+    }
+
+    private int normalizePageSize(Integer pageSize) {
+        if (pageSize == null || pageSize < 1) {
+            return 10;
+        }
+        return Math.min(pageSize, 50);
     }
 }
