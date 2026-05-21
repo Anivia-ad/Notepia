@@ -13,4 +13,8 @@ public interface AdminCourseService {
     void add(CourseDTO courseDTO);
 
     List<String> listDepartments();
+
+    void update(Integer id, CourseDTO courseDTO);
+
+    void delete(Integer id);
 }
