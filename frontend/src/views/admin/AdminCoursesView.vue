@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { adminAddCourse, adminListCourse } from '@/api/admin'
+import { adminAddCourse, adminListCourse, adminListCourseDepartments } from '@/api/admin'
 import type { Course } from '@/types/course'
 
 const loading = ref(false)
 const adding = ref(false)
+const loadingDepartments = ref(false)
 const courses = ref<Course[]>([])
+const departments = ref<string[]>([])
 const total = ref(0)
 
 const query = reactive({
@@ -42,6 +44,17 @@ async function loadCourses() {
   }
 }
 
+async function loadDepartments() {
+  loadingDepartments.value = true
+  try {
+    departments.value = await adminListCourseDepartments()
+  } catch {
+    departments.value = []
+  } finally {
+    loadingDepartments.value = false
+  }
+}
+
 function handleSearch() {
   query.page = 1
   void loadCourses()
@@ -58,6 +71,7 @@ function openAddDialog() {
   addForm.name = ''
   addForm.department = ''
   showAddDialog.value = true
+  void loadDepartments()
 }
 
 async function handleAddCourse() {
@@ -66,7 +80,7 @@ async function handleAddCourse() {
     return
   }
   if (!addForm.department.trim()) {
-    ElMessage.warning('请输入院系名称')
+    ElMessage.warning('请选择院系')
     return
   }
 
@@ -171,7 +185,22 @@ onMounted(() => {
           <el-input v-model="addForm.name" placeholder="请输入课程名称" />
         </el-form-item>
         <el-form-item label="院系" required>
-          <el-input v-model="addForm.department" placeholder="请输入院系名称" />
+          <el-select
+            v-model="addForm.department"
+            class="dialog-control"
+            filterable
+            clearable
+            :loading="loadingDepartments"
+            placeholder="请选择院系"
+            empty-text="暂无院系数据"
+          >
+            <el-option
+              v-for="department in departments"
+              :key="department"
+              :label="department"
+              :value="department"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -248,6 +277,10 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+}
+
+.dialog-control {
+  width: 100%;
 }
 
 @media (max-width: 900px) {

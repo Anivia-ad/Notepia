@@ -9,13 +9,16 @@ import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @Slf4j
 @RequestMapping("/api/admin/course")
 public class AdminCourseController {
     @Autowired
     private AdminCourseService adminCourseService;
-//  分页展示课程列表
+
+    //  分页展示课程列表
     @GetMapping
     public Result list(CoursesPageQueryDTO queryParam) {
         log.info("管理员查询课程列表");
@@ -23,7 +26,15 @@ public class AdminCourseController {
         return Result.success(pageResult);
     }
 
-//   增加课程
+    // 查询数据库中已有课程院系列表
+    @GetMapping("/departments")
+    public Result<List<String>> departments() {
+        log.info("管理员查询课程院系列表");
+        List<String> departments = adminCourseService.listDepartments();
+        return Result.success(departments);
+    }
+
+    //   增加课程
     @PostMapping("/add")
     public Result add(@RequestBody CourseDTO courseDTO) {
         log.info("管理员增加课程");

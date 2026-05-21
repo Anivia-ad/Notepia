@@ -7,6 +7,8 @@ import org.backend.dto.CourseDTO;
 import org.backend.dto.CoursesPageQueryDTO;
 import org.backend.entity.Course;
 
+import java.util.List;
+
 @Mapper
 public interface AdminCourseMapper {
     /**
@@ -21,4 +23,9 @@ public interface AdminCourseMapper {
      * @param courseDTO
      */
     void add(CourseDTO courseDTO);
+
+    /**
+     * 查询数据库中已有课程院系列表
+     */
+    List<String> listDepartments();
 }

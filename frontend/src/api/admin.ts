@@ -45,4 +45,6 @@ export const adminDeleteComment = (id: number) => del<void>(`/admin/comment/${id
 export const adminListCourse = (params: AdminListCourseParams) =>
   get<PageResult<Course>>('/admin/course', { params })
 
+export const adminListCourseDepartments = () => get<string[]>('/admin/course/departments')
+
 export const adminAddCourse = (data: AddCourseParams) => post<void>('/admin/course/add', data)

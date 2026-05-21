@@ -19,4 +19,11 @@
             </if>
         </where>
     </select>
+
+    <select id="listDepartments" resultType="java.lang.String">
+        select distinct department
+        from course
+        where department is not null and department != ''
+        order by department asc
+    </select>
 </mapper>

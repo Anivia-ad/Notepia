@@ -13,12 +13,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @Slf4j
 public class AdminCourseServiceImpl implements AdminCourseService {
     @Autowired
     private AdminCourseMapper adminCourseMapper;
+
     @Override
     public PageResult list(CoursesPageQueryDTO queryParam) {
         log.info("管理员查询课程列表");
@@ -34,5 +36,11 @@ public class AdminCourseServiceImpl implements AdminCourseService {
         courseDTO.setCreateTime(LocalDateTime.now());
         courseDTO.setUpdateTime(LocalDateTime.now());
         adminCourseMapper.add(courseDTO);
+    }
+
+    @Override
+    public List<String> listDepartments() {
+        log.info("管理员查询课程院系列表");
+        return adminCourseMapper.listDepartments();
     }
 }
