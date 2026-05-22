@@ -52,4 +52,5 @@ export const adminAddCourse = (data: AddCourseParams) => post<void>('/admin/cour
 export const adminUpdateCourse = (id: number, data: AddCourseParams) =>
   put<void>(`/admin/course/${id}`, data)
 
-export const adminDeleteCourse = (id: number) => del<void>(`/admin/course/${id}`)
+export const adminDeleteCourse = (id: number) =>
+  del<void>(`/admin/course/${id}`, { silentError: true })

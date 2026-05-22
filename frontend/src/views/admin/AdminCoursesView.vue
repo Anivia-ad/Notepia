@@ -46,6 +46,11 @@ const editForm = reactive({
   department: '',
 })
 
+interface FailedCourseDelete {
+  name: string
+  reason: string
+}
+
 function isDialogDismissed(error: unknown) {
   return error === 'cancel' || error === 'close'
 }
@@ -64,6 +69,35 @@ function getErrorMessage(error: unknown, fallback: string) {
     return error.message
   }
   return fallback
+}
+
+function getDeleteErrorMessage(error: unknown) {
+  return getErrorMessage(error, '删除失败，请稍后重试').replace(/\s+/g, ' ').trim()
+}
+
+function formatCourseNames(names: string[], limit = 3) {
+  const shownNames = names.slice(0, limit).join('、')
+  return names.length > limit ? `${shownNames} 等 ${names.length} 门课程` : shownNames
+}
+
+function getBatchFailureReason(failedCourses: FailedCourseDelete[]) {
+  const reasons = Array.from(new Set(failedCourses.map((course) => course.reason)))
+  return reasons.length === 1 ? reasons[0] : '请检查课程关联数据后重试'
+}
+
+function showDeleteSuccess(message: string) {
+  ElMessage.closeAll()
+  ElMessage.success({ message, showClose: true })
+}
+
+function showDeleteWarning(message: string) {
+  ElMessage.closeAll()
+  ElMessage.warning({ message, duration: 5000, showClose: true })
+}
+
+function showDeleteError(message: string) {
+  ElMessage.closeAll()
+  ElMessage.error({ message, duration: 5000, showClose: true })
 }
 
 async function loadCourses() {
@@ -191,11 +225,11 @@ async function handleDeleteCourse(row: Course) {
     })
 
     await adminDeleteCourse(row.id)
-    ElMessage.success('课程删除成功')
+    showDeleteSuccess(`已删除课程「${row.name}」`)
     await loadCourses()
   } catch (error: unknown) {
     if (!isDialogDismissed(error)) {
-      ElMessage.error(getErrorMessage(error, '课程删除失败，请稍后重试'))
+      showDeleteError(`无法删除「${row.name}」：${getDeleteErrorMessage(error)}`)
     }
   }
 }
@@ -234,7 +268,7 @@ async function handleBatchDelete() {
     )
 
     batchDeleting.value = true
-    const failedCourses: string[] = []
+    const failedCourses: FailedCourseDelete[] = []
     const successCourses: string[] = []
 
     // 逐个删除选中的课程
@@ -243,23 +277,31 @@ async function handleBatchDelete() {
         await adminDeleteCourse(course.id)
         successCourses.push(course.name)
       } catch (error: unknown) {
-        failedCourses.push(`${course.name} (${getErrorMessage(error, '删除失败')})`)
+        failedCourses.push({
+          name: course.name,
+          reason: getDeleteErrorMessage(error),
+        })
       }
     }
 
     // 显示删除结果
     if (successCourses.length > 0 && failedCourses.length === 0) {
       // 全部成功
-      ElMessage.success(`成功删除 ${successCourses.length} 门课程：${successCourses.join('、')}`)
+      showDeleteSuccess(`已删除 ${successCourses.length} 门课程`)
     } else if (successCourses.length > 0 && failedCourses.length > 0) {
       // 部分成功
-      ElMessage.warning({
-        message: `成功删除 ${successCourses.length} 门课程，${failedCourses.length} 门失败。\n成功：${successCourses.join('、')}\n失败：${failedCourses.join('、')}`,
-        duration: 5000,
-      })
+      showDeleteWarning(
+        `删除完成：成功 ${successCourses.length} 门，失败 ${failedCourses.length} 门。失败课程：${formatCourseNames(
+          failedCourses.map((course) => course.name),
+        )}。${getBatchFailureReason(failedCourses)}`,
+      )
     } else {
       // 全部失败
-      ElMessage.error(`所有课程删除失败：${failedCourses.join('、')}`)
+      showDeleteError(
+        `删除失败：${formatCourseNames(failedCourses.map((course) => course.name))}。${getBatchFailureReason(
+          failedCourses,
+        )}`,
+      )
     }
 
     // 退出批量模式并刷新列表
