@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-21 按当前代码、Sprint Plan、deferred work 和文档漂移重新对齐；GitHub 第三方登录与后端缓存优化均已纳入代码现实，Epic 5 维持完成状态，当前下一条 Story 仍为 6.1。
+`/docs` active 执行计划已于 2026-05-22 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；本轮确认相对 2026-05-21 无新增产品功能漂移，GitHub 第三方登录与后端缓存优化仍已纳入代码现实，Epic 5 维持完成状态，当前下一条 Story 仍为 6.1。
 
 ## 当前状态
 当前已存在执行计划：
@@ -55,6 +55,7 @@
 - 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes`，确认当前工作区仍未引入 Spring AI 依赖，也不存在 `POST /api/user/note/{id}/ai/*` 或详情页 AI 入口；Epic 6 仍未进入实现态，下一条具体功能 Story 继续保持为 `Story 6.1`。
 - 2026-05-17：重新核对 `OAuthController`、`OAuthLoginServiceImpl`、`UserOauthAccountMapper.xml`、`frontend/src/router/index.ts`、`LoginView.vue` 与 `OAuthCallbackView.vue`，确认 GitHub 第三方登录已按代码事实落地；该能力属于认证增强，不改变 Sprint 4 AI 主线。
 - 2026-05-21：后端缓存优化 deferred work 已关闭。重新核对 `NoteServiceImpl`、`NoteCacheService`、`CommentServiceImpl`、`UserServiceImpl`、`AdminStatsServiceImpl`、`CourseServiceImpl`、`RedisCacheConfig` 与 `OAuthController`，确认课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选均已接入 Spring Cache；笔记创建/更新/删除、评论创建/删除、用户删号等写路径已补齐缓存失效；`backend/.\\mvnw.cmd -q test` 已通过。该项属于性能与一致性增强，不改变当前下一条具体功能 Story，继续保持为 `Story 6.1`。
+- 2026-05-22：重新复核 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl`、`frontend/src/views/notes/NoteDetailView.vue`、`_bmad-output/implementation-artifacts/sprint-status.yaml` 与 active 计划目录，确认当前代码相对 2026-05-21 无新增产品 Story 落地；Spring AI 依赖、`POST /api/user/note/{id}/ai/*` 与详情页 AI 入口仍未实现，因此 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev` 继续保持不变。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
