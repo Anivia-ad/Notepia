@@ -244,6 +244,8 @@
 - `GET /api/admin/course`
 - `GET /api/admin/course/departments`
 - `POST /api/admin/course/add`
+- `PUT /api/admin/course/{id}`
+- `DELETE /api/admin/course/{id}`
 - Controller：`AdminCourseController`
 - Service：`AdminCourseServiceImpl`
 - Mapper：`AdminCourseMapper`
@@ -251,6 +253,8 @@
 - 列表返回：`PageResult<Course>`，支持按课程名称筛选
 - 院系列表返回：数据库 `course.department` 去重后的 `List<String>`，用于后台新增课程弹窗的院系下拉选择
 - 新增课程：写入课程名称、院系、创建时间和更新时间
+- 修改课程：校验 `(name, department)` 组合不能和其他课程重复，更新课程名称、院系和更新时间；重复时返回业务提示
+- 删除课程：若该课程下仍有关联笔记，则拒绝删除并返回业务提示
 
 ### 后台评论治理流程
 
@@ -291,6 +295,7 @@
 - 已开启 `useUnicode=true` 和 `characterEncoding=utf-8`
 - 已开启 MyBatis 驼峰映射
 - 已配置 JWT `secret` 和 `expiration`
+- JWT 签名密钥需通过环境变量提供，未配置时应用启动会直接失败
 - 已配置 multipart 上传大小限制，虽然当前尚无正式上传接口
 
 ## 当前后端缺口

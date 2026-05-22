@@ -169,8 +169,10 @@
 | `GET` | `/api/admin/stats` | 已实现 | 通过 `AdminStatsController.status()` 返回后台统计概览，包含用户数、笔记数、评论数、总浏览量和课程维度分布 |
 | `DELETE` | `/api/admin/note/{id}` | 已实现 | 通过 `AdminNoteController.delete()` 删除任意笔记，复用 `/api/admin/**` 管理员保护 |
 | `GET` | `/api/admin/course` | 已实现 | 通过 `AdminCourseController.list()` 返回后台课程分页列表，支持按课程名称筛选 |
-| `GET` | `/api/admin/course/departments` | 已实现 | 通过 `AdminCourseController.departments()` 返回数据库中已有课程院系列表，用于新增课程院系下拉框 |
+| `GET` | `/api/admin/course/departments` | 已实现 | 通过 `AdminCourseController.departments()` 返回数据库中已有课程院系列表，用于新增/编辑课程院系下拉框 |
 | `POST` | `/api/admin/course/add` | 已实现 | 通过 `AdminCourseController.add()` 新增课程，服务端校验 `name`、`department` 非空且长度不超过 100，院系值来自已有院系列表 |
+| `PUT` | `/api/admin/course/{id}` | 已实现 | 通过 `AdminCourseController.update()` 修改课程，若 `(name, department)` 与其他课程重复则返回业务提示 |
+| `DELETE` | `/api/admin/course/{id}` | 已实现 | 通过 `AdminCourseController.delete()` 删除课程；若课程下仍有关联笔记则返回业务提示 |
 | `GET` | `/api/admin/comment` | 已实现 | 通过 `AdminCommentController.list()` 返回后台评论治理列表，支持 `page`、`pageSize`、`noteTitle` 查询参数 |
 | `GET` | `/api/admin/comment/note-titles` | 已实现 | 通过 `AdminCommentController.listNoteTitles()` 返回有评论的笔记标题选项，供后台评论筛选下拉框使用 |
 | `DELETE` | `/api/admin/comment/{id}` | 已实现 | 通过 `AdminCommentController.delete()` 删除任意评论，复用 `/api/admin/**` 管理员保护 |
@@ -226,8 +228,8 @@
 | `GET` | `/api/admin/course` | 已实现 |
 | `GET` | `/api/admin/course/departments` | 已实现 |
 | `POST` | `/api/admin/course/add` | 已实现 |
-| `PUT` | `/api/admin/course/{id}` | 计划纳入 P1 |
-| `DELETE` | `/api/admin/course/{id}` | 计划纳入 P1 |
+| `PUT` | `/api/admin/course/{id}` | 已实现 |
+| `DELETE` | `/api/admin/course/{id}` | 已实现 |
 
 ### 笔记
 

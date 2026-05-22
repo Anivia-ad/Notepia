@@ -10,7 +10,7 @@
 本文件是架构文档的导航索引，具体事实写在链接的子文档中。
 
 ## 最后更新
-`/docs` 架构文档已于 2026-05-17 按当前代码进度重新对齐；当前 GitHub 第三方登录已按代码事实落地，Epic 5 已闭环，Epic 6 仍未开始实现，下一条 ready-for-dev Story 继续保持为 6.1 基于笔记内容的 AI 对话。
+`/docs` 架构文档已于 2026-05-22 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；本轮确认相对 2026-05-21 无新增产品 Story 落地，GitHub 第三方登录与后端缓存优化已纳入代码现实，Epic 6 仍未开始实现，下一条 ready-for-dev Story 继续保持为 6.1 基于笔记内容的 AI 对话。
 
 ## 推荐阅读顺序
 1. [system-overview.md](./system-overview.md)

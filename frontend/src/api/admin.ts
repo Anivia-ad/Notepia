@@ -1,6 +1,6 @@
 import type { NoteListItem } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
-import { del, get, post } from '@/utils/request'
+import { del, get, post, put } from '@/utils/request'
 import type { AdminCommentItem, AdminStats } from '@/types/admin'
 import type { Course } from '@/types/course'
 
@@ -48,3 +48,9 @@ export const adminListCourse = (params: AdminListCourseParams) =>
 export const adminListCourseDepartments = () => get<string[]>('/admin/course/departments')
 
 export const adminAddCourse = (data: AddCourseParams) => post<void>('/admin/course/add', data)
+
+export const adminUpdateCourse = (id: number, data: AddCourseParams) =>
+  put<void>(`/admin/course/${id}`, data)
+
+export const adminDeleteCourse = (id: number) =>
+  del<void>(`/admin/course/${id}`, { silentError: true })

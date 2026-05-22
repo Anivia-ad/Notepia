@@ -44,5 +44,20 @@ public class AdminCourseController {
         return Result.success();
     }
 
+    //   修改课程
+    @PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Integer id, @Valid @RequestBody CourseDTO courseDTO) {
+        log.info("管理员修改课程，ID: {}", id);
+        adminCourseService.update(id, courseDTO);
+        return Result.success();
+    }
+
+    //   删除课程
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Integer id) {
+        log.info("管理员删除课程，ID: {}", id);
+        adminCourseService.delete(id);
+        return Result.success();
+    }
 
 }

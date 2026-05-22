@@ -27,4 +27,31 @@
         where department is not null and department != ''
         order by department asc
     </select>
+
+    <update id="update">
+        update course
+        set name = #{courseDTO.name},
+            department = #{courseDTO.department},
+            update_time = #{courseDTO.updateTime}
+        where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from course
+        where id = #{id}
+    </delete>
+
+    <select id="checkNameDepartmentExists" resultType="int">
+        select count(*)
+        from course
+        where name = #{name}
+          and department = #{department}
+          and id != #{excludeId}
+    </select>
+
+    <select id="countNotesByCourseId" resultType="int">
+        select count(*)
+        from note
+        where course_id = #{courseId}
+    </select>
 </mapper>

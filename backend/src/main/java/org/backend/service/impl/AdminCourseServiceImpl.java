@@ -6,11 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.CourseDTO;
 import org.backend.dto.CoursesPageQueryDTO;
 import org.backend.entity.Course;
+import org.backend.exception.BusinessException;
 import org.backend.mapper.AdminCourseMapper;
 import org.backend.service.AdminCourseService;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,6 +38,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void add(CourseDTO courseDTO) {
         log.info("管理员增加课程");
         courseDTO.setCreateTime(LocalDateTime.now());
@@ -47,6 +50,39 @@ public class AdminCourseServiceImpl implements AdminCourseService {
     public List<String> listDepartments() {
         log.info("管理员查询课程院系列表");
         return adminCourseMapper.listDepartments();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(Integer id, CourseDTO courseDTO) {
+        log.info("管理员修改课程，ID: {}", id);
+        
+        // 检查课程名称和院系组合是否已存在（排除当前课程）
+        int count = adminCourseMapper.checkNameDepartmentExists(
+            courseDTO.getName(), 
+            courseDTO.getDepartment(), 
+            id
+        );
+        if (count > 0) {
+            throw new BusinessException("课程名称和院系的组合已存在，请使用其他名称或院系");
+        }
+        
+        courseDTO.setUpdateTime(LocalDateTime.now());
+        adminCourseMapper.update(id, courseDTO);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Integer id) {
+        log.info("管理员删除课程，ID: {}", id);
+        
+        // 检查是否有笔记关联该课程
+        int noteCount = adminCourseMapper.countNotesByCourseId(id);
+        if (noteCount > 0) {
+            throw new BusinessException("该课程下还有 " + noteCount + " 篇笔记，无法删除。请先删除相关笔记。");
+        }
+        
+        adminCourseMapper.delete(id);
     }
 
     private int normalizePage(Integer page) {

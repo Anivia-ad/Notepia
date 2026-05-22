@@ -64,7 +64,7 @@ IntelliJ IDEA 需要至少检查这几个位置：
 
 ### 3. 配置本地 dev Profile
 
-可先复制 `backend/src/main/resources/application-dev.yml.example` 为 `backend/src/main/resources/application-dev.yml`，再按本机环境填写。`application-dev.yml` 仅用于本地，不应提交到仓库。
+当前仓库使用 `backend/src/main/resources/application-dev.yml` 作为本地 dev profile 覆盖文件。启动前请先按本机环境核对并修改该文件中的数据库、Redis、SMTP 和 JWT 配置。
 
 在 `application-dev.yml` 中至少提供以下配置：
 
@@ -89,8 +89,10 @@ app:
   mail:
     from: your_account@example.com
 
-jwt:
-  secret: 换成你自己的密钥
+notepia:
+  jwt:
+    admin-secret-key: your-admin-jwt-secret-at-least-32-bytes
+    user-secret-key: your-user-jwt-secret-at-least-32-bytes
 ```
 
 其中：
@@ -98,6 +100,8 @@ jwt:
 - Redis 验证码功能依赖 `spring.data.redis.*` 配置；如果本机 Redis 开启了密码，`spring.data.redis.password` 必须与 Redis 实例配置一致。
 - 邮件验证码功能依赖 `spring.mail.*` 配置；`spring.mail.password` 通常应填写 SMTP 授权码，而不是邮箱网页登录密码。
 - `app.mail.from` 默认可回退到 `spring.mail.username`，仅在 SMTP 服务商允许时才应设置为不同地址。
+- JWT 配置当前读取的是 `notepia.jwt.admin-secret-key` 和 `notepia.jwt.user-secret-key`；它们也可以通过 `JWT_ADMIN_SECRET`、`JWT_USER_SECRET` 或兜底的 `JWT_SECRET` 环境变量提供。
+- 由于 `JwtUtils` 会在启动时校验 JWT 密钥，以上任一可用密钥未配置时，应用会在 Spring 上下文初始化阶段直接启动失败。
 - `mozmail.com` 这类 Firefox Relay 掩码地址不是常规 SMTP 发信账号，不能直接作为 `spring.mail.username` 使用。
 
 ## 启动方式
@@ -143,7 +147,7 @@ mise exec -- java -version
 
 - 用了 `JDK 11` 或其他低版本 JDK
 - IDEA 的 `Project SDK`、`Maven JDK`、`Run Configuration JRE` 没有统一到 `21`
-- 没有配置 `backend/src/main/resources/application-dev.yml`
+- 没有按当前代码要求配置 `backend/src/main/resources/application-dev.yml` 中的数据库、Redis、SMTP 或 JWT 密钥
 - 启动时没有启用 `dev` profile
 - 本地没有 `notes` 数据库或数据库账号密码不对
 

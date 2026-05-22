@@ -53,3 +53,8 @@
 
 - `cd frontend; pnpm type-check`
 - 后端按当前环境尝试运行测试；若 `mvnw.cmd test` 或系统 Maven 仍不可用，保留失败输出作为验收记录。
+
+## 当前对齐结论
+
+- 2026-05-22 重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI，也尚未存在 `POST /api/user/note/{id}/ai/chat`、AI Service 或详情页 AI 面板。
+- 因此本 Story 继续保持 `ready-for-dev`，且仍是当前唯一明确的下一条主线 Story。
