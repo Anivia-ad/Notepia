@@ -32,7 +32,7 @@
         update course
         set name = #{courseDTO.name},
             department = #{courseDTO.department},
-            update_time = NOW()
+            update_time = #{courseDTO.updateTime}
         where id = #{id}
     </update>
 

@@ -64,7 +64,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
             id
         );
         if (count > 0) {
-            throw new RuntimeException("课程名称和院系的组合已存在，请使用其他名称或院系");
+            throw new BusinessException("课程名称和院系的组合已存在，请使用其他名称或院系");
         }
         
         courseDTO.setUpdateTime(LocalDateTime.now());

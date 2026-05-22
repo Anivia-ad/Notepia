@@ -35,6 +35,8 @@ public class JwtUtils {
 
     @PostConstruct
     public void init() {
+        validateSecret(userSecret, "用户端");
+        validateSecret(adminSecret, "管理端");
         this.userKey = Keys.hmacShaKeyFor(userSecret.getBytes(StandardCharsets.UTF_8));
         this.adminKey = Keys.hmacShaKeyFor(adminSecret.getBytes(StandardCharsets.UTF_8));
     }
@@ -126,5 +128,11 @@ public class JwtUtils {
             return ((Number) role).intValue();
         }
         throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
+    }
+
+    private void validateSecret(String secret, String tokenSide) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException(tokenSide + " JWT 签名密钥未配置，请设置 JWT_SECRET 或对应的专用密钥环境变量");
+        }
     }
 }

@@ -82,13 +82,13 @@ mybatis:
 notepia:
   jwt:
     # 管理端 JWT 签名密钥
-    admin-secret-key: ${JWT_ADMIN_SECRET:${JWT_SECRET:notepia-admin-default-secret-key-32bytes}}
+    admin-secret-key: ${JWT_ADMIN_SECRET:${JWT_SECRET:}}
     # 管理端 JWT 过期时间，单位毫秒
     admin-ttl: ${JWT_ADMIN_TTL:86400000}
     # 管理端前端传递令牌的请求头名称
     admin-token-name: ${JWT_ADMIN_TOKEN_NAME:Authorization}
     # 用户端 JWT 签名密钥
-    user-secret-key: ${JWT_USER_SECRET:${JWT_SECRET:notepia-user-default-secret-key-32bytes}}
+    user-secret-key: ${JWT_USER_SECRET:${JWT_SECRET:}}
     # 用户端 JWT 过期时间，单位毫秒
     user-ttl: ${JWT_USER_TTL:86400000}
     # 用户端前端传递令牌的请求头名称
