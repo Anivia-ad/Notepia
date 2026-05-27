@@ -122,6 +122,44 @@
 - `fk_comment_note`：`note_id -> note.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
 - `fk_comment_user`：`user_id -> user.id`，`ON DELETE RESTRICT`，`ON UPDATE CASCADE`
 
+### `ai_chat_session`
+| 列 | 类型 | 可空 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
+| `user_id` | `INT UNSIGNED` | no | none | 会话所属用户 id |
+| `note_id` | `INT UNSIGNED` | no | none | 关联笔记 id |
+| `title` | `VARCHAR(100)` | yes | `NULL` | 会话标题 |
+| `message_count` | `INT UNSIGNED` | no | `0` | 会话消息数量 |
+| `last_message_at` | `DATETIME` | yes | `NULL` | 最后一条消息时间 |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+| `update_time` | `DATETIME` | no | none | 由应用层写入 |
+
+索引：
+- 主键：`id`
+- 普通索引：`idx_ai_chat_session_user_note_time(user_id, note_id, last_message_at, id)`
+- 普通索引：`idx_ai_chat_session_note(note_id)`
+
+外键：
+- `fk_ai_chat_session_user`：`user_id -> user.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
+- `fk_ai_chat_session_note`：`note_id -> note.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
+
+### `ai_chat_message`
+| 列 | 类型 | 可空 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `INT UNSIGNED` | no | auto increment | 主键 |
+| `session_id` | `INT UNSIGNED` | no | none | AI 会话 id |
+| `role` | `VARCHAR(20)` | no | none | `user` 或 `assistant` |
+| `content` | `LONGTEXT` | no | none | 消息内容 |
+| `status` | `VARCHAR(20)` | no | none | `success` 或 `failed` |
+| `create_time` | `DATETIME` | no | none | 由应用层写入 |
+
+索引：
+- 主键：`id`
+- 普通索引：`idx_ai_chat_message_session_time(session_id, create_time, id)`
+
+外键：
+- `fk_ai_chat_message_session`：`session_id -> ai_chat_session.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
+
 ## 实体快照
 
 ### `Course`
@@ -181,6 +219,28 @@
 | `createTime` | `LocalDateTime` |
 | `updateTime` | `LocalDateTime` |
 
+### `AiChatSession`
+| 字段 | 类型 |
+| --- | --- |
+| `id` | `Integer` |
+| `userId` | `Integer` |
+| `noteId` | `Integer` |
+| `title` | `String` |
+| `messageCount` | `Integer` |
+| `lastMessageAt` | `LocalDateTime` |
+| `createTime` | `LocalDateTime` |
+| `updateTime` | `LocalDateTime` |
+
+### `AiChatMessage`
+| 字段 | 类型 |
+| --- | --- |
+| `id` | `Integer` |
+| `sessionId` | `Integer` |
+| `role` | `String` |
+| `content` | `String` |
+| `status` | `String` |
+| `createTime` | `LocalDateTime` |
+
 ## Mapper 快照
 - `CourseMapper.findAll`
   - SQL：`select id, name, department, create_time, update_time from course`
@@ -196,9 +256,15 @@
   - SQL：按评论 `id` 联表查询 `comment`、`user`，返回单条 `CommentItemVO`
 - `CourseMapper.countById`
   - SQL：按课程 `id` 统计数量，用于发布笔记前校验课程存在
+- `AiChatSessionMapper.listByNoteAndUser`
+  - SQL：按当前用户和当前笔记查询 AI 会话历史，按 `last_message_at desc, id desc` 排序
+- `AiChatMessageMapper.selectBySessionId`
+  - SQL：按会话查询完整消息历史，按 `create_time asc, id asc` 排序
+- `AiChatMessageMapper.selectRecentSuccessful`
+  - SQL：按会话查询最近成功消息窗口，用于 AI 会话记忆
 
 ## SQL 与代码不一致点
 - SQL 时间字段没有默认值，因此后端写入必须显式设置 `create_time` 与 `update_time`。
-- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}`、`GET /api/note/{noteId}/comments` 和 `POST /api/user/comments` 已实现。
+- `GET /api/note`、`GET /api/note/{id}`、详情浏览量递增、`POST /api/user/note`、`GET /api/user/note/{id}/edit`、`PUT /api/user/note/{id}`、`DELETE /api/user/note/{id}`、`GET /api/note/{noteId}/comments`、`POST /api/user/comments` 和 `/api/user/note/{id}/ai/sessions/**` 已实现。
 - 本地注册接口已落地，注册请求必须包含 `username`、`email`、`password`，后端写入默认头像和 `role = 0`。
 - 基于 JustAuth 的 GitHub 第三方登录已落地；当前已有 `UserOauthAccount` 实体、Mapper XML、OAuth 登录 Service、后端授权 / 回调 / ticket 交换接口和前端 `/oauth/callback` 页面。

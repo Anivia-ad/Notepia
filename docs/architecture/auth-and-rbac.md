@@ -167,4 +167,4 @@
 3. 引入 JustAuth 接入 Google / GitHub 登录
 4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
 5. 在 Service 层继续补齐学生侧评论删除与评论相关资源归属校验
-6. 进入 `/api/note/{id}/ai/*` AI 接口主线，让管理员边界与 AI 能力分层推进
+6. `/api/user/note/{id}/ai/sessions/**` 已纳入普通用户 JWT 保护；后续继续补齐总结与思维导图接口
