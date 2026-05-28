@@ -36,7 +36,7 @@ development_status:
   epic-7: in-progress
   7-1-admin-course-crud: done
   7-2-richer-admin-charts: backlog
-  7-3-global-exception-handling: backlog
+  7-3-global-exception-handling: ready-for-dev
   7-4-drag-drop-markdown-import: done
   epic-1-retrospective: optional
   epic-2-retrospective: optional

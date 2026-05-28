@@ -26,7 +26,7 @@
 - [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（当前 ready-for-dev Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
 
 当前推荐下一个动作：
-- 进入 `Story 7.2` 后台更丰富图表，或按业务优先级先做 `Story 7.3` 全局异常处理优化；Epic 6 已闭环（AI 对话、学习总结、思维导图全部落地），后续 AI 主线进入 polish / 体验优化阶段。
+- 进入 `Story 7.3` 全局异常处理优化：在已有 `GlobalExceptionHandler` 与前端 `request.ts` 基础上补齐 5 类常见 Spring MVC 异常映射、兜底 `Exception` 引入 traceId、前端抽出 `extractErrorMessage` 工具并收编 `useNoteMindmap` / `useNoteAiChat` 的重复实现。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 7.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -36,7 +36,7 @@
 - 暂无。
 
 当前 ready-for-dev Story：
-- 暂无（Epic 6 已收尾；下一条主线 Story 7.2 / 7.3 待用户决策切入顺序后再形成 ready-for-dev 文件）。
+- `Story 7.3` 全局异常处理优化。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
@@ -60,6 +60,7 @@
 - 2026-05-27：重新复核 `backend/pom.xml`、`UserNoteAiController`、`AiNoteServiceImpl`、AI 会话 Mapper / 迁移脚本、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteAiPanel.vue`、`NoteAiSessionList.vue`、`NoteAiMessageList.vue` 与 `NoteDetailView.vue`，确认 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口已实现；当时 Sprint 状态同步调整为 `epic-6 = in-progress`、`6-1-note-ai-chat = done`、`6-2-note-summary = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.2`。
 - 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，Sprint 状态同步调整为 `6-2-note-summary = done`、`6-3-mindmap-rendering = ready-for-dev`，当前下一条具体功能 Story 切换为 `Story 6.3`。
 - 2026-05-28：`Story 6.3` Markmap 思维导图渲染 deferred work 已关闭。新增 `POST /api/user/note/{id}/ai/mindmap`、`MindmapResponse` VO、`AiNoteServiceImpl.generateMindmap()` 与 `sanitizeMindmapMarkdown()`，前端新增 `frontend/src/composables/useNoteMindmap.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue`，`NoteAiPanel.vue` 改为 ElTabs 容纳「AI 对话 / 思维导图」两个子面板，渲染层使用 `markmap-lib` + `markmap-view`；`pnpm type-check`、`pnpm build` 均已通过（vendor chunk 体积告警为既有问题，非本次回归）。Sprint 状态同步调整为 `epic-6 = done`、`6-3-mindmap-rendering = done`，下一条具体功能 Story 视优先级切换为 `Story 7.2` 或 `Story 7.3`。
+- 2026-05-28：经 BMAD code review 与用户决策，下一条主线切换为 `Story 7.3` 全局异常处理优化。Story 文件 `docs/exec-plans/active/story-7.3-global-exception-handling.md` 已生成并落实 ready-for-dev；本 Story 边界明确为「收紧 + 抽公共工具」而非「从零搭建」，保留 `Result.code = 0/1` 二元约定，不引入业务错误码枚举，不接入 APM / 集中日志。`Story 7.2` 后台更丰富图表继续顺延。Sprint 状态同步调整为 `7-3-global-exception-handling = ready-for-dev`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。
