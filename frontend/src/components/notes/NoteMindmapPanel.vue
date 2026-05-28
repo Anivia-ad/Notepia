@@ -29,6 +29,24 @@ const svgRef = ref<SVGSVGElement | null>(null)
 const transformer = new Transformer()
 let markmapInstance: Markmap | null = null
 let renderSeq = 0
+let resizeObserver: ResizeObserver | null = null
+
+function nextFrame() {
+  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+}
+
+function ensureResizeObserver(target: SVGSVGElement) {
+  if (resizeObserver) {
+    return
+  }
+  resizeObserver = new ResizeObserver(() => {
+    if (!markmapInstance) {
+      return
+    }
+    void markmapInstance.fit()
+  })
+  resizeObserver.observe(target)
+}
 
 const generateButtonText = computed(() => {
   if (isLoading.value) {
@@ -58,11 +76,21 @@ async function renderMindmap(content: string) {
 
     if (markmapInstance) {
       markmapInstance.setData(root)
+      await nextFrame()
+      if (currentSeq !== renderSeq) {
+        return
+      }
       await markmapInstance.fit()
       return
     }
 
     markmapInstance = Markmap.create(svgRef.value, undefined, root)
+    ensureResizeObserver(svgRef.value)
+    await nextFrame()
+    if (currentSeq !== renderSeq || !markmapInstance) {
+      return
+    }
+    await markmapInstance.fit()
   } catch (renderError) {
     if (currentSeq !== renderSeq) {
       return
@@ -76,6 +104,8 @@ async function renderMindmap(content: string) {
 
 function disposeMarkmap() {
   renderSeq += 1
+  resizeObserver?.disconnect()
+  resizeObserver = null
   markmapInstance?.destroy()
   markmapInstance = null
 }
@@ -89,7 +119,14 @@ watch(
       disposeMarkmap()
     }
   },
+  { immediate: true },
 )
+
+watch(svgRef, (next) => {
+  if (next && markdown.value && status.value === 'success' && !markmapInstance) {
+    void renderMindmap(markdown.value)
+  }
+})
 
 watch(
   () => props.noteId,

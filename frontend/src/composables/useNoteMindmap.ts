@@ -8,6 +8,60 @@ interface UseNoteMindmapOptions {
   onRequireLogin?: () => void
 }
 
+const CACHE_PREFIX = 'notepia:mindmap:'
+const CACHE_VERSION = 1
+
+interface CachedMindmap {
+  v: number
+  markdown: string
+}
+
+function cacheKey(noteId: number) {
+  return `${CACHE_PREFIX}${noteId}`
+}
+
+function loadCachedMarkdown(noteId: number): string | null {
+  if (typeof window === 'undefined' || !noteId) {
+    return null
+  }
+  try {
+    const raw = window.localStorage.getItem(cacheKey(noteId))
+    if (!raw) {
+      return null
+    }
+    const parsed = JSON.parse(raw) as Partial<CachedMindmap>
+    if (parsed?.v !== CACHE_VERSION || typeof parsed.markdown !== 'string') {
+      return null
+    }
+    return parsed.markdown
+  } catch {
+    return null
+  }
+}
+
+function saveCachedMarkdown(noteId: number, markdown: string) {
+  if (typeof window === 'undefined' || !noteId) {
+    return
+  }
+  try {
+    const payload: CachedMindmap = { v: CACHE_VERSION, markdown }
+    window.localStorage.setItem(cacheKey(noteId), JSON.stringify(payload))
+  } catch {
+    // ignore quota / serialization errors
+  }
+}
+
+function clearCachedMarkdown(noteId: number) {
+  if (typeof window === 'undefined' || !noteId) {
+    return
+  }
+  try {
+    window.localStorage.removeItem(cacheKey(noteId))
+  } catch {
+    // ignore
+  }
+}
+
 export function useNoteMindmap(
   noteIdSource: MaybeRefOrGetter<number>,
   options: UseNoteMindmapOptions = {},
@@ -38,6 +92,9 @@ export function useNoteMindmap(
   function markRenderError(message: string) {
     status.value = 'failed'
     errorMessage.value = message
+    if (noteId.value) {
+      clearCachedMarkdown(noteId.value)
+    }
   }
 
   async function generate() {
@@ -72,6 +129,7 @@ export function useNoteMindmap(
 
       markdown.value = result.markdown
       status.value = 'success'
+      saveCachedMarkdown(currentNoteId, result.markdown)
     } catch (error) {
       if (currentSeq !== requestSeq || currentNoteId !== noteId.value) {
         return
@@ -88,6 +146,13 @@ export function useNoteMindmap(
       requestSeq += 1
       if (!nextNoteId || !nextEnabled) {
         resetState()
+        return
+      }
+      const cached = loadCachedMarkdown(nextNoteId)
+      if (cached) {
+        markdown.value = cached
+        status.value = 'success'
+        errorMessage.value = ''
         return
       }
       resetState()
