@@ -18,35 +18,6 @@ function shouldShowError(config?: RequestConfig) {
   return !config?.silentError
 }
 
-export function handleAuthErrorStatus(status: number) {
-  if (status === 401) {
-    const currentPath = router.currentRoute.value.fullPath
-    const isAdminRoute = currentPath.startsWith('/admin')
-
-    if (isAdminRoute) {
-      removeAdminUser()
-    } else {
-      removeLoginUser()
-    }
-
-    ElMessage.error(isAdminRoute ? '后台登录已过期，请重新登录' : '登录已过期，请重新登录')
-    void router.push({
-      path: isAdminRoute ? '/admin/login' : '/login',
-      query: {
-        redirect: currentPath,
-      },
-    })
-    return true
-  }
-
-  if (status === 403) {
-    ElMessage.error('没有权限访问该资源')
-    return true
-  }
-
-  return false
-}
-
 request.interceptors.request.use(
   (config) => {
     const requestUrl = config.url || ''
@@ -69,9 +40,27 @@ request.interceptors.response.use(
   },
   (error) => {
     const config = error.config as RequestConfig | undefined
-    const status = error.response?.status
 
-    if (!status || !handleAuthErrorStatus(status)) {
+    if (error.response?.status === 401) {
+      const currentPath = router.currentRoute.value.fullPath
+      const isAdminRoute = currentPath.startsWith('/admin')
+
+      if (isAdminRoute) {
+        removeAdminUser()
+      } else {
+        removeLoginUser()
+      }
+
+      ElMessage.error(isAdminRoute ? '后台登录已过期，请重新登录' : '登录已过期，请重新登录')
+      void router.push({
+        path: isAdminRoute ? '/admin/login' : '/login',
+        query: {
+          redirect: currentPath,
+        },
+      })
+    } else if (error.response?.status === 403) {
+      ElMessage.error('没有权限访问该资源')
+    } else {
       if (shouldShowError(config)) {
         ElMessage.error(error.response?.data?.message || '请求失败')
       }

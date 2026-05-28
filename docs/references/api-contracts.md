@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-28。
+已根据当前代码实现进度更新到 2026-05-17。
 
 ## 响应包裹结构
 
@@ -197,7 +197,7 @@
 - 当前已通过拦截器测试覆盖用户端登录校验基础链路，且 `GET /api/note/{noteId}/comments`、`POST /api/user/comments` 已按正式业务接口落地。
 - 当前已具备用户端 / 管理端双 JWT 拦截能力，并已形成 `/api/user/**` 与 `/api/admin/**` 两条独立保护链路。
 - 当前除 `/api/admin/test` 外，已进一步落地 `GET /api/admin/stats`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment` 和 `DELETE /api/admin/comment/{id}` 正式后台业务接口。
-- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口、评论发布接口、GitHub 第三方登录、后台统计接口、管理员删除笔记接口、后台评论治理接口，以及基于当前笔记的 AI 会话历史和流式问答接口。
+- 当前代码中已实现笔记分页列表接口、笔记详情接口、详情访问浏览量递增、发布笔记接口、编辑回显接口、编辑保存接口、删除自己的笔记接口、评论列表接口、评论发布接口、GitHub 第三方登录、后台统计接口、管理员删除笔记接口和后台评论治理接口；AI 接口尚未实现。
 - 当前前端已实现 `/note/publish` 发布页、`/notes/:id/edit` 编辑页、`/user/personal-center` 个人中心页面、详情页评论区、`/admin/login` 后台登录页和 `/admin` 后台布局骨架；发布、编辑、删除包含课程选择、Markdown 编辑器、发布提交、编辑回显、编辑保存、删除确认和前端 Markdown 文件导入。
 - 当前认证侧还已落地资料更新、密码修改、邮箱修改、邮箱验证码发送、重置密码和账号注销接口；注册 / 密码找回 / 安全设置流程已接入邮箱验证码。
 - 当前已存在统一全局异常处理层，业务异常、参数校验异常、数据库唯一约束冲突和兜底异常统一返回 `Result.error(...)`。
@@ -266,26 +266,9 @@
 
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
-| `POST` | `/api/user/note/{id}/ai/sessions` | 已实现，创建当前用户在当前笔记下的 AI 会话 |
-| `GET` | `/api/user/note/{id}/ai/sessions` | 已实现，返回当前用户在当前笔记下的 AI 会话历史 |
-| `GET` | `/api/user/note/{id}/ai/sessions/{sessionId}/messages` | 已实现，返回单个 AI 会话的完整消息历史 |
-| `DELETE` | `/api/user/note/{id}/ai/sessions/{sessionId}` | 已实现，删除当前用户自己的 AI 会话及消息 |
-| `POST` | `/api/user/note/{id}/ai/sessions/{sessionId}/chat` | 已实现，基于当前笔记和同一会话最近消息进行 SSE 流式问答 |
-| `POST` | `/api/user/note/{id}/ai/summary` | 当前不单独实现；学习总结已通过 AI 会话问答完成验收 |
-| `POST` | `/api/user/note/{id}/ai/mindmap` | 已实现，基于当前笔记内容生成 Markmap.js 可渲染的层级 Markdown 大纲 |
-
-AI 接口补充说明：
-- AI 接口全部位于 `/api/user/**` 下，必须登录访问。
-- AI 会话记忆只在单篇笔记内生效，不做用户跨笔记长期画像记忆。
-- 流式问答接口请求体使用 `AiChatRequest`，字段为 `question`，不能为空且最长 1000 字符。
-- 流式问答响应 `Content-Type` 为 `text/event-stream`，不使用 `Result` 包装；事件包含 `chunk`、`done`、`error`。
-- `chunk` 事件 `data` 为 JSON 字符串片段；`done` 事件 `data` 为 `{ "messageId": number }`；`error` 事件 `data` 为 JSON 字符串错误提示。
-- 问题为空、问题超过 1000 字符或模型调用失败时返回 `error` 事件；模型失败会保存一条 `status = failed` 的 assistant 历史消息，不会作为后续模型记忆。
-- 后端通过 `NoteMapper.selectById()` 读取笔记内容，不调用详情服务，因此 AI 读取笔记不会递增浏览量。
-- 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 12 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
-- 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
-- 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。
-- 思维导图接口在模型异常、模型返回空结果或笔记内容不足时返回业务失败，由前端 `el-alert` 在面板内提示，不弹全局 toast；后端会剥掉模型可能输出的 ``` 围栏，并在首行不为 `# ` 时自动补一个根节点。
+| `POST` | `/api/user/note/{id}/ai/chat` | 计划纳入 MVP |
+| `POST` | `/api/user/note/{id}/ai/summary` | 计划纳入 MVP |
+| `POST` | `/api/user/note/{id}/ai/mindmap` | 计划纳入 MVP |
 
 ## Markdown 导入契约
 

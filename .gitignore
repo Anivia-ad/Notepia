@@ -16,8 +16,3 @@
 mempalace.yaml
 entities.json
 /openspec/
-/CLAUDE.md
-
-# Windows console device alias accidentally written as a file
-CONOUT$
-/.agent/
