@@ -1,0 +1,217 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { Loading } from '@element-plus/icons-vue'
+import { Transformer } from 'markmap-lib'
+import { Markmap } from 'markmap-view'
+import { useNoteMindmap } from '@/composables/useNoteMindmap'
+
+const props = defineProps<{
+  noteId: number
+  loggedIn: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'require-login'): void
+}>()
+
+const mindmap = useNoteMindmap(
+  computed(() => props.noteId),
+  {
+    enabled: computed(() => props.loggedIn),
+    onRequireLogin: () => emit('require-login'),
+  },
+)
+
+const { status, markdown, errorMessage, isLoading, hasResult } = mindmap.state
+const { generate, markRenderError } = mindmap.actions
+
+const svgRef = ref<SVGSVGElement | null>(null)
+const transformer = new Transformer()
+let markmapInstance: Markmap | null = null
+let renderSeq = 0
+
+const generateButtonText = computed(() => {
+  if (isLoading.value) {
+    return '生成中...'
+  }
+  return hasResult.value ? '重新生成' : '生成思维导图'
+})
+
+async function renderMindmap(content: string) {
+  if (!content) {
+    return
+  }
+
+  const currentSeq = ++renderSeq
+  await nextTick()
+
+  if (currentSeq !== renderSeq || !svgRef.value) {
+    return
+  }
+
+  try {
+    const { root } = transformer.transform(content)
+
+    if (currentSeq !== renderSeq) {
+      return
+    }
+
+    if (markmapInstance) {
+      markmapInstance.setData(root)
+      await markmapInstance.fit()
+      return
+    }
+
+    markmapInstance = Markmap.create(svgRef.value, undefined, root)
+  } catch (renderError) {
+    if (currentSeq !== renderSeq) {
+      return
+    }
+    const message =
+      renderError instanceof Error ? renderError.message : '思维导图渲染失败'
+    markRenderError(`思维导图渲染失败：${message}`)
+    disposeMarkmap()
+  }
+}
+
+function disposeMarkmap() {
+  renderSeq += 1
+  markmapInstance?.destroy()
+  markmapInstance = null
+}
+
+watch(
+  () => markdown.value,
+  (next) => {
+    if (next && status.value === 'success') {
+      void renderMindmap(next)
+    } else {
+      disposeMarkmap()
+    }
+  },
+)
+
+watch(
+  () => props.noteId,
+  () => {
+    disposeMarkmap()
+  },
+)
+
+onBeforeUnmount(() => {
+  disposeMarkmap()
+})
+</script>
+
+<template>
+  <section class="note-mindmap-panel" aria-label="笔记思维导图">
+    <div class="mindmap-toolbar">
+      <p class="mindmap-hint">基于当前笔记内容生成结构化思维导图，可作为复习提纲使用。</p>
+      <el-button
+        type="primary"
+        size="small"
+        :loading="isLoading"
+        :disabled="!loggedIn"
+        @click="generate"
+      >
+        {{ generateButtonText }}
+      </el-button>
+    </div>
+
+    <el-alert
+      v-if="!loggedIn"
+      title="登录后可生成笔记思维导图"
+      type="info"
+      show-icon
+      :closable="false"
+      class="mindmap-alert"
+    />
+
+    <el-alert
+      v-else-if="status === 'failed'"
+      :title="errorMessage"
+      type="error"
+      show-icon
+      :closable="false"
+      class="mindmap-alert"
+    />
+
+    <div v-if="loggedIn" class="mindmap-stage" :class="{ 'is-empty': !hasResult }">
+      <div v-if="status === 'idle'" class="mindmap-placeholder">
+        点击右上角按钮，让 AI 基于当前笔记生成思维导图。
+      </div>
+      <div v-else-if="isLoading" class="mindmap-placeholder">
+        <el-icon class="is-loading"><Loading /></el-icon>
+        <span>正在生成中，请稍候...</span>
+      </div>
+      <svg
+        v-show="hasResult"
+        ref="svgRef"
+        class="mindmap-svg"
+        role="img"
+        aria-label="思维导图"
+      ></svg>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.note-mindmap-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 18px 18px;
+  gap: 12px;
+}
+
+.mindmap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mindmap-hint {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.mindmap-alert {
+  margin: 0;
+}
+
+.mindmap-stage {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  border: 1px dashed var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface);
+  overflow: hidden;
+}
+
+.mindmap-stage.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mindmap-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 12px 16px;
+}
+
+.mindmap-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+}
+</style>

@@ -27,3 +27,7 @@ export interface AiChatRequest {
 export interface AiChatDoneEvent {
   messageId: number
 }
+
+export interface MindmapResponse {
+  markdown: string
+}

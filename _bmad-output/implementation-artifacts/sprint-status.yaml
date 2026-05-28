@@ -1,5 +1,5 @@
 generated: "2026-04-13T00:00:00+08:00"
-last_updated: "2026-05-27T00:00:00+08:00"
+last_updated: "2026-05-28T00:00:00+08:00"
 project: "SaaS"
 project_key: "SaaS"
 tracking_system: "docs"
@@ -29,10 +29,10 @@ development_status:
   5-2-admin-stats-cards: done
   5-3-admin-note-delete: done
   5-4-admin-comment-delete: done
-  epic-6: in-progress
+  epic-6: done
   6-1-note-ai-chat: done
-  6-2-note-summary: ready-for-dev
-  6-3-mindmap-rendering: backlog
+  6-2-note-summary: done
+  6-3-mindmap-rendering: done
   epic-7: in-progress
   7-1-admin-course-crud: done
   7-2-richer-admin-charts: backlog

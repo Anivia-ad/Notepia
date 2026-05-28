@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ChatDotRound, Minus } from '@element-plus/icons-vue'
 import NoteAiMessageList from '@/components/notes/NoteAiMessageList.vue'
 import NoteAiSessionList from '@/components/notes/NoteAiSessionList.vue'
+import NoteMindmapPanel from '@/components/notes/NoteMindmapPanel.vue'
 import { useNoteAiChat } from '@/composables/useNoteAiChat'
 import { getLoginUser, isLoggedIn } from '@/utils/auth'
 
@@ -14,22 +15,25 @@ const props = defineProps<{
 const router = useRouter()
 const route = useRoute()
 const minimized = ref(false)
+const activeTab = ref<'chat' | 'mindmap'>('chat')
 
 const loggedIn = computed(() => isLoggedIn())
 const loginUser = computed(() => getLoginUser())
+
+function handleRequireLogin() {
+  void router.push({
+    path: '/login',
+    query: {
+      redirect: route.fullPath,
+    },
+  })
+}
 
 const chat = useNoteAiChat(
   computed(() => props.noteId),
   {
     enabled: loggedIn,
-    onRequireLogin() {
-      void router.push({
-        path: '/login',
-        query: {
-          redirect: route.fullPath,
-        },
-      })
-    },
+    onRequireLogin: handleRequireLogin,
   },
 )
 const {
@@ -85,9 +89,9 @@ onBeforeUnmount(() => {
 
   <aside v-else class="note-ai-panel" aria-label="AI学习助手浮窗">
     <header class="ai-panel-header">
-      <div>
-        <p class="ai-eyebrow">AI 学习助手</p>
-        <h2>基于当前笔记提问</h2>
+      <div class="ai-panel-title">
+        <h2>AI 学习助手</h2>
+        <span v-if="loggedIn" class="ai-current-user">{{ loginUser?.username }}</span>
       </div>
       <div class="ai-window-actions">
         <el-button
@@ -114,7 +118,7 @@ onBeforeUnmount(() => {
 
     <el-alert
       v-if="!loggedIn"
-      title="登录后可使用AI会话和历史记录"
+      title="登录后可使用AI会话和思维导图"
       type="info"
       show-icon
       :closable="false"
@@ -122,53 +126,63 @@ onBeforeUnmount(() => {
     />
 
     <template v-else>
-      <div class="ai-current-user">当前用户：{{ loginUser?.username }}</div>
+      <el-tabs v-model="activeTab" class="ai-panel-tabs">
+        <el-tab-pane label="AI 对话" name="chat">
+          <el-alert
+            v-if="errorMessage"
+            :title="errorMessage"
+            type="error"
+            show-icon
+            :closable="false"
+            class="ai-panel-alert"
+          />
 
-      <el-alert
-        v-if="errorMessage"
-        :title="errorMessage"
-        type="error"
-        show-icon
-        :closable="false"
-        class="ai-panel-alert"
-      />
+          <NoteAiSessionList
+            :sessions="sessions"
+            :active-session-id="activeSessionId"
+            :loading="loadingSessions"
+            :streaming="streaming"
+            @select="selectSession"
+            @delete="deleteSession"
+          />
 
-      <NoteAiSessionList
-        :sessions="sessions"
-        :active-session-id="activeSessionId"
-        :loading="loadingSessions"
-        :streaming="streaming"
-        @select="selectSession"
-        @delete="deleteSession"
-      />
+          <NoteAiMessageList
+            :messages="messages"
+            :loading="loadingMessages"
+            :active-session-id="activeSessionId"
+          />
 
-      <NoteAiMessageList
-        :messages="messages"
-        :loading="loadingMessages"
-        :active-session-id="activeSessionId"
-      />
+          <footer class="ai-composer">
+            <el-input
+              :model-value="draftQuestion"
+              type="textarea"
+              :rows="3"
+              maxlength="1000"
+              show-word-limit
+              resize="none"
+              :disabled="streaming"
+              placeholder="请输入围绕当前笔记的问题"
+              @update:model-value="updateDraftQuestion(String($event))"
+              @keydown.ctrl.enter.prevent="sendQuestion"
+            />
+            <el-button
+              type="primary"
+              :loading="streaming"
+              @click="sendQuestion"
+            >
+              发送
+            </el-button>
+          </footer>
+        </el-tab-pane>
 
-      <footer class="ai-composer">
-        <el-input
-          :model-value="draftQuestion"
-          type="textarea"
-          :rows="3"
-          maxlength="1000"
-          show-word-limit
-          resize="none"
-          :disabled="streaming"
-          placeholder="请输入围绕当前笔记的问题"
-          @update:model-value="updateDraftQuestion(String($event))"
-          @keydown.ctrl.enter.prevent="sendQuestion"
-        />
-        <el-button
-          type="primary"
-          :loading="streaming"
-          @click="sendQuestion"
-        >
-          发送
-        </el-button>
-      </footer>
+        <el-tab-pane label="思维导图" name="mindmap">
+          <NoteMindmapPanel
+            :note-id="noteId"
+            :logged-in="loggedIn"
+            @require-login="handleRequireLogin"
+          />
+        </el-tab-pane>
+      </el-tabs>
     </template>
   </aside>
 </template>
@@ -214,52 +228,55 @@ onBeforeUnmount(() => {
 
 .ai-panel-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 18px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--app-border);
 }
 
-.ai-eyebrow {
-  margin: 0 0 4px;
-  color: var(--app-accent);
-  font-size: 13px;
-  font-weight: 700;
+.ai-panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
 }
 
 .ai-panel-header h2 {
   margin: 0;
   color: var(--app-heading);
-  font-size: 18px;
-  line-height: 1.3;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ai-current-user {
+  color: var(--app-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ai-window-actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ai-icon-button {
   color: var(--app-muted);
 }
 
-.ai-current-user {
-  padding: 12px 18px 0;
-  color: var(--app-muted);
-  font-size: 13px;
-}
-
 .ai-panel-alert {
-  margin: 14px 18px 0;
+  margin: 10px 14px 0;
 }
 
 .ai-composer {
   display: grid;
-  gap: 10px;
-  padding: 14px 18px 18px;
+  gap: 8px;
+  padding: 10px 14px 12px;
   border-top: 1px solid var(--app-border);
 }
 
@@ -279,5 +296,41 @@ onBeforeUnmount(() => {
     right: 14px;
     bottom: 14px;
   }
+}
+
+.ai-panel-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 14px 10px;
+}
+
+.ai-panel-tabs :deep(.el-tabs__header) {
+  margin: 0 0 6px;
+}
+
+.ai-panel-tabs :deep(.el-tabs__nav-wrap)::after {
+  height: 1px;
+}
+
+.ai-panel-tabs :deep(.el-tabs__item) {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.ai-panel-tabs :deep(.el-tabs__content) {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.ai-panel-tabs :deep(.el-tab-pane) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 </style>

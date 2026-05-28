@@ -57,5 +57,5 @@
 ## 当前对齐结论
 
 - 2026-05-27 重新核对 `backend/pom.xml`、`UserNoteAiController`、`AiNoteServiceImpl`、AI 会话 Mapper / 迁移脚本、`frontend/src/api/ai.ts`、`NoteAiPanel`、`NoteAiSessionList`、`NoteAiMessageList` 与 `NoteDetailView.vue`，确认当前已实现 Spring AI 依赖、单篇笔记会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板。
-- 本 Story 更新为 `done`。下一条 AI 主线切换为 `Story 6.2` 学习总结生成；`Story 6.3` Markmap 思维导图继续排在总结之后。
+- 本 Story 更新为 `done`。后续用户确认可通过同一 AI 会话直接要求总结当前笔记，`Story 6.2` 也已完成；下一条 AI 主线切换为 `Story 6.3` Markmap 思维导图渲染。
 - 当前仍需注意：`AiNoteServiceImpl` 的系统提示词允许在笔记内容不足时做有限扩展，后续若要严格满足“不编造事实”的验收口径，应进一步收紧提示词和输出策略。

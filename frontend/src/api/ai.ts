@@ -1,5 +1,11 @@
-import type { AiChatDoneEvent, AiChatMessage, AiChatRequest, AiChatSession } from '@/types/ai'
-import { del, get, post } from '@/utils/request'
+import type {
+  AiChatDoneEvent,
+  AiChatMessage,
+  AiChatRequest,
+  AiChatSession,
+  MindmapResponse,
+} from '@/types/ai'
+import { del, get, handleAuthErrorStatus, post } from '@/utils/request'
 import { getLoginUser } from '@/utils/auth'
 
 export const createAiChatSession = (noteId: number) =>
@@ -21,6 +27,24 @@ export interface StreamAiChatHandlers {
   signal?: AbortSignal
 }
 
+export class StreamAiChatError extends Error {
+  handled: boolean
+
+  constructor(message: string, handled = false) {
+    super(message)
+    this.name = 'StreamAiChatError'
+    this.handled = handled
+  }
+}
+
+export const requestNoteMindmap = (noteId: number) =>
+  post<MindmapResponse>(`/user/note/${noteId}/ai/mindmap`, undefined, {
+    // 让请求层不弹 ElMessage.error 全局提示，错误由 composable 内部以面板内 el-alert 形式展示，避免和会话区错误重复。
+    silentError: true,
+    // Spring AI 同步生成通常 5-30s，覆盖全局 5s 超时；上限 60s 防真正挂死。
+    timeout: 60000,
+  })
+
 export async function streamAiChat(
   noteId: number,
   sessionId: number,
@@ -39,7 +63,8 @@ export async function streamAiChat(
   })
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response))
+    const message = await readErrorMessage(response)
+    throw new StreamAiChatError(message, handleAuthErrorStatus(response.status))
   }
 
   if (!response.body) {

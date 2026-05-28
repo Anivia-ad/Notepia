@@ -108,12 +108,12 @@
 
 AI 请求路径：
 
-1. 前端在笔记详情页发起 AI 提问 / 总结请求
+1. 前端在笔记详情页发起 AI 会话提问、总结请求或后续思维导图请求
 2. 后端读取当前笔记 Markdown 内容
-3. Service 组装受限上下文提示词
+3. Service 组装受限上下文提示词，并带入同一会话最近消息
 4. Spring AI 调用模型
 5. 返回回答 / 总结 / Markmap 可消费内容
-6. 前端渲染文本或思维导图
+6. 前端渲染流式文本或思维导图
 
 ## 7. 角色与权限架构
 
@@ -211,11 +211,14 @@ JWT 中至少包含：
 - 生成 Markmap 可渲染数据
 - 拒绝无上下文或上下文不足的开放问答
 
-建议接口：
+当前 / 建议接口：
 
-- `POST /api/user/note/{id}/ai/chat`
-- `POST /api/user/note/{id}/ai/summary`
-- `POST /api/user/note/{id}/ai/mindmap`
+- 已实现：`POST /api/user/note/{id}/ai/sessions`
+- 已实现：`GET /api/user/note/{id}/ai/sessions`
+- 已实现：`GET /api/user/note/{id}/ai/sessions/{sessionId}/messages`
+- 已实现：`DELETE /api/user/note/{id}/ai/sessions/{sessionId}`
+- 已实现：`POST /api/user/note/{id}/ai/sessions/{sessionId}/chat`
+- 已实现：`POST /api/user/note/{id}/ai/mindmap`
 
 ### 8.6 管理后台模块
 

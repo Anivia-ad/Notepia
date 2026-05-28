@@ -6,16 +6,11 @@ import org.backend.entity.Result;
 import org.backend.service.AiNoteService;
 import org.backend.vo.AiChatMessageVO;
 import org.backend.vo.AiChatSessionVO;
+import org.backend.vo.MindmapResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
@@ -61,5 +56,11 @@ public class UserNoteAiController {
                                               @RequestBody(required = false) AiChatRequest request) {
         log.info("AI笔记会话提问：noteId={}, sessionId={}", noteId, sessionId);
         return aiNoteService.chat(noteId, sessionId, request);
+    }
+
+    @PostMapping("/mindmap")
+    public Result<MindmapResponse> generateMindmap(@PathVariable Integer noteId) {
+        log.info("生成笔记思维导图：noteId={}", noteId);
+        return Result.success(aiNoteService.generateMindmap(noteId));
     }
 }
