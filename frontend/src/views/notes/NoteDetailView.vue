@@ -6,6 +6,7 @@ import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import { getNoteDetail } from '@/api/note'
 import type { NoteDetail } from '@/types/note'
+import NoteAiPanel from '@/components/notes/NoteAiPanel.vue'
 import NoteCommentsSection from '@/components/notes/NoteCommentsSection.vue'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
@@ -127,13 +128,14 @@ onMounted(() => {
       </article>
 
       <NoteCommentsSection :note-id="noteId" />
+      <NoteAiPanel :note-id="noteId" />
     </template>
   </main>
 </template>
 
 <style scoped>
 .note-detail-page {
-  width: min(1120px, 100%);
+  width: min(1440px, 100%);
   margin: 0 auto;
   padding: 44px 24px 72px;
 }
@@ -268,6 +270,11 @@ onMounted(() => {
   border-radius: 8px;
 }
 
+.markdown-content-mask :deep(.md-editor-preview .md-editor-code .md-editor-code-head) {
+  position: static;
+  z-index: auto;
+}
+
 @media (max-width: 760px) {
   .note-detail-page {
     padding: 28px 16px 48px;
@@ -285,4 +292,5 @@ onMounted(() => {
     font-size: 16px;
   }
 }
+
 </style>

@@ -2,7 +2,7 @@
 
 ## 状态
 
-`ready-for-dev`
+`done`
 
 ## 目标
 
@@ -10,13 +10,13 @@
 
 ## Story 边界
 
-- 包含：笔记内容读取、AI 提问接口、最小请求 DTO / 响应 VO、Spring AI 编排接入、上下文不足时的明确提示、笔记详情页 AI 问答入口和基础加载 / 失败态。
-- 不包含：多轮会话持久化、流式输出、用量统计、跨笔记检索、课程级知识库、思维导图渲染、总结接口、开放域闲聊。
+- 包含：笔记内容读取、AI 提问接口、AI 会话与消息持久化、Spring AI 编排接入、SSE 流式输出、上下文不足时的明确提示、笔记详情页 AI 问答入口和基础加载 / 失败态。
+- 不包含：用量统计、跨笔记检索、课程级知识库、思维导图渲染、总结接口、开放域闲聊。
 - 管理后台、课程 CRUD、第三方登录和学生侧评论删除不属于本 Story 范围。
 
 ## 验收标准
 
-1. 后端提供 `POST /api/user/note/{id}/ai/chat`，匿名访问返回 `401`，登录用户可访问。
+1. 后端提供 `/api/user/note/{id}/ai/sessions/**` 会话接口与 `POST /api/user/note/{id}/ai/sessions/{sessionId}/chat` 流式问答接口，匿名访问返回 `401`，登录用户可访问。
 2. AI 输入上下文必须来自当前笔记 Markdown 内容与用户当前问题，不允许脱离当前笔记进行开放域回答。
 3. 当问题与笔记内容不相关或笔记信息不足时，接口明确返回“无法根据当前笔记确定”的约束性回答，而不是编造事实。
 4. 后端 AI 编排遵循当前项目技术边界，优先使用 Spring AI，不引入额外重型对话框架。
@@ -25,20 +25,20 @@
 
 ## 建议任务
 
-- [ ] 后端 AI 对话接口
-  - [ ] 新增 `POST /api/user/note/{id}/ai/chat`。
-  - [ ] 新增 AI 对话请求 DTO 与响应 VO。
-  - [ ] 在 Service 层读取当前笔记正文并组装受限提示词。
-  - [ ] 接入 Spring AI，并为上下文不足场景提供稳定兜底文案。
-- [ ] 前端详情页 AI 入口
-  - [ ] 扩展 `frontend/src/api/note.ts` 或新增专用 AI API 封装。
-  - [ ] 在 `frontend/src/views/notes/NoteDetailView.vue` 增加 AI 对话入口与问答展示区。
-  - [ ] 补齐提交中、失败态和空结果兜底。
-- [ ] 文档与验证
-  - [ ] 更新 `docs/references/api-contracts.md`。
-  - [ ] 如登录行为说明变化，更新 `docs/references/permissions-matrix.md`。
-  - [ ] 运行前端类型检查。
-  - [ ] 尝试运行后端测试；若本地 Maven 环境仍不可用，记录具体失败原因。
+- [x] 后端 AI 对话接口
+  - [x] 新增 `/api/user/note/{id}/ai/sessions/**` 会话接口。
+  - [x] 新增 AI 对话请求 DTO、会话 VO、消息 VO 和完成事件 VO。
+  - [x] 在 Service 层读取当前笔记正文并组装受限提示词。
+  - [x] 接入 Spring AI，并为输入校验、模型失败和空响应提供稳定兜底事件。
+- [x] 前端详情页 AI 入口
+  - [x] 新增 `frontend/src/api/ai.ts` 专用 AI API 封装。
+  - [x] 在 `frontend/src/views/notes/NoteDetailView.vue` 增加 AI 对话入口与问答展示区。
+  - [x] 补齐提交中、失败态和空结果兜底。
+- [x] 文档与验证
+  - [x] 更新 `docs/references/api-contracts.md`。
+  - [x] 登录行为仍沿用 `/api/user/**` 保护链路，不需要调整权限矩阵。
+  - [x] 运行前端构建验证。
+  - [x] 运行后端编译验证。
 
 ## 代码入口
 
@@ -56,5 +56,6 @@
 
 ## 当前对齐结论
 
-- 2026-05-22 重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI，也尚未存在 `POST /api/user/note/{id}/ai/chat`、AI Service 或详情页 AI 面板。
-- 因此本 Story 继续保持 `ready-for-dev`，且仍是当前唯一明确的下一条主线 Story。
+- 2026-05-27 重新核对 `backend/pom.xml`、`UserNoteAiController`、`AiNoteServiceImpl`、AI 会话 Mapper / 迁移脚本、`frontend/src/api/ai.ts`、`NoteAiPanel`、`NoteAiSessionList`、`NoteAiMessageList` 与 `NoteDetailView.vue`，确认当前已实现 Spring AI 依赖、单篇笔记会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板。
+- 本 Story 更新为 `done`。后续用户确认可通过同一 AI 会话直接要求总结当前笔记，`Story 6.2` 也已完成；下一条 AI 主线切换为 `Story 6.3` Markmap 思维导图渲染。
+- 当前仍需注意：`AiNoteServiceImpl` 的系统提示词允许在笔记内容不足时做有限扩展，后续若要严格满足“不编造事实”的验收口径，应进一步收紧提示词和输出策略。

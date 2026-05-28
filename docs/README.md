@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-22；本轮复核确认当前代码现实相对 2026-05-21 无新增产品功能漂移，主线仍保持 `Story 6.1`。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-27；本轮复核确认 `Story 6.1` 基于笔记内容的 AI 对话与 `Story 6.2` 学习总结均已纳入当前代码现实，`Epic 6` 维持 `in-progress`，主线下一条 Story 明确切换为 `Story 6.3` Markmap 思维导图渲染。
 
 ## 知识地图
 
@@ -27,6 +27,7 @@
 
 ## 按任务查找文档
 
+- 看项目详细设计说明书：`docs/项目详细设计说明书.md`
 - 看当前系统结构：`docs/architecture/index.md`
 - 看当前后端事实：`docs/architecture/backend.md`
 - 看当前前端事实：`docs/architecture/frontend.md`
@@ -65,8 +66,9 @@
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
+- 当前 `Story 7.1` 后台课程 CRUD 已按代码事实落地：后端已实现 `GET /api/admin/course`、`GET /api/admin/course/departments`、`POST /api/admin/course/add`、`PUT /api/admin/course/{id}`、`DELETE /api/admin/course/{id}`，前端 `/admin/courses` 已接入真实课程列表、新增、编辑、单删与批量删除
 - 当前后端 `pom.xml` 已引入 JustAuth 和 OAuth2 client 依赖，GitHub 第三方登录已实现授权跳转、回调处理、一次性登录 ticket 交换、本地用户映射和前端 `/oauth/callback` 落地。
-- 当前后端 `pom.xml` 仍未引入 Spring AI 依赖，代码中也尚未实现 `POST /api/user/note/{id}/ai/*` 或详情页 AI 面板；Epic 6 仍处于文档就绪、代码未开工状态，下一条 ready-for-dev Story 继续保持为 `Story 6.1`
+- 当前后端已引入 Spring AI OpenAI 兼容模型依赖，并已实现 `/api/user/note/{id}/ai/sessions/**` 会话历史与流式问答接口；前端笔记详情页已提供 AI 会话侧栏。用户可直接在 AI 会话中要求总结当前笔记并已通过前后端联调；Epic 6 当前剩余主缺口集中在 `Story 6.3` Markmap 思维导图渲染。
 - 2026-05-21 已补齐一轮后端缓存层优化：课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选均已接入 Spring Cache；笔记、评论、用户删除等写操作同步增加对应缓存失效，当前属于性能与一致性增强，不改变 Sprint 主线和下一条 Story
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/src/main/resources/application-dev.yml`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `app.mail.from` / JWT 密钥的本地 dev profile 配置说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标
@@ -74,6 +76,7 @@
 - 当前仓库已新增 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 和 `V4__simplify_user_oauth_account_table.sql`，第三方登录账号绑定表、JustAuth GitHub 登录控制器、实体、Mapper、Service 和前端回调页均已进入当前代码现实。
 - 当前详情页和发布页统一依托 `md-editor-v3` 承接 Markdown 预览 / 编辑能力；项目已移除对 `markdown-it`、`markdown-it-texmath`、`katex` 的显式直接依赖
 - 当前 `frontend/src/main.ts` 已集中配置 `md-editor-v3` 的 Mermaid 渲染选项，`frontend/src/views/notes/NoteDetailView.vue` 不再禁用 Mermaid 代码块预览
+- 当前 `Story 7.4` 拖拽式 Markdown 导入也已按代码事实落地：发布页导入区域已绑定拖拽事件，支持拖入 `.md` / `.markdown` 文件后用前端 `FileReader` 按 UTF-8 读取并回填编辑器
 - 前端已引入 Axios、Element Plus 和 Element Plus Icons，并建立基础请求封装
 - `/docs` 中涉及“当前实现现状”的文档应优先以代码事实为准
 

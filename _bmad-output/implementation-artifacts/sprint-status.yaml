@@ -1,0 +1,42 @@
+generated: "2026-04-13T00:00:00+08:00"
+last_updated: "2026-05-28T00:00:00+08:00"
+project: "SaaS"
+project_key: "SaaS"
+tracking_system: "docs"
+story_location: "docs/exec-plans/active"
+development_status:
+  epic-1: done
+  1-1-login-jwt: done
+  1-2-auth-infrastructure: done
+  1-3-admin-protection: done
+  epic-2: done
+  2-1-course-list: done
+  2-2-note-list-pagination: done
+  2-3-note-detail: done
+  2-4-note-view-count: done
+  epic-3: done
+  1-4-note-comment-ownership: done
+  3-1-note-create: done
+  3-2-note-edit-own: done
+  3-3-note-delete-own: done
+  3-4-note-editor-page: done
+  3-5-markdown-import-editor: done
+  epic-4: done
+  4-1-comment-list: done
+  4-2-comment-create: done
+  epic-5: done
+  5-1-admin-routes-layout: done
+  5-2-admin-stats-cards: done
+  5-3-admin-note-delete: done
+  5-4-admin-comment-delete: done
+  epic-6: done
+  6-1-note-ai-chat: done
+  6-2-note-summary: done
+  6-3-mindmap-rendering: done
+  epic-7: in-progress
+  7-1-admin-course-crud: done
+  7-2-richer-admin-charts: backlog
+  7-3-global-exception-handling: ready-for-dev
+  7-4-drag-drop-markdown-import: done
+  epic-1-retrospective: optional
+  epic-2-retrospective: optional

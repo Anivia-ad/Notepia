@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.AiChatSessionMapper">
+    <insert id="insert"
+            parameterType="org.backend.entity.AiChatSession"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        insert into ai_chat_session (
+            user_id,
+            note_id,
+            title,
+            message_count,
+            last_message_at,
+            create_time,
+            update_time
+        )
+        values (
+            #{userId},
+            #{noteId},
+            #{title},
+            #{messageCount},
+            #{lastMessageAt},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <select id="listByNoteAndUser" resultType="org.backend.vo.AiChatSessionVO">
+        select id,
+               note_id,
+               title,
+               message_count,
+               last_message_at,
+               create_time,
+               update_time
+        from ai_chat_session
+        where note_id = #{noteId}
+          and user_id = #{userId}
+        order by last_message_at desc, id desc
+    </select>
+
+    <select id="selectByIdForUser" resultType="org.backend.entity.AiChatSession">
+        select id,
+               user_id,
+               note_id,
+               title,
+               message_count,
+               last_message_at,
+               create_time,
+               update_time
+        from ai_chat_session
+        where id = #{id}
+          and note_id = #{noteId}
+          and user_id = #{userId}
+    </select>
+
+    <update id="updateAfterMessage">
+        update ai_chat_session
+        set
+        <if test="title != null and title != ''">
+            title = #{title},
+        </if>
+            message_count = message_count + 1,
+            last_message_at = #{lastMessageAt},
+            update_time = #{updateTime}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByIdForUserAndNote">
+        delete from ai_chat_session
+        where id = #{id}
+          and note_id = #{noteId}
+          and user_id = #{userId}
+    </delete>
+</mapper>

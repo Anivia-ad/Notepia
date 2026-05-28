@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-22 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；本轮确认相对 2026-05-21 无新增产品功能漂移，GitHub 第三方登录与后端缓存优化仍已纳入代码现实，Epic 5 维持完成状态，当前下一条 Story 仍为 6.1。
+`/docs` active 执行计划已于 2026-05-28 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；本轮确认 Story 6.3 Markmap 思维导图渲染已实现并通过前端类型检查与构建验证，`Epic 6` 切换为 `done`，下一条 Story 切换为 `Story 7.2` 后台更丰富图表（或视优先级走 `Story 7.3` 全局异常处理优化）。
 
 ## 当前状态
 当前已存在执行计划：
@@ -22,11 +22,12 @@
 - [story-4.1-comment-list.md](./story-4.1-comment-list.md)（最近完成的 Story，负责打通笔记详情页评论列表与评论发布主链路）
 - [story-5.1-admin-routes-layout.md](./story-5.1-admin-routes-layout.md)（最近完成的 Story，负责后台路由空间、布局骨架、后台登录和前端管理员守卫）
 - [story-5.2-admin-stats-cards.md](./story-5.2-admin-stats-cards.md)（最近完成的 Story，负责后台统计接口、仪表盘统计卡片和基础图表）
-- [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（当前 ready-for-dev Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
+- [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（最近完成的 Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
+- [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（当前 ready-for-dev Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
 
 当前推荐下一个动作：
-- 进入 `Story 6.1` 基于笔记内容的 AI 对话：新增 `POST /api/user/note/{id}/ai/chat`，并在笔记详情页提供受笔记内容约束的 AI 问答入口。
-- 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 5.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
+- 进入 `Story 7.3` 全局异常处理优化：在已有 `GlobalExceptionHandler` 与前端 `request.ts` 基础上补齐 5 类常见 Spring MVC 异常映射、兜底 `Exception` 引入 traceId、前端抽出 `extractErrorMessage` 工具并收编 `useNoteMindmap` / `useNoteAiChat` 的重复实现。
+- 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 7.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
 - 暂无。
@@ -35,7 +36,7 @@
 - 暂无。
 
 当前 ready-for-dev Story：
-- `Story 6.1` 基于笔记内容的 AI 对话。
+- `Story 7.3` 全局异常处理优化。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
@@ -55,7 +56,11 @@
 - 2026-05-15：重新核对 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl` 与 `frontend/src/views/notes`，确认当前工作区仍未引入 Spring AI 依赖，也不存在 `POST /api/user/note/{id}/ai/*` 或详情页 AI 入口；Epic 6 仍未进入实现态，下一条具体功能 Story 继续保持为 `Story 6.1`。
 - 2026-05-17：重新核对 `OAuthController`、`OAuthLoginServiceImpl`、`UserOauthAccountMapper.xml`、`frontend/src/router/index.ts`、`LoginView.vue` 与 `OAuthCallbackView.vue`，确认 GitHub 第三方登录已按代码事实落地；该能力属于认证增强，不改变 Sprint 4 AI 主线。
 - 2026-05-21：后端缓存优化 deferred work 已关闭。重新核对 `NoteServiceImpl`、`NoteCacheService`、`CommentServiceImpl`、`UserServiceImpl`、`AdminStatsServiceImpl`、`CourseServiceImpl`、`RedisCacheConfig` 与 `OAuthController`，确认课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选均已接入 Spring Cache；笔记创建/更新/删除、评论创建/删除、用户删号等写路径已补齐缓存失效；`backend/.\\mvnw.cmd -q test` 已通过。该项属于性能与一致性增强，不改变当前下一条具体功能 Story，继续保持为 `Story 6.1`。
-- 2026-05-22：重新复核 `backend/pom.xml`、`backend/src/main/java/org/backend/controller`、`backend/src/main/java/org/backend/service/impl`、`frontend/src/views/notes/NoteDetailView.vue`、`_bmad-output/implementation-artifacts/sprint-status.yaml` 与 active 计划目录，确认当前代码相对 2026-05-21 无新增产品 Story 落地；Spring AI 依赖、`POST /api/user/note/{id}/ai/*` 与详情页 AI 入口仍未实现，因此 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev` 继续保持不变。
+- 2026-05-26：重新复核 `backend/src/main/java/org/backend/controller/admin/AdminCourseController.java`、`backend/src/main/java/org/backend/service/impl/AdminCourseServiceImpl.java`、`frontend/src/views/admin/AdminCoursesView.vue`、`frontend/src/api/admin.ts`、`frontend/src/views/notes/NotePublishView.vue` 与 `_bmad-output/implementation-artifacts/sprint-status.yaml`，确认 `Story 7.1` 后台课程 CRUD 与 `Story 7.4` 拖拽式 Markdown 导入均已按当前代码事实落地；Sprint 状态应同步调整为 `epic-7 = in-progress`、`7-1-admin-course-crud = done`、`7-4-drag-drop-markdown-import = done`。
+- 2026-05-27：重新复核 `backend/pom.xml`、`UserNoteAiController`、`AiNoteServiceImpl`、AI 会话 Mapper / 迁移脚本、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteAiPanel.vue`、`NoteAiSessionList.vue`、`NoteAiMessageList.vue` 与 `NoteDetailView.vue`，确认 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口已实现；当时 Sprint 状态同步调整为 `epic-6 = in-progress`、`6-1-note-ai-chat = done`、`6-2-note-summary = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.2`。
+- 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，Sprint 状态同步调整为 `6-2-note-summary = done`、`6-3-mindmap-rendering = ready-for-dev`，当前下一条具体功能 Story 切换为 `Story 6.3`。
+- 2026-05-28：`Story 6.3` Markmap 思维导图渲染 deferred work 已关闭。新增 `POST /api/user/note/{id}/ai/mindmap`、`MindmapResponse` VO、`AiNoteServiceImpl.generateMindmap()` 与 `sanitizeMindmapMarkdown()`，前端新增 `frontend/src/composables/useNoteMindmap.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue`，`NoteAiPanel.vue` 改为 ElTabs 容纳「AI 对话 / 思维导图」两个子面板，渲染层使用 `markmap-lib` + `markmap-view`；`pnpm type-check`、`pnpm build` 均已通过（vendor chunk 体积告警为既有问题，非本次回归）。Sprint 状态同步调整为 `epic-6 = done`、`6-3-mindmap-rendering = done`，下一条具体功能 Story 视优先级切换为 `Story 7.2` 或 `Story 7.3`。
+- 2026-05-28：经 BMAD code review 与用户决策，下一条主线切换为 `Story 7.3` 全局异常处理优化。Story 文件 `docs/exec-plans/active/story-7.3-global-exception-handling.md` 已生成并落实 ready-for-dev；本 Story 边界明确为「收紧 + 抽公共工具」而非「从零搭建」，保留 `Result.code = 0/1` 二元约定，不引入业务错误码枚举，不接入 APM / 集中日志。`Story 7.2` 后台更丰富图表继续顺延。Sprint 状态同步调整为 `7-3-global-exception-handling = ready-for-dev`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。

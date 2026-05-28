@@ -68,7 +68,7 @@
 - 当前编辑页已接入 `GET /api/user/note/{id}/edit` 回显和 `PUT /api/user/note/{id}` 保存，保存成功后跳转详情页。
 - 当前顶部导航已接入 `GlobalNoteSearch`，通过 `GET /api/note/search` 获取后端分页搜索结果；下拉面板每页展示 6 条并使用紧凑分页，不再使用 Fuse.js 本地全局搜索。
 - 当前个人中心已接入 `/user/personal-center` 路由，通过 `GET /api/user/profile`、`GET /api/user/stats` 和 `GET /api/user/notes` 展示当前用户基础资料、统计数据、本人笔记列表，以及“按课程统计分享篇数 / 总浏览量”的详细数据图表。
-- 当前 `Story 5.1` 已完成集中验收：`/admin/login` 提供后台登录页，`/admin` 使用 `AdminLayout`；`Story 5.2` 已补齐后台统计卡片与课程分布图，`Story 5.3` 已补齐后台笔记管理列表与管理员删除笔记，`Story 5.4` 已补齐后台评论治理列表、按笔记标题筛选与管理员删除评论；GitHub 第三方登录入口与 `/oauth/callback` 已接入；下一条 ready-for-dev Story 已切换为 `Story 6.1` AI 对话。
+- 当前 `Story 5.1` 已完成集中验收：`/admin/login` 提供后台登录页，`/admin` 使用 `AdminLayout`；`Story 5.2` 已补齐后台统计卡片与课程分布图，`Story 5.3` 已补齐后台笔记管理列表与管理员删除笔记，`Story 5.4` 已补齐后台评论治理列表、按笔记标题筛选与管理员删除评论；GitHub 第三方登录入口与 `/oauth/callback` 已接入；笔记详情页已接入 AI 会话侧栏和流式问答。
 - 当前前端守卫已支持 `meta.requireAdmin` 与 `meta.adminPublicOnly`；未登录访问后台会进入 `/admin/login`，非管理员登录态会回到前台。
 - 当前发布页已实现 Markdown 文件导入：前端 `FileReader` 读取 `.md` / `.markdown` 文件并回填编辑器，不上传文件到后端。
 - 当前详情页已使用 `md-editor-v3` 的 `MdPreview` 渲染 Markdown 正文，并保留对种子数据缩进正文的规范化处理。
@@ -182,7 +182,7 @@
 
 ## 文档结论
 
-当前前端“工程已经存在”，课程列表、分页笔记列表、笔记详情、笔记发布、笔记编辑、评论区、GitHub 登录入口、OAuth 回调页、后台统计页、后台笔记管理页和后台评论管理页已经接入正式 Vue 工程，但 AI 仍未落地。
+当前前端“工程已经存在”，课程列表、分页笔记列表、笔记详情、笔记发布、笔记编辑、评论区、AI 会话侧栏、GitHub 登录入口、OAuth 回调页、后台统计页、后台笔记管理页和后台评论管理页已经接入正式 Vue 工程；用户可通过 AI 会话直接要求总结当前笔记，Markmap 思维导图仍未落地。
 
 因此更新 `/docs` 时应明确区分：
 
