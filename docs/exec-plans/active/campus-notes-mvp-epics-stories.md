@@ -237,7 +237,7 @@
 
 验收标准：
 
-- 提供 `POST /api/user/note/{id}/ai/chat`
+- 提供 `/api/user/note/{id}/ai/sessions/**` 会话接口与 `POST /api/user/note/{id}/ai/sessions/{sessionId}/chat` 流式问答接口
 - AI 输入上下文来自当前笔记内容
 - 上下文不足时明确提示而非编造答案
 
@@ -247,8 +247,9 @@
 
 验收标准：
 
-- 提供 `POST /api/user/note/{id}/ai/summary`
-- 返回结构清晰的总结结果
+- 当前可通过同一 AI 会话直接要求总结当前笔记
+- 总结结果应围绕当前笔记内容返回结构清晰的中文输出
+- 如后续需要一键总结按钮或固定返回结构，可再补独立 `/summary` 接口
 
 ### Story 6.3 笔记思维导图接口与前端渲染
 

@@ -46,6 +46,7 @@
 - 2026-05-21 当前代码核对确认：后端缓存优化已落地到课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选，并在笔记/评论/用户删除等写路径补齐缓存失效；`backend/.\\mvnw.cmd -q test` 已通过。该项属于非 Story 型性能增强，不改变当前下一条具体功能 Story，继续保持为 `Story 6.1`。
 - 2026-05-26 当前代码复核确认：`backend/src/main/java/org/backend/controller/admin/AdminCourseController.java`、`backend/src/main/java/org/backend/service/impl/AdminCourseServiceImpl.java`、`frontend/src/views/admin/AdminCoursesView.vue`、`frontend/src/api/admin.ts` 与 `frontend/src/views/notes/NotePublishView.vue` 已共同确认 `Story 7.1` 后台课程 CRUD 与 `Story 7.4` 拖拽式 Markdown 导入均已落地。
 - 2026-05-26 当前代码复核确认：Spring AI OpenAI 兼容模型依赖、AI 会话表、`/api/user/note/{id}/ai/sessions/**`、`AiNoteService` 和详情页 AI 会话侧栏已落地；`Story 6.1` 更新为已完成，下一条 AI 主线转为 `Story 6.2` 学习总结生成。
+- 2026-05-27 当前验收确认：用户可在已落地的 AI 会话中直接要求模型总结当前笔记，前后端联调测试已通过；`Story 6.2` 按当前实现口径更新为已完成，下一条 AI 主线转为 `Story 6.3` 思维导图渲染。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -69,8 +70,8 @@
 | Epic 5 | 5.3 | 管理员删除笔记 | 已完成 | `DELETE /api/admin/note/{id}`、`NoteService.adminDelete()`、后台笔记管理列表与删除交互已落地 |
 | Epic 5 | 5.4 | 管理员删除评论 | 已完成 | `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与后台评论管理页删除交互均已落地 |
 | Epic 6 | 6.1 | 基于笔记内容的 AI 对话 | 已完成 | 已实现 Spring AI 依赖、单篇笔记内会话历史、最近消息记忆、SSE 流式问答和详情页 AI 侧栏 |
-| Epic 6 | 6.2 | 学习总结生成 | 待开始 | 依赖已落地的笔记内容读取和 AI 生成链路 |
-| Epic 6 | 6.3 | 思维导图渲染 | 待开始 | 依赖总结生成和 Markmap.js 渲染 |
+| Epic 6 | 6.2 | 学习总结生成 | 已完成 | 用户可在当前笔记的 AI 会话中直接要求总结笔记，前后端联调测试已通过；当前不强制新增独立总结接口 |
+| Epic 6 | 6.3 | 思维导图渲染 | 可开发 | 依赖已完成的 AI 问答和总结能力，下一步补齐 Markmap.js 渲染 |
 | Epic 7 | 7.2 | 更丰富的后台图表 | 待开始 | 当前仅有 `Story 5.2` 提供的基础统计卡片与课程分布图，趋势图和更多分布图尚未补齐 |
 | Epic 7 | 7.3 | 全局异常处理优化 | 待开始 | 当前已有 `GlobalExceptionHandler` 与前端请求错误处理基础，但未作为独立 Story 完整收尾验收 |
 
@@ -91,7 +92,7 @@
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
 3. `Story 7.1` 后台课程 CRUD 与 `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实补记为已完成，`Epic 7` 应视为 `in-progress` 而非纯 backlog。
-4. `Story 6.1` 基于笔记内容的 AI 对话已落地；下一条具体功能 Story 建议切换为 `Story 6.2` 学习总结生成，复用已完成的 Spring AI 和笔记内容读取链路。
+4. `Story 6.1` 基于笔记内容的 AI 对话和 `Story 6.2` 学习总结生成均已落地；下一条具体功能 Story 建议切换为 `Story 6.3` 思维导图渲染，复用已完成的 Spring AI、笔记内容读取和总结能力。
 5. 2026-05-15 已重新确认 Epic 6 的 Story 拆分口径为 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图`；`grounding / guardrails` 作为 `Story 6.1` 验收边界保留，不再单列为重复 Story。
 6. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 7. GitHub 第三方登录已作为认证增强落地，但不进入当前 Sprint 主线；Google 仍是后续可选 provider。

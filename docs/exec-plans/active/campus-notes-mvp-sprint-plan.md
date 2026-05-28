@@ -242,11 +242,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- Story 6.2 学习总结生成。
+- Story 6.3 思维导图渲染。
 
 当前下一条具体功能 Story：
 
-- Story 6.2 学习总结生成：复用已落地的 Spring AI、笔记内容读取和用户登录保护链路，为当前笔记生成受约束的学习总结。
+- Story 6.3 思维导图渲染：复用已落地的 Spring AI、笔记内容读取、AI 会话问答和总结能力，生成适合 Markmap.js 渲染的笔记结构大纲并在前端展示。
 
 原因：
 
@@ -276,7 +276,8 @@ Markdown 导入状态：
 - 2026-05-13：重新核对 `backend/src/main/java/org/backend/controller/admin/AdminCommentController.java`、`backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`、`backend/src/main/resources/org/backend/mapper/CommentMapper.xml`、`frontend/src/api/admin.ts` 与 `frontend/src/views/admin/AdminCommentsView.vue`，确认 `Story 5.4` 后台评论治理与管理员删除评论已按当前代码事实落地；当时 Sprint 状态同步更新为 `epic-5 = done`、`5-4-admin-comment-delete = done`、`epic-6 = in-progress`、`6-1-note-ai-chat = ready-for-dev`，下一条具体功能 Story 切换为 `Story 6.1`；该 Epic 6 状态已在 2026-05-15 基于“代码未开工”事实回收到 `epic-6 = backlog`。
 - 2026-05-15：重新核对 `story-6.1-note-ai-chat.md`、`campus-notes-mvp-story-order.md`、`campus-notes-mvp-epics-overview.md` 和 `_bmad-output/implementation-artifacts/sprint-status.yaml`，确认 Epic 6 继续按 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图` 推进；`grounding / guardrails` 作为 `Story 6.1` 的验收边界保留，不再单列为重复 backlog Story。
 - 2026-05-17：重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/*`，也没有详情页 AI 面板；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，状态继续保持 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
-- 2026-05-27：重新复核当前代码与 Sprint 状态，确认 `Story 6.1` 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口；当前剩余未完成的高优先级主线切换为 `Story 6.2` 学习总结生成，`Story 6.3` Markmap 思维导图排在总结之后。
+- 2026-05-27：重新复核当前代码与 Sprint 状态，确认 `Story 6.1` 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口；当时剩余未完成的高优先级主线切换为 `Story 6.2` 学习总结生成，`Story 6.3` Markmap 思维导图排在总结之后。
+- 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，下一条具体功能 Story 切换为 `Story 6.3` Markmap 思维导图渲染。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议
