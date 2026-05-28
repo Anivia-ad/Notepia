@@ -270,6 +270,11 @@ onMounted(() => {
   border-radius: 8px;
 }
 
+.markdown-content-mask :deep(.md-editor-preview .md-editor-code .md-editor-code-head) {
+  position: static;
+  z-index: auto;
+}
+
 @media (max-width: 760px) {
   .note-detail-page {
     padding: 28px 16px 48px;

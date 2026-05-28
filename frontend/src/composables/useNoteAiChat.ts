@@ -6,6 +6,7 @@ import {
   listAiChatMessages,
   listAiChatSessions,
   streamAiChat,
+  StreamAiChatError,
 } from '@/api/ai'
 import type { AiChatMessage, AiChatSession } from '@/types/ai'
 
@@ -232,6 +233,10 @@ export function useNoteAiChat(
   }
 
   async function sendQuestion() {
+    if (streaming.value) {
+      return
+    }
+
     const question = draftQuestion.value.trim()
 
     if (!ensureEnabled() || !noteId.value) {
@@ -274,8 +279,9 @@ export function useNoteAiChat(
         pending: true,
       })
 
+      let assistantMessageId = Date.now() * -1 - 1
       const assistantMessage: LocalAiChatMessage = {
-        id: Date.now() * -1 - 1,
+        id: assistantMessageId,
         sessionId,
         role: 'assistant',
         content: '',
@@ -298,24 +304,35 @@ export function useNoteAiChat(
               return
             }
 
-            assistantMessage.content += chunk
+            updateMessage(assistantMessageId, (message) => ({
+              ...message,
+              content: message.content + chunk,
+            }))
           },
           onDone(event) {
             if (!isActiveStream(currentStreamId, currentNoteId)) {
               return
             }
 
-            assistantMessage.id = event.messageId || assistantMessage.id
-            assistantMessage.pending = false
+            const nextMessageId = event.messageId || assistantMessageId
+            updateMessage(assistantMessageId, (message) => ({
+              ...message,
+              id: nextMessageId,
+              pending: false,
+            }))
+            assistantMessageId = nextMessageId
           },
           onError(message) {
             if (!isActiveStream(currentStreamId, currentNoteId)) {
               return
             }
 
-            assistantMessage.content = message
-            assistantMessage.status = 'failed'
-            assistantMessage.pending = false
+            updateMessage(assistantMessageId, (messageItem) => ({
+              ...messageItem,
+              content: message,
+              status: 'failed',
+              pending: false,
+            }))
             errorMessage.value = message
           },
         },
@@ -342,7 +359,9 @@ export function useNoteAiChat(
 
       const message = sendError instanceof Error ? sendError.message : 'AI请求失败'
       errorMessage.value = message
-      ElMessage.error(message)
+      if (!(sendError instanceof StreamAiChatError && sendError.handled)) {
+        ElMessage.error(message)
+      }
       messages.value = messages.value.filter((messageItem) => !messageItem.pending)
     } finally {
       if (isActiveStream(currentStreamId, currentNoteId)) {
@@ -369,11 +388,7 @@ export function useNoteAiChat(
   }
 
   function isLatestSessionsRequest(requestId: number, requestNoteId: number) {
-    return (
-      requestId === sessionsRequestId &&
-      requestNoteId === noteId.value &&
-      enabled.value
-    )
+    return requestId === sessionsRequestId && requestNoteId === noteId.value && enabled.value
   }
 
   function isLatestMessagesRequest(requestId: number, requestNoteId: number, sessionId: number) {
@@ -387,6 +402,24 @@ export function useNoteAiChat(
 
   function isActiveStream(requestId: number, requestNoteId: number) {
     return requestId === streamRequestId && requestNoteId === noteId.value && enabled.value
+  }
+
+  function updateMessage(
+    messageId: number,
+    update: (message: LocalAiChatMessage) => LocalAiChatMessage,
+  ) {
+    const messageIndex = messages.value.findIndex((message) => message.id === messageId)
+
+    if (messageIndex === -1) {
+      return
+    }
+
+    const currentMessage = messages.value[messageIndex]
+    if (!currentMessage) {
+      return
+    }
+
+    messages.value[messageIndex] = update(currentMessage)
   }
 
   watch(
