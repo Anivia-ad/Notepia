@@ -18,6 +18,57 @@ function shouldShowError(config?: RequestConfig) {
   return !config?.silentError
 }
 
+const STATUS_FALLBACK_MESSAGES: Record<number, string> = {
+  502: '网关异常，请稍后重试',
+  503: '服务暂时不可用，请稍后重试',
+  504: '网关超时，请稍后重试',
+}
+
+interface AxiosLikeError {
+  code?: string
+  message?: string
+  response?: {
+    status?: number
+    data?: { message?: unknown }
+  }
+}
+
+/**
+ * 从 axios 错误中按以下优先级提取展示文案：
+ * 1. response.data.message
+ * 2. ECONNABORTED → 超时
+ * 3. message 含 Network Error → 网络异常
+ * 4. response.status 命中 502/503/504 → 对应中文（不覆盖 500，让后端 message 直出）
+ * 5. 兜底 → 请求失败，请稍后重试
+ */
+export function extractErrorMessage(error: unknown): string {
+  if (typeof error !== 'object' || error === null) {
+    return '请求失败，请稍后重试'
+  }
+
+  const err = error as AxiosLikeError
+
+  const backendMessage = err.response?.data?.message
+  if (typeof backendMessage === 'string' && backendMessage.length > 0) {
+    return backendMessage
+  }
+
+  if (err.code === 'ECONNABORTED') {
+    return '请求超时，请稍后重试'
+  }
+
+  if (typeof err.message === 'string' && err.message.includes('Network Error')) {
+    return '网络异常，请检查连接后重试'
+  }
+
+  const status = err.response?.status
+  if (typeof status === 'number' && STATUS_FALLBACK_MESSAGES[status]) {
+    return STATUS_FALLBACK_MESSAGES[status]
+  }
+
+  return '请求失败，请稍后重试'
+}
+
 export function handleAuthErrorStatus(status: number) {
   if (status === 401) {
     const currentPath = router.currentRoute.value.fullPath
@@ -73,7 +124,7 @@ request.interceptors.response.use(
 
     if (!status || !handleAuthErrorStatus(status)) {
       if (shouldShowError(config)) {
-        ElMessage.error(error.response?.data?.message || '请求失败')
+        ElMessage.error(extractErrorMessage(error))
       }
     }
 

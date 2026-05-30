@@ -1,5 +1,6 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { requestNoteMindmap } from '@/api/ai'
+import { extractErrorMessage } from '@/utils/request'
 
 export type MindmapStatus = 'idle' | 'loading' | 'success' | 'failed'
 
@@ -173,15 +174,4 @@ export function useNoteMindmap(
       markRenderError,
     },
   }
-}
-
-function extractErrorMessage(error: unknown): string {
-  if (typeof error === 'object' && error !== null) {
-    const maybeAxios = error as { response?: { data?: { message?: string } } }
-    const backendMessage = maybeAxios.response?.data?.message
-    if (typeof backendMessage === 'string' && backendMessage.length > 0) {
-      return backendMessage
-    }
-  }
-  return '思维导图生成失败，请稍后重试'
 }

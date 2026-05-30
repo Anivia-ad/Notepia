@@ -82,7 +82,7 @@ class JwtTokenUserInterceptorTest {
 
         assertFalse(allowed);
         assertEquals(401, response.getStatus());
-        assertTrue(response.getContentAsString().contains("登录状态无效或已过期"));
+        assertTrue(response.getContentAsString().contains("登录已过期，请重新登录"));
         assertNull(UserContextHolder.get());
     }
 

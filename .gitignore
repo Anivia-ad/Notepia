@@ -21,3 +21,7 @@ entities.json
 # Windows console device alias accidentally written as a file
 CONOUT$
 /.agent/
+
+# JVM crash artifacts
+hs_err_pid*.log
+replay_pid*.log
