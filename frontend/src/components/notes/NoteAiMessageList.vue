@@ -80,6 +80,7 @@ watch(
 <style scoped>
 .ai-message-list {
   flex: 1;
+  min-width: 0;
   min-height: 280px;
   overflow: auto;
   padding: 16px 18px;
@@ -87,6 +88,7 @@ watch(
 
 .ai-message {
   margin-bottom: 12px;
+  min-width: 0;
 }
 
 .ai-message-role {
@@ -107,10 +109,14 @@ watch(
   line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .markdown-answer {
   white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .markdown-answer :deep(.md-editor),
@@ -130,6 +136,15 @@ watch(
 
 .markdown-answer :deep(.md-editor-preview) {
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.markdown-answer :deep(.md-editor-preview p),
+.markdown-answer :deep(.md-editor-preview li) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .markdown-answer :deep(.md-editor-preview p) {
@@ -170,6 +185,18 @@ watch(
   max-width: 100%;
   overflow: auto;
   border-radius: 8px;
+  white-space: pre;
+}
+
+.markdown-answer :deep(.md-editor-preview code) {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.markdown-answer :deep(.md-editor-preview pre code) {
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: pre;
 }
 
 .markdown-answer :deep(.md-editor-preview table) {
