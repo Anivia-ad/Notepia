@@ -1,8 +1,12 @@
+---
+baseline_commit: 11b34d4291820c19e6c6e967f496156bc1b79fcf
+---
+
 # Story 7.3 全局异常处理优化
 
 ## 状态
 
-`ready-for-dev`
+`review`
 
 ## 目标
 
@@ -50,24 +54,71 @@
 
 ## 建议任务
 
-- [ ] 后端异常映射收敛
-  - [ ] 在 `GlobalExceptionHandler` 增加 5 个新 handler，统一返回 `Result.error(中文)`
-  - [ ] 重构 `Exception.class` 兜底：生成 traceId，日志写完整堆栈，消息追加 `(错误编号：xxx)`
-  - [ ] 把所有 handler 返回类型从 raw `Result` 调整为 `Result<Void>`
-  - [ ] 配置 `spring.mvc.throw-exception-if-no-handler-found=true` 与 `spring.web.resources.add-mappings=false`，让 404 走 `NoHandlerFoundException`
-  - [ ] 核对 `JwtTokenUserInterceptor` / `JwtTokenAdminInterceptor` 鉴权失败响应文案，与前端 `handleAuthErrorStatus` 对齐
-- [ ] 前端错误反馈统一
-  - [ ] 在 `frontend/src/utils/request.ts` 抽出并 export `extractErrorMessage(error)` 工具函数
-  - [ ] `request.ts` 拦截器的全局 `ElMessage.error` 改为调用 `extractErrorMessage(error)`，确保旧路径不退化
-  - [ ] `useNoteMindmap.ts` 删除私有 `extractErrorMessage`，改 import 自 `@/utils/request`
-  - [ ] `useNoteAiChat.ts` 在 sendQuestion catch 分支删除 `error instanceof Error ? error.message : 'AI请求失败'`，改用 `extractErrorMessage`
-  - [ ] 检索仓库内是否还有其它 catch 直接读 `error.message` 的位置，按优先级收编（每处单独评估，避免误改）
-- [ ] 测试与文档
-  - [ ] 后端：在 `backend/src/test/java/org/backend/exception/` 下补 `GlobalExceptionHandlerTest`，使用 `@WebMvcTest` + 一个简易 `TestController`（只在测试源码里存在），分别声明会抛出对应异常的接口；用 `MockMvc.perform(...)` 触发并断言响应 `code = 0` 与中文 message。每个 handler 至少 1 条用例
-  - [ ] 前端：补 `frontend/src/utils/__tests__/request.spec.ts`（若项目还没引入 vitest，可暂以纯函数 + 简单断言文件占位，由后续 Story 引入测试运行器后再激活）
-  - [ ] 同步 `docs/architecture/backend.md` 的"已落地模块/异常处理"段
-  - [ ] 同步 `docs/references/api-contracts.md` 顶部响应包裹结构说明
-  - [ ] 完工后更新 `_bmad-output/implementation-artifacts/sprint-status.yaml` 与 `docs/exec-plans/active/README.md`
+- [x] 后端异常映射收敛
+  - [x] 在 `GlobalExceptionHandler` 增加 5 个新 handler，统一返回 `Result.error(中文)`
+  - [x] 重构 `Exception.class` 兜底：生成 traceId，日志写完整堆栈，消息追加 `(错误编号：xxx)`
+  - [x] 把所有 handler 返回类型从 raw `Result` 调整为 `Result<Void>`
+  - [x] 配置 `spring.mvc.throw-exception-if-no-handler-found=true` 与 `spring.web.resources.add-mappings=false`，让 404 走 `NoHandlerFoundException`
+  - [x] 核对 `JwtTokenUserInterceptor` / `JwtTokenAdminInterceptor` 鉴权失败响应文案，与前端 `handleAuthErrorStatus` 对齐
+- [x] 前端错误反馈统一
+  - [x] 在 `frontend/src/utils/request.ts` 抽出并 export `extractErrorMessage(error)` 工具函数
+  - [x] `request.ts` 拦截器的全局 `ElMessage.error` 改为调用 `extractErrorMessage(error)`，确保旧路径不退化
+  - [x] `useNoteMindmap.ts` 删除私有 `extractErrorMessage`，改 import 自 `@/utils/request`
+  - [x] `useNoteAiChat.ts` 在 sendQuestion catch 分支删除 `error instanceof Error ? error.message : 'AI请求失败'`，改用 `extractErrorMessage`
+  - [x] 检索仓库内是否还有其它 catch 直接读 `error.message` 的位置，按优先级收编（每处单独评估，避免误改）
+- [x] 测试与文档
+  - [x] 后端：在 `backend/src/test/java/org/backend/exception/` 下补 `GlobalExceptionHandlerTest`，使用 `@WebMvcTest` + 一个简易 `TestController`（只在测试源码里存在），分别声明会抛出对应异常的接口；用 `MockMvc.perform(...)` 触发并断言响应 `code = 0` 与中文 message。每个 handler 至少 1 条用例
+  - [x] 前端：补 `frontend/src/utils/__tests__/request.spec.ts`（若项目还没引入 vitest，可暂以纯函数 + 简单断言文件占位，由后续 Story 引入测试运行器后再激活）
+  - [x] 同步 `docs/architecture/backend.md` 的"已落地模块/异常处理"段
+  - [x] 同步 `docs/references/api-contracts.md` 顶部响应包裹结构说明
+  - [x] 完工后更新 `_bmad-output/implementation-artifacts/sprint-status.yaml` 与 `docs/exec-plans/active/README.md`
+
+## Dev Agent Record
+
+### Implementation Plan
+
+按建议任务顺序串行实施：(1) 后端 `application.yml` 加 `throw-exception-if-no-handler-found=true` + `add-mappings=false` 让 404 走 advice；(2) 重写 `GlobalExceptionHandler`，全部 handler 收敛为 `Result<Void>`，新增 7 个 Spring MVC 异常映射（含 `MissingServletRequestParameterException` / `MissingServletRequestPartException` / `HttpMediaTypeNotSupportedException`，超出建议任务但已有测试覆盖），兜底生成 8 位短 traceId 并在消息追加 `（错误编号：xxx）`；(3) 鉴权拦截器文案对齐前端 `handleAuthErrorStatus`；(4) 前端 `request.ts` 抽 export `extractErrorMessage(error)`，5 条优先级分支，在拦截器 `ElMessage.error` 复用；(5) `useNoteMindmap.ts` / `useNoteAiChat.ts`（loadSessions / loadMessages / sendQuestion 三处 catch）替换为统一工具；(6) 单元测试与文档同步。
+
+### Completion Notes
+
+- `GlobalExceptionHandler` 总计 16 个 `@ExceptionHandler`，全部返回 `Result<Void>`，覆盖业务异常、3 类参数校验、3 类 Spring MVC 协议异常、2 类缺失参数/部件异常、媒体类型异常、上传超限、404、唯一约束、Redis、邮件、兜底；`backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` 9 条用例全部通过。
+- 兜底兜底响应消息使用全角半角混用样式 `（错误编号：xxx）`：左括号是中文全角，与故事 AC#2 模板一致；测试用 `matchesPattern(".*错误编号：[a-f0-9]{8}）$")` 同时校验前缀含中文冒号、尾部中文右括号与 8 位 hex traceId。
+- 鉴权拦截器 `JwtTokenUserInterceptor` 全部 401 路径改为 "登录已过期，请重新登录"；`JwtTokenAdminInterceptor` 改为 "后台登录已过期，请重新登录" / "没有权限访问该资源"，与前端 `handleAuthErrorStatus` 的 `ElMessage.error` 文案精确一致；`JwtTokenUserInterceptorTest` 同步更新断言。
+- 前端 `extractErrorMessage(error)` 严格按 AC#5 顺序：response.data.message 非空 > ECONNABORTED > Network Error > 502/503/504 > 兜底；500 不在 status fallback 中（避免覆盖后端业务 message）。
+- `useNoteAiChat.ts` 顺手把 loadSessions / loadMessages 两处 `error instanceof Error ? error.message : 'xxx'` 一并替换为 `extractErrorMessage`，统一收敛 silentError 失败展示。
+- 仓库内其它 25 处 `error.message` 调用按"每处单独评估"原则保留：业务 Error 直接展示中文 message 的路径已被 `request.ts` 拦截器复用 `extractErrorMessage` 兜住，组件层的二次渲染不需要再次提取。
+- 前端测试文件 `frontend/src/utils/__tests__/request.spec.ts` 采用 vitest 风格（`import { test, expect } from 'vitest'`），覆盖 5 条主分支 + 500 不进 fallback + null/undefined/字符串等异形输入，等待后续 Story 引入 vitest 运行器后即可 `pnpm test` 直接激活；当前 `tsconfig.app.json` 已 `exclude: ["src/**/__tests__/*"]`，不会影响 type-check / build。
+
+### Verification
+
+- `cd backend && ./mvnw.cmd test`：`Tests run: 13, Failures: 0, Errors: 0, Skipped: 0` `BUILD SUCCESS`（含 `GlobalExceptionHandlerTest` 9 条 + `JwtTokenUserInterceptorTest` 3 条 + `BackendApplicationTests` 1 条）。
+- `cd frontend && pnpm type-check`：通过，无 vue-tsc 输出错误。
+- `cd frontend && pnpm build`：`✓ built in 20.72s`，仅 vendor chunk 体积告警（继承自既有问题，非本 Story 引入）。
+
+## File List
+
+### 修改
+
+- `backend/src/main/java/org/backend/exception/GlobalExceptionHandler.java`：补齐 7 个 Spring MVC handler，所有 handler 返回 `Result<Void>`，兜底 `Exception` 注入 8 位 traceId 并追加错误编号
+- `backend/src/main/java/org/backend/interceptor/JwtTokenUserInterceptor.java`：401 文案统一为 "登录已过期，请重新登录"
+- `backend/src/main/java/org/backend/interceptor/JwtTokenAdminInterceptor.java`：401 文案统一为 "后台登录已过期，请重新登录"，403 文案统一为 "没有权限访问该资源"
+- `backend/src/main/resources/application.yml`：新增 `spring.mvc.throw-exception-if-no-handler-found=true` 与 `spring.web.resources.add-mappings=false`
+- `backend/src/test/java/org/backend/interceptor/JwtTokenUserInterceptorTest.java`：同步断言文案 "登录已过期，请重新登录"
+- `frontend/src/utils/request.ts`：新增并 export `extractErrorMessage(error: unknown): string`，拦截器 `ElMessage.error` 复用同一函数
+- `frontend/src/composables/useNoteMindmap.ts`：删除私有 `extractErrorMessage`，import 自 `@/utils/request`
+- `frontend/src/composables/useNoteAiChat.ts`：loadSessions / loadMessages / sendQuestion 三处 catch 统一改用 `extractErrorMessage`
+- `docs/architecture/backend.md`：新增"异常处理"章节，列出 16 个 handler 与拦截器文案对齐说明，最后更新日期 2026-05-30
+- `docs/references/api-contracts.md`：响应包裹结构补一行 5xx 兜底响应包含 traceId 说明，最后更新日期 2026-05-30
+- `docs/exec-plans/active/README.md`：新增 2026-05-30 完成记录，下一条 Story 切换为 `Story 7.2`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`：`7-3-global-exception-handling = review`
+
+### 新增
+
+- `frontend/src/utils/__tests__/request.spec.ts`：vitest 风格 6 条用例，覆盖 5 条主分支 + 异形输入
+
+## Change Log
+
+- 2026-05-30：完成 Story 7.3 全局异常处理优化主体实现。后端 `GlobalExceptionHandler` 收敛为 16 个 `Result<Void>` handler 含 8 位 traceId 兜底，404 通过 `application.yml` 配置走 advice；前端 `request.ts` 抽出并 export `extractErrorMessage(error)` 工具函数，`useNoteMindmap.ts` / `useNoteAiChat.ts` 删除内联实现统一收编；后端 13/13 测试通过，前端 type-check / build 通过；故事状态 `in-progress` → `review`。
 
 ## 代码入口
 

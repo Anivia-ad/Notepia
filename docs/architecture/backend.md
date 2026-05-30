@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-21。
+已根据当前代码实现进度更新到 2026-05-30。
 
 ## 当前后端技术栈
 
@@ -83,6 +83,27 @@
 - `PasswordConfig`
 - `GlobalExceptionHandler`
 - `BusinessException`
+
+### 异常处理
+
+`GlobalExceptionHandler` 当前覆盖以下异常并统一返回 `Result<Void>` 格式：
+
+- `BusinessException` → 业务异常消息直出
+- `MethodArgumentNotValidException` / `BindException` / `ConstraintViolationException` → 取首个字段校验消息
+- `HttpRequestMethodNotSupportedException` → "请求方法不被支持"
+- `MethodArgumentTypeMismatchException` → "请求参数类型不正确"
+- `HttpMessageNotReadableException` → "请求体格式不正确"
+- `HttpMediaTypeNotSupportedException` → "请求格式不被支持"
+- `MissingServletRequestParameterException` → "缺少必需的请求参数：xxx"
+- `MissingServletRequestPartException` → "缺少必需的请求体部分：xxx"
+- `MaxUploadSizeExceededException` → "上传文件大小超出限制"
+- `NoHandlerFoundException` → "请求的资源不存在"（依赖 `application.yml` 中 `spring.mvc.throw-exception-if-no-handler-found=true` 与 `spring.web.resources.add-mappings=false`）
+- `DuplicateKeyException` → "数据已存在"
+- `RedisConnectionFailureException` → "验证码服务暂时不可用，请稍后重试"
+- `MailException` → "邮件服务暂时不可用，请稍后重试"
+- 兜底 `Exception` → 生成 8 位短 traceId 写日志，响应消息追加 `（错误编号：xxx）` 便于用户截图回报
+
+`JwtTokenUserInterceptor` / `JwtTokenAdminInterceptor` 鉴权失败时仍由 `AuthResponseWriter` 直接写 JSON 响应（不进入 advice 链），文案与前端 `request.ts` 中 `handleAuthErrorStatus` 保持同一中文风格："登录已过期，请重新登录" / "后台登录已过期，请重新登录" / "没有权限访问该资源"。
 
 ## 当前已落地流程
 

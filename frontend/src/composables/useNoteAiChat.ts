@@ -9,6 +9,7 @@ import {
   StreamAiChatError,
 } from '@/api/ai'
 import type { AiChatMessage, AiChatSession } from '@/types/ai'
+import { extractErrorMessage } from '@/utils/request'
 
 export interface LocalAiChatMessage extends AiChatMessage {
   pending?: boolean
@@ -121,7 +122,7 @@ export function useNoteAiChat(
         return
       }
 
-      errorMessage.value = loadError instanceof Error ? loadError.message : 'AI会话加载失败'
+      errorMessage.value = extractErrorMessage(loadError)
     } finally {
       if (isLatestSessionsRequest(requestId, currentNoteId)) {
         loadingSessions.value = false
@@ -155,7 +156,7 @@ export function useNoteAiChat(
       }
 
       messages.value = []
-      errorMessage.value = loadError instanceof Error ? loadError.message : 'AI消息加载失败'
+      errorMessage.value = extractErrorMessage(loadError)
     } finally {
       if (isLatestMessagesRequest(requestId, currentNoteId, sessionId)) {
         loadingMessages.value = false
@@ -357,7 +358,7 @@ export function useNoteAiChat(
         return
       }
 
-      const message = sendError instanceof Error ? sendError.message : 'AI请求失败'
+      const message = extractErrorMessage(sendError)
       errorMessage.value = message
       if (!(sendError instanceof StreamAiChatError && sendError.handled)) {
         ElMessage.error(message)
