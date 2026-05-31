@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -97,19 +96,14 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return;
         }
 
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromEmail);
-            message.setTo(targetEmail);
-            message.setSubject(buildSubject(purpose));
-            message.setText(buildContent(purpose, code));
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(targetEmail);
+        message.setSubject(buildSubject(purpose));
+        message.setText(buildContent(purpose, code));
 
-            mailSender.send(message);
-            log.info("验证码邮件已发送至: {}", targetEmail);
-        } catch (MailException e) {
-            log.error("发送邮件失败", e);
-            throw new BusinessException("邮件服务暂时不可用，请稍后重试");
-        }
+        mailSender.send(message);
+        log.info("验证码邮件已发送至: {}", targetEmail);
     }
 
     private String loadCode(String codeKey) {
