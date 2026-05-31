@@ -37,6 +37,9 @@
 - 看角色与权限矩阵：`docs/references/permissions-matrix.md`
 - 看自定义工具与组件用法：`docs/references/utils-and-components.md`
 - 看新机器如何用 mise 安装并启动项目：`docs/references/mise-setup.md`
+- 看测试基建当前事实（按 Epic/Story 分类的覆盖清单）：`docs/architecture/testing.md`
+- 看测试编写规范、ApiFox 流程、联调清单：`docs/references/testing-strategy.md`
+- 看按 Story 的演示证据清单（截图 / API 用例 / 单测引用）：`docs/references/testing-report.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
 - 看数据结构快照：`docs/generated/db-schema.md`
 

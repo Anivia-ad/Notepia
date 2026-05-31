@@ -239,15 +239,15 @@
 
 ### 后台统计流程
 
-- `GET /api/admin/stats`
-- Controller：`AdminStatsController`
-- Service：`AdminStatsServiceImpl`
+- `GET /api/admin/stats`、`GET /api/admin/stats/timeline`、`GET /api/admin/stats/top-users`、`GET /api/admin/stats/content-health`
+- Controller：`AdminStatsController`（4 个只读端点：`overview / timeline / topUsers / contentHealth`）
+- Service：`AdminStatsServiceImpl`（`range` ∈ `{7,14,30}` 白名单校验，`limit` 默认 5、上限 20；timeline 在应用层补齐缺失日期为 0）
 - Mapper：`AdminMapper`
-- SQL：`AdminMapper.xml`
+- SQL：`AdminMapper.xml`（`countNewUsersByDay` / `countNewNotesByDay` / `countNewCommentsByDay` / `listTopActiveUsers` / `avgViewsPerNote` / `activeUserCountSince`）
 - 保护：命中 `JwtTokenAdminInterceptor`
-- 缓存：统计结果当前通过 Spring Cache 写入 `adminStats`
-- 返回：`AdminStatsVO`，包含 `totalUsers`、`totalNotes`、`totalComments`、`totalViews` 和 `topCourses`
-- 状态：前后端主链路已落地；后台仪表盘已接入统计卡片与课程分布图
+- 缓存：统计结果通过 Spring Cache 写入 `adminStats`，key 分别为 `'overview'`、`'timeline:' + #range`、`'topUsers:' + #limit`、`'contentHealth'`；笔记/评论/用户写路径的 `@CacheEvict` 已切换为 `allEntries = true`，确保新增缓存项随写操作一并失效
+- 返回：`AdminStatsVO` / `List<AdminStatsTimelinePointVO>` / `List<AdminStatsTopUserVO>` / `AdminStatsContentHealthVO`，全部使用 `Result<T>` 泛型包装
+- 状态：前后端主链路已落地；后台仪表盘已扩展为 KPI 卡片 + 内容增长趋势 + Top 活跃用户 + 课程分布 + 内容健康度的四段式工作区
 
 ### 管理员删除笔记流程
 

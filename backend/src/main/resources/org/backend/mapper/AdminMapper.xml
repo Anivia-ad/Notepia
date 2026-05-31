@@ -33,4 +33,74 @@
         limit 8
     </select>
 
+    <select id="countNewUsersByDay" resultType="org.backend.vo.AdminDailyCountVO">
+        select
+        date(create_time) as date,
+        count(*) as count
+        from user
+        where create_time &gt;= #{startTime}
+        group by date(create_time)
+        order by date(create_time) asc
+    </select>
+
+    <select id="countNewNotesByDay" resultType="org.backend.vo.AdminDailyCountVO">
+        select
+        date(create_time) as date,
+        count(*) as count
+        from note
+        where create_time &gt;= #{startTime}
+        group by date(create_time)
+        order by date(create_time) asc
+    </select>
+
+    <select id="countNewCommentsByDay" resultType="org.backend.vo.AdminDailyCountVO">
+        select
+        date(create_time) as date,
+        count(*) as count
+        from comment
+        where create_time &gt;= #{startTime}
+        group by date(create_time)
+        order by date(create_time) asc
+    </select>
+
+    <select id="listTopActiveUsers" resultType="org.backend.vo.AdminStatsTopUserVO">
+        select
+        u.id as user_id,
+        u.username as username,
+        u.avatar as avatar,
+        coalesce(n.note_count, 0) as note_count,
+        coalesce(c.comment_count, 0) as comment_count,
+        coalesce(n.total_views, 0) as total_views
+        from user u
+        left join (
+            select user_id, count(*) as note_count, coalesce(sum(view_count), 0) as total_views
+            from note
+            group by user_id
+        ) n on n.user_id = u.id
+        left join (
+            select user_id, count(*) as comment_count
+            from comment
+            group by user_id
+        ) c on c.user_id = u.id
+        where n.note_count is not null or c.comment_count is not null
+        order by
+            (coalesce(n.note_count, 0) * 3 + coalesce(c.comment_count, 0)) desc,
+            coalesce(n.total_views, 0) desc,
+            u.id asc
+        limit #{limit}
+    </select>
+
+    <select id="avgViewsPerNote" resultType="java.math.BigDecimal">
+        select coalesce(sum(view_count) * 1.0 / nullif(count(*), 0), 0)
+        from note
+    </select>
+
+    <select id="activeUserCountSince" resultType="java.lang.Long">
+        select count(distinct user_id) from (
+            select user_id from note where create_time &gt;= #{startTime}
+            union
+            select user_id from comment where create_time &gt;= #{startTime}
+        ) t
+    </select>
+
 </mapper>

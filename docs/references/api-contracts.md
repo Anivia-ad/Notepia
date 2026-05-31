@@ -168,7 +168,10 @@
 
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| `GET` | `/api/admin/stats` | 已实现 | 通过 `AdminStatsController.status()` 返回后台统计概览，包含用户数、笔记数、评论数、总浏览量和课程维度分布 |
+| `GET` | `/api/admin/stats` | 已实现 | 通过 `AdminStatsController.overview()` 返回后台统计概览，包含用户数、笔记数、评论数、总浏览量和课程维度分布 |
+| `GET` | `/api/admin/stats/timeline` | 已实现 | 通过 `AdminStatsController.timeline(range)` 返回最近 N 天每日新增用户/笔记/评论时间序列；`range` 仅接受 `7`、`14`、`30`，缺省值 `30`，非法值返回业务异常「时间范围不合法」 |
+| `GET` | `/api/admin/stats/top-users` | 已实现 | 通过 `AdminStatsController.topUsers(limit)` 返回按 `score = noteCount * 3 + commentCount` 排序的 Top 活跃用户；`limit` 缺省 `5`，上限 `20`，越界自动截断 |
+| `GET` | `/api/admin/stats/content-health` | 已实现 | 通过 `AdminStatsController.contentHealth()` 返回平台级 `commentsPerNote / avgViewsPerNote / activeUserRatio`（保留 2 位小数，缺数据回退 0） |
 | `DELETE` | `/api/admin/note/{id}` | 已实现 | 通过 `AdminNoteController.delete()` 删除任意笔记，复用 `/api/admin/**` 管理员保护 |
 | `GET` | `/api/admin/course` | 已实现 | 通过 `AdminCourseController.list()` 返回后台课程分页列表，支持按课程名称筛选 |
 | `GET` | `/api/admin/course/departments` | 已实现 | 通过 `AdminCourseController.departments()` 返回数据库中已有课程院系列表，用于新增/编辑课程院系下拉框 |
@@ -259,6 +262,9 @@
 | 方法 | 路径 | 目标状态 |
 | --- | --- | --- |
 | `GET` | `/api/admin/stats` | 已实现 |
+| `GET` | `/api/admin/stats/timeline` | 已实现 |
+| `GET` | `/api/admin/stats/top-users` | 已实现 |
+| `GET` | `/api/admin/stats/content-health` | 已实现 |
 | `DELETE` | `/api/admin/note/{id}` | 已实现 |
 | `GET` | `/api/admin/comment` | 已实现 |
 | `GET` | `/api/admin/comment/note-titles` | 已实现 |

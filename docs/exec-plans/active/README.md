@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-30 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；`Story 7.3` 全局异常处理优化已实现并通过后端单元测试与前端类型检查/构建，Story 切换为 `review`，下一条 Story 切换为 `Story 7.2` 后台更丰富图表。
+`/docs` active 执行计划已于 2026-05-31 重新复核：(1) 测试基建一次性落地（前端 vitest + jsdom，后端 6 个 controller / service 测试类）；(2) `Story 7.3` 全局异常处理优化扫尾 follow-up — `EmailVerificationServiceImpl#sendEmail` 删除冗余 `MailException` try-catch，让异常冒泡到 `GlobalExceptionHandler.handleMailException`（消息与日志等价）；(3) `Story 7.2` 后台更丰富图表主体已落地：`AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`DashboardView.vue` 改造为四段式工作区，`AdminLayout.vue` 视觉对齐 RuoYi-Vue-Plus；`@CacheEvict key='overview'` 8 处全部切换为 `allEntries = true`；后端 37/37、前端 30/30 全绿，type-check / build 通过；故事状态 `ready-for-dev` → `review`。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -23,14 +23,17 @@
 - [story-5.1-admin-routes-layout.md](./story-5.1-admin-routes-layout.md)（最近完成的 Story，负责后台路由空间、布局骨架、后台登录和前端管理员守卫）
 - [story-5.2-admin-stats-cards.md](./story-5.2-admin-stats-cards.md)（最近完成的 Story，负责后台统计接口、仪表盘统计卡片和基础图表）
 - [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（最近完成的 Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
-- [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（当前 ready-for-dev Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
+- [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（已完成的 Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
+- [story-7.3-global-exception-handling.md](./story-7.3-global-exception-handling.md)（已完成主体并经 code review，状态 `review`，含 2026-05-31 扫尾 follow-up）
+- [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（最近完成的 Story，状态 `review`，负责把后台仪表盘扩展为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表，并视觉对齐 RuoYi-Vue-Plus）
 
 当前推荐下一个动作：
-- 进入 `Story 7.2` 后台更丰富图表实现，参考 `RuoYi-Vue-Plus` 后台导航与工作区组织方式。
+- 进入 `Story 7.4` 拖拽式 Markdown 导入或下一条尚未实现的 Sprint Story；如需启动新主线，先生成对应 Story 文件再实施。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 7.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
-- `Story 7.3` 全局异常处理优化（`review`，等待 code review）。
+- `Story 7.3` 全局异常处理优化（`review`，2026-05-31 已通过 BMAD code review，含扫尾 follow-up）。
+- `Story 7.2` 后台更丰富图表（`review`，2026-05-31 主体落地，等待 code review）。
 
 当前进行中 Story：
 - 暂无。
@@ -62,6 +65,7 @@
 - 2026-05-28：`Story 6.3` Markmap 思维导图渲染 deferred work 已关闭。新增 `POST /api/user/note/{id}/ai/mindmap`、`MindmapResponse` VO、`AiNoteServiceImpl.generateMindmap()` 与 `sanitizeMindmapMarkdown()`，前端新增 `frontend/src/composables/useNoteMindmap.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue`，`NoteAiPanel.vue` 改为 ElTabs 容纳「AI 对话 / 思维导图」两个子面板，渲染层使用 `markmap-lib` + `markmap-view`；`pnpm type-check`、`pnpm build` 均已通过（vendor chunk 体积告警为既有问题，非本次回归）。Sprint 状态同步调整为 `epic-6 = done`、`6-3-mindmap-rendering = done`，下一条具体功能 Story 视优先级切换为 `Story 7.2` 或 `Story 7.3`。
 - 2026-05-28：经 BMAD code review 与用户决策，下一条主线切换为 `Story 7.3` 全局异常处理优化。Story 文件 `docs/exec-plans/active/story-7.3-global-exception-handling.md` 已生成并落实 ready-for-dev；本 Story 边界明确为「收紧 + 抽公共工具」而非「从零搭建」，保留 `Result.code = 0/1` 二元约定，不引入业务错误码枚举，不接入 APM / 集中日志。`Story 7.2` 后台更丰富图表继续顺延。Sprint 状态同步调整为 `7-3-global-exception-handling = ready-for-dev`。
 - 2026-05-30：`Story 7.3` 全局异常处理优化已实现并自测通过。后端 `GlobalExceptionHandler` 新增 5 个 Spring MVC handler（方法不支持、参数类型不匹配、请求体解析失败、媒体类型不支持、缺失参数/请求体部分）+ `MaxUploadSizeExceededException` + `NoHandlerFoundException`，所有 handler 返回类型从 raw `Result` 收敛为 `Result<Void>`，兜底 `Exception` 生成 8 位短 traceId 并在响应消息追加 `（错误编号：xxx）`；`application.yml` 增加 `spring.mvc.throw-exception-if-no-handler-found=true` 与 `spring.web.resources.add-mappings=false` 让 404 走 `NoHandlerFoundException`；`JwtTokenUserInterceptor` / `JwtTokenAdminInterceptor` 鉴权失败响应文案与前端 `handleAuthErrorStatus` 对齐。前端 `frontend/src/utils/request.ts` 抽出并 export `extractErrorMessage(error)` 工具函数（5 条分支：后端 message / ECONNABORTED / Network Error / 502/503/504 / 兜底），`useNoteMindmap.ts` 删除私有实现改 import 自 `@/utils/request`，`useNoteAiChat.ts` 三处 catch 分支统一替换为 `extractErrorMessage`；新增 `frontend/src/utils/__tests__/request.spec.ts`（vitest 风格 5+ 条断言，等待后续引入测试运行器后激活）；`backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` 9 条用例全绿，`./mvnw.cmd test` 13/13 通过；`pnpm type-check` 与 `pnpm build` 均通过。Sprint 状态同步调整为 `7-3-global-exception-handling = review`，下一条具体功能 Story 切换为 `Story 7.2`。
+- 2026-05-31：测试基建一次性落地。前端 `frontend/package.json` 引入 `vitest@^3.2.0` + `jsdom@^25.0.0`，新增 `frontend/vitest.config.ts`（mergeConfig 复用 `vite.config.ts`、`environment: 'jsdom'`），新增 `pnpm test` / `pnpm test:run` 两条脚本；前端测试覆盖：`frontend/src/utils/__tests__/request.spec.ts` 改写为 vitest 风格并扩到 7 条用例（含 502/503/504），新增 `frontend/src/utils/__tests__/format.spec.ts` 13 条（`formatCompactNumber` 6 + `formatDisplayDate` 7）。后端测试覆盖：新增 `LoginControllerTest`（3 条）、`JwtTokenAdminInterceptorTest`（4 条）、`NoteServiceImplTest`（6 条）、`AdminNoteControllerTest`（2 条）、`AdminCommentControllerTest`（2 条）、`CommentServiceImplTest`（3 条），全部采用 `MockMvcBuilders.standaloneSetup(...)` + Mockito mock 依赖，避免拉起完整上下文（绕开 MySQL/Redis 不可用）；删除 `Bcrpt.java` 与 `hs_err_pid*.log` / `replay_pid*.log` 残留并加 .gitignore 规则。后端 `mvn test -Dtest='!BackendApplicationTests'` 32 条全绿，前端 `pnpm test:run` 20 条全绿，`pnpm type-check` 通过。文档侧新增 `docs/architecture/testing.md`（按 Epic/Story 分类的覆盖事实清单）、`docs/references/testing-strategy.md`（工具选型与编写规范）、`docs/references/testing-report.md`（按 Story 的演示证据骨架）与 `docs/references/screenshots/` 目录约定，删除 `docs/references/testing.md` 旧副本，并在 `docs/README.md`、`docs/architecture/index.md` 补齐对应索引项。Sprint 状态不变，主线 Story 仍为 `Story 7.2`。
 
 当前文档漂移修正：
 - `GET /api/note/{id}` 已在后端递增 `view_count`；`Story 2.4` 浏览量支持按当前代码事实视为已完成，不再排在后台统计前。

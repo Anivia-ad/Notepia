@@ -302,6 +302,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   padding: 0 14px 10px;
 }
@@ -324,13 +325,16 @@ onBeforeUnmount(() => {
 .ai-panel-tabs :deep(.el-tabs__content) {
   flex: 1;
   display: flex;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 .ai-panel-tabs :deep(.el-tab-pane) {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 </style>

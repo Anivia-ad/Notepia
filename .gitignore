@@ -25,3 +25,8 @@ CONOUT$
 # JVM crash artifacts
 hs_err_pid*.log
 replay_pid*.log
+
+# Root-level npm leftovers (前端工程统一在 frontend/，根目录不该有 npm 工程)
+/node_modules/
+/package.json
+/package-lock.json

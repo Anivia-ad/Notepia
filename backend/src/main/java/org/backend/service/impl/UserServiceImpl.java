@@ -81,7 +81,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(cacheNames = "adminStats", key = "'overview'")
+    @CacheEvict(cacheNames = "adminStats", allEntries = true)
     public LoginResponse register(RegisterRequest request) {
         Integer usernameCount = userMapper.countByUsername(request.getUsername());
         Integer emailCount = userMapper.countByEmail(request.getEmail());
@@ -323,7 +323,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "note:comments", allEntries = true),

@@ -47,3 +47,8 @@ test('extractErrorMessage: unknown shape falls through to default', () => {
   expect(extractErrorMessage(undefined)).toBe('请求失败，请稍后重试')
   expect(extractErrorMessage('plain string')).toBe('请求失败，请稍后重试')
 })
+
+test('extractErorMessage: 503 maps to service-unavailable copy', () => {
+  const error = { response: { status: 503, data: {} } }
+  expect(extractErrorMessage(error)).toBe('服务暂时不可用，请稍后重试')
+})

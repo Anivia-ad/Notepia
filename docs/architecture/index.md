@@ -18,6 +18,7 @@
 3. [frontend.md](./frontend.md)
 4. [auth-and-rbac.md](./auth-and-rbac.md)
 5. [data-model.md](./data-model.md)
+6. [testing.md](./testing.md)
 
 ## 本目录承载内容
 - 系统边界与当前仓库形态
@@ -25,6 +26,7 @@
 - 前端现状与目标集成限制
 - 认证与 RBAC 不变量
 - 数据模型目标与当前代码现实的差距
+- 测试基建当前事实与按 Epic/Story 的覆盖清单
 
 ## 护栏
 - 这里只记录事实，不放临时任务笔记。
