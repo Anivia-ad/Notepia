@@ -31,9 +31,19 @@ async function handleLogout() {
 <template>
   <el-container class="admin-shell">
     <el-aside class="admin-aside" width="220px">
-      <div class="admin-brand">Notepia Admin</div>
+      <div class="admin-brand">
+        <el-icon class="admin-brand-icon"><DataLine /></el-icon>
+        <span class="admin-brand-text">Notepia Admin</span>
+      </div>
 
-      <el-menu class="admin-menu" :default-active="activeMenu" @select="handleSelect">
+      <el-menu
+        class="admin-menu"
+        :default-active="activeMenu"
+        background-color="#ffffff"
+        text-color="#303133"
+        active-text-color="#409eff"
+        @select="handleSelect"
+      >
         <el-menu-item v-for="item in menuItems" :key="item.path" :index="item.path">
           <el-icon>
             <component :is="item.icon" />
@@ -72,17 +82,66 @@ async function handleLogout() {
 }
 
 .admin-brand {
-  height: 56px;
   display: flex;
   align-items: center;
+  gap: 10px;
+  height: 60px;
   padding: 0 20px;
-  border-bottom: 1px solid #edf1f5;
-  color: #172026;
-  font-weight: 800;
+  background: #304156;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.admin-brand-icon {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.admin-brand-text {
+  font-size: 16px;
 }
 
 .admin-menu {
   border-right: 0;
+  padding: 8px 0;
+}
+
+.admin-menu :deep(.el-menu-item) {
+  height: 50px;
+  line-height: 50px;
+  margin: 2px 8px;
+  padding: 0 16px !important;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-menu :deep(.el-menu-item .el-icon) {
+  font-size: 18px;
+  margin-right: 12px;
+}
+
+.admin-menu :deep(.el-menu-item:hover) {
+  background: #ecf5ff;
+  color: #409eff;
+}
+
+.admin-menu :deep(.el-menu-item.is-active) {
+  background: #ecf5ff;
+  color: #409eff;
+  font-weight: 600;
+  position: relative;
+}
+
+.admin-menu :deep(.el-menu-item.is-active)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #409eff;
 }
 
 .admin-header {

@@ -22,3 +22,27 @@ export interface AdminCommentItem {
   content: string
   createTime: string
 }
+
+export type AdminTimelineRange = 7 | 14 | 30
+
+export interface AdminStatsTimelinePoint {
+  date: string
+  newUsers: number
+  newNotes: number
+  newComments: number
+}
+
+export interface AdminStatsTopUser {
+  userId: number
+  username: string
+  avatar: string | null
+  noteCount: number
+  commentCount: number
+  totalViews: number
+}
+
+export interface AdminStatsContentHealth {
+  commentsPerNote: number
+  avgViewsPerNote: number
+  activeUserRatio: number
+}

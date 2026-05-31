@@ -1,7 +1,14 @@
 import type { NoteListItem } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
 import { del, get, post, put } from '@/utils/request'
-import type { AdminCommentItem, AdminStats } from '@/types/admin'
+import type {
+  AdminCommentItem,
+  AdminStats,
+  AdminStatsContentHealth,
+  AdminStatsTimelinePoint,
+  AdminStatsTopUser,
+  AdminTimelineRange,
+} from '@/types/admin'
 import type { Course } from '@/types/course'
 
 export interface AdminListNoteParams {
@@ -34,6 +41,15 @@ export const adminListNote = (params: AdminListNoteParams) =>
 export const adminDeleteNote = (id: number) => del<void>(`/admin/note/${id}`)
 
 export const getAdminStats = () => get<AdminStats>('/admin/stats')
+
+export const getAdminStatsTimeline = (range: AdminTimelineRange) =>
+  get<AdminStatsTimelinePoint[]>('/admin/stats/timeline', { params: { range } })
+
+export const getAdminStatsTopUsers = (limit = 5) =>
+  get<AdminStatsTopUser[]>('/admin/stats/top-users', { params: { limit } })
+
+export const getAdminStatsContentHealth = () =>
+  get<AdminStatsContentHealth>('/admin/stats/content-health')
 
 export const adminListComment = (params: AdminListCommentParams) =>
   get<PageResult<AdminCommentItem>>('/admin/comment', { params })

@@ -54,7 +54,7 @@ public class CommentServiceImpl implements CommentService {
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
             @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #request.noteId"),
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })
@@ -125,7 +125,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "admin:comment:list", allEntries = true),
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })

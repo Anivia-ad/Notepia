@@ -6,7 +6,7 @@ baseline_commit: HEAD
 
 ## 状态
 
-`ready-for-dev`
+`review`
 
 ## 目标
 
@@ -72,32 +72,32 @@ baseline_commit: HEAD
 
 ## 建议任务
 
-- [ ] 后端：端点与 SQL
-  - [ ] `AdminStatsController` 新增 `GET /stats/timeline`、`GET /stats/top-users`、`GET /stats/content-health` 三条端点；`status()` 改名 `overview()`，签名收紧为 `Result<AdminStatsVO>`
-  - [ ] 新增 VO：`AdminStatsTimelinePointVO`（`date / newUsers / newNotes / newComments`）、`AdminStatsTopUserVO`、`AdminStatsContentHealthVO`
-  - [ ] `AdminMapper.java` + `AdminMapper.xml` 增加 5~6 条聚合查询：`countNewUsersByDay / countNewNotesByDay / countNewCommentsByDay`（带 `@Param("startDate")`）、`listTopActiveUsers(@Param("limit"))`、`avgViewsPerNote()`、`activeUserCountSince(@Param("startDate"))`
-  - [ ] `AdminStatsServiceImpl` 新增三个 Service 方法，应用层补齐 timeline 缺失日期为 0；`@Cacheable(cacheNames = "adminStats", key = "'timeline:' + #range")` / `'topUsers:' + #limit` / `'contentHealth'`
-  - [ ] 把所有写路径的 `@CacheEvict(cacheNames = "adminStats", key = "'overview'")` 改为 `allEntries = true`，确保新缓存项一并失效
-  - [ ] `range` / `limit` 入参在 Service 层做白名单校验；非法值抛 `BusinessException(中文)`，由 `GlobalExceptionHandler` 翻译
+- [x] 后端：端点与 SQL
+  - [x] `AdminStatsController` 新增 `GET /stats/timeline`、`GET /stats/top-users`、`GET /stats/content-health` 三条端点；`status()` 改名 `overview()`，签名收紧为 `Result<AdminStatsVO>`
+  - [x] 新增 VO：`AdminStatsTimelinePointVO`（`date / newUsers / newNotes / newComments`）、`AdminStatsTopUserVO`、`AdminStatsContentHealthVO`
+  - [x] `AdminMapper.java` + `AdminMapper.xml` 增加 5~6 条聚合查询：`countNewUsersByDay / countNewNotesByDay / countNewCommentsByDay`（带 `@Param("startDate")`）、`listTopActiveUsers(@Param("limit"))`、`avgViewsPerNote()`、`activeUserCountSince(@Param("startDate"))`
+  - [x] `AdminStatsServiceImpl` 新增三个 Service 方法，应用层补齐 timeline 缺失日期为 0；`@Cacheable(cacheNames = "adminStats", key = "'timeline:' + #range")` / `'topUsers:' + #limit` / `'contentHealth'`
+  - [x] 把所有写路径的 `@CacheEvict(cacheNames = "adminStats", key = "'overview'")` 改为 `allEntries = true`，确保新缓存项一并失效
+  - [x] `range` / `limit` 入参在 Service 层做白名单校验；非法值抛 `BusinessException(中文)`，由 `GlobalExceptionHandler` 翻译
 
-- [ ] 前端：API 与类型
-  - [ ] `frontend/src/types/admin.ts` 增 3 组类型
-  - [ ] `frontend/src/api/admin.ts` 增 3 个请求函数
-  - [ ] 抽出 `frontend/src/utils/admin-stats.ts`：timeline 日期序列归一化（缺值补 0）、Top 用户柱图 series 拼装、content-health 数值兜底
+- [x] 前端：API 与类型
+  - [x] `frontend/src/types/admin.ts` 增 3 组类型
+  - [x] `frontend/src/api/admin.ts` 增 3 个请求函数
+  - [x] 抽出 `frontend/src/utils/admin-stats.ts`：timeline 日期序列归一化（缺值补 0）、Top 用户柱图 series 拼装、content-health 数值兜底
 
-- [ ] 前端：视觉与交互
-  - [ ] `DashboardView.vue` 改为四段式工作区，沿用 `BaseChart`
-  - [ ] 增加「内容增长趋势」`el-radio-group` 切换 `7 / 14 / 30` 天 + 右侧「刷新」按钮
-  - [ ] 「Top 活跃用户」横向柱图 + 用户头像 / 首字母 fallback
-  - [ ] 「内容健康度」3 个小卡片或同一面板内分区
-  - [ ] 全段统一加载态、失败态、空数据兜底，错误文案统一来自 `extractErrorMessage`
-  - [ ] `AdminLayout.vue` 视觉对齐 RuoYi-Vue-Plus（仅 scoped CSS / Element Plus token）
+- [x] 前端：视觉与交互
+  - [x] `DashboardView.vue` 改为四段式工作区，沿用 `BaseChart`
+  - [x] 增加「内容增长趋势」`el-radio-group` 切换 `7 / 14 / 30` 天 + 右侧「刷新」按钮
+  - [x] 「Top 活跃用户」横向柱图 + 用户头像 / 首字母 fallback
+  - [x] 「内容健康度」3 个小卡片或同一面板内分区
+  - [x] 全段统一加载态、失败态、空数据兜底，错误文案统一来自 `extractErrorMessage`
+  - [x] `AdminLayout.vue` 视觉对齐 RuoYi-Vue-Plus（仅 scoped CSS / Element Plus token）
 
-- [ ] 测试与文档
-  - [ ] 后端：`AdminStatsControllerTest` 4 条用例
-  - [ ] 前端：`admin-stats.spec.ts` 覆盖 timeline 归一化与 Top 用户 series 装配（推荐路线，避免在 vitest 跑 ECharts）
-  - [ ] 同步 `docs/references/api-contracts.md`、`docs/architecture/backend.md`、`docs/product-specs/admin-console.md`
-  - [ ] 完工后更新 `docs/exec-plans/active/README.md`
+- [x] 测试与文档
+  - [x] 后端：`AdminStatsControllerTest` 4 条用例（实际 5 条：overview / timeline 成功 / timeline 非法 range / top-users 默认 limit / content-health 零兜底）
+  - [x] 前端：`admin-stats.spec.ts` 覆盖 timeline 归一化、Top 用户 series 装配、content-health 兜底（10 条）
+  - [x] 同步 `docs/references/api-contracts.md`、`docs/architecture/backend.md`、`docs/product-specs/admin-console.md`
+  - [x] 完工后更新 `docs/exec-plans/active/README.md`
 
 ## Dev Notes
 
@@ -193,6 +193,60 @@ claude-opus-4.7-thinking[1M]
 
 ### Debug Log References
 
+- `mvn test -Dtest='!BackendApplicationTests'`：37/37 全绿（含 `AdminStatsControllerTest` 5 条新增）
+- `pnpm type-check`：通过
+- `pnpm test:run`：30/30 全绿（含 `admin-stats.spec.ts` 10 条新增）
+- `pnpm build`：26.67s 完成（仅既有 vendor chunk 体积告警，非本 Story 引入）
+
 ### Completion Notes List
 
-### File List
+- 后端 `AdminStatsController` 由 1 条端点扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`status()` 重命名为 `overview()` 并把 raw `Result` 收紧为 `Result<AdminStatsVO>`，与 Story 7.3 全局异常处理体例对齐。
+- 6 条新聚合 SQL 全部写在 `AdminMapper.xml`，`top-users` 用双子查询 `LEFT JOIN` 避开 N+1，`activeUserCountSince` 用 `UNION` 去重 user_id；timeline 在 Service 层用 `Map<LocalDate, Long>` 合并 + `for offset in [0, range)` 补 0，避开 SQL 端 `WITH RECURSIVE` 跨 MySQL 版本不一致。
+- 8 处 `@CacheEvict(cacheNames = "adminStats", key = "'overview'")` 全部切换为 `allEntries = true`，分布在 `NoteServiceImpl`(4) / `CommentServiceImpl`(2) / `UserServiceImpl`(2)，确保新增的 timeline / topUsers / contentHealth 缓存项随写路径一并失效。
+- 前端把数据归一化（timeline 日期序列、Top 用户 series 装配、content-health 兜底）抽到 `frontend/src/utils/admin-stats.ts` 纯函数层，`DashboardView.vue` 不在 vitest 里跑 ECharts，单测稳健性优先。
+- `DashboardView.vue` 改造为四段式工作区：KPI 卡片 + 内容增长趋势（多线折线 + 7/14/30 切换）+ Top 活跃用户横向堆叠柱图（与课程笔记分布并列）+ 内容健康度三指标卡片；4 个独立 loading/error 状态 + 1 个聚合 `el-alert`，错误文案统一走 `extractErrorMessage`。
+- `AdminLayout.vue` 仅通过 scoped CSS + Element Plus token 对齐 RuoYi-Vue-Plus 视觉基线（深底品牌区、菜单项 50px 高度、当前项左侧 3px 主色边线、浅蓝 hover），菜单数据结构与路由保持不变。
+- 验证：后端 37/37 全绿、前端 type-check / vitest(30/30) / build 全绿；前端 build 仅有既有的 vendor chunk 体积告警，非本 Story 引入。
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起从版本控制移除，本 Story 不做 sprint-status 同步，状态以本文件 + `docs/exec-plans/active/README.md` 为准。
+
+### Verification
+
+- `cd backend && .\mvnw.cmd -o test '-Dtest=!BackendApplicationTests'`：`Tests run: 37, Failures: 0, Errors: 0, Skipped: 0` `BUILD SUCCESS`
+- `cd frontend && pnpm type-check`：通过
+- `cd frontend && pnpm test:run`：`Test Files 3 passed (3) | Tests 30 passed (30)`
+- `cd frontend && pnpm build`：`built in 26.67s`，仅 vendor chunk 体积告警
+
+## File List
+
+### 修改
+
+- `backend/src/main/java/org/backend/controller/admin/AdminStatsController.java`：`status()` → `overview()`；新增 `timeline / topUsers / contentHealth` 三条端点，全部 `Result<T>` 泛型
+- `backend/src/main/java/org/backend/service/AdminStatsService.java`：接口扩展为 4 个方法
+- `backend/src/main/java/org/backend/service/impl/AdminStatsServiceImpl.java`：实现 4 个方法 + `range` 白名单 + `limit` 默认 5/上限 20 + 应用层补齐 timeline 缺失日期 + `BigDecimal` 2 位小数兜底；新增 3 条 `@Cacheable` key
+- `backend/src/main/java/org/backend/mapper/AdminMapper.java`：+6 个方法
+- `backend/src/main/resources/org/backend/mapper/AdminMapper.xml`：+6 条聚合 SQL（`countNew{Users,Notes,Comments}ByDay` / `listTopActiveUsers` / `avgViewsPerNote` / `activeUserCountSince`）
+- `backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java`：4 处 `@CacheEvict` `key = "'overview'"` → `allEntries = true`
+- `backend/src/main/java/org/backend/service/impl/CommentServiceImpl.java`：2 处同上
+- `backend/src/main/java/org/backend/service/impl/UserServiceImpl.java`：2 处同上
+- `frontend/src/types/admin.ts`：+4 个类型（`AdminTimelineRange / AdminStatsTimelinePoint / AdminStatsTopUser / AdminStatsContentHealth`）
+- `frontend/src/api/admin.ts`：+3 个请求函数 + 类型 import 扩展
+- `frontend/src/views/admin/DashboardView.vue`：改造为四段式工作区，沿用 `BaseChart`；错误文案统一走 `extractErrorMessage`
+- `frontend/src/views/admin/AdminLayout.vue`：scoped CSS 视觉对齐 RuoYi-Vue-Plus（深底品牌区、菜单项 50px 高度、当前项 3px 主色边线、浅蓝 hover）
+- `docs/references/api-contracts.md`：后台治理与统计段补 3 条端点 + 简要响应包裹结构表同步
+- `docs/architecture/backend.md`：后台统计流程段更新为 4 条端点 + 6 条 SQL + 4 个缓存 key + `@CacheEvict allEntries=true` 切换说明
+- `docs/product-specs/admin-console.md`：后台最小范围段从「至少 1 个图表」展开为四段式工作区清单；最后更新加 2026-05-31 记录
+- `docs/exec-plans/active/README.md`：当前 ready-for-dev 主线推进，待验收增加 Story 7.2
+
+### 新增
+
+- `backend/src/main/java/org/backend/vo/AdminStatsTimelinePointVO.java`
+- `backend/src/main/java/org/backend/vo/AdminStatsTopUserVO.java`
+- `backend/src/main/java/org/backend/vo/AdminStatsContentHealthVO.java`
+- `backend/src/main/java/org/backend/vo/AdminDailyCountVO.java`（service 层合并 timeline 用的中间 VO）
+- `backend/src/test/java/org/backend/controller/admin/AdminStatsControllerTest.java`：5 条用例
+- `frontend/src/utils/admin-stats.ts`：3 个纯函数 + 类型
+- `frontend/src/utils/__tests__/admin-stats.spec.ts`：10 条 vitest 用例
+
+## Change Log
+
+- 2026-05-31：完成 Story 7.2 后台更丰富图表主体实现。后端 `AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`AdminStatsServiceImpl` 在应用层补齐 timeline 缺失日期并做 `range` / `limit` 白名单校验；8 处 `@CacheEvict key = "'overview'"` 全部切换为 `allEntries = true`，确保新增缓存项随写路径同步失效。前端 `DashboardView.vue` 改造为四段式工作区（KPI / 内容增长趋势 / Top 活跃用户 + 课程分布 / 内容健康度），数据归一化抽到 `utils/admin-stats.ts` 纯函数层；`AdminLayout.vue` 通过 scoped CSS 视觉对齐 RuoYi-Vue-Plus，菜单数据与路由不变。新增 `AdminStatsControllerTest` 5 条 + `admin-stats.spec.ts` 10 条用例；后端 37/37、前端 30/30 全绿，type-check / build 通过。故事状态 `ready-for-dev` → `review`。

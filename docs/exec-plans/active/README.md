@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-31 重新复核：(1) 测试基建一次性落地（前端 vitest + jsdom，后端 6 个 controller / service 测试类）；(2) `Story 7.3` 全局异常处理优化扫尾 follow-up — `EmailVerificationServiceImpl#sendEmail` 删除冗余 `MailException` try-catch，让异常冒泡到 `GlobalExceptionHandler.handleMailException`（消息与日志等价）；(3) 新增 `Story 7.2` 后台更丰富图表 spec 文件 `docs/exec-plans/active/story-7.2-admin-rich-charts.md`，状态 `ready-for-dev`，作为 Sprint 主线 Story 推进。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
+`/docs` active 执行计划已于 2026-05-31 重新复核：(1) 测试基建一次性落地（前端 vitest + jsdom，后端 6 个 controller / service 测试类）；(2) `Story 7.3` 全局异常处理优化扫尾 follow-up — `EmailVerificationServiceImpl#sendEmail` 删除冗余 `MailException` try-catch，让异常冒泡到 `GlobalExceptionHandler.handleMailException`（消息与日志等价）；(3) `Story 7.2` 后台更丰富图表主体已落地：`AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`DashboardView.vue` 改造为四段式工作区，`AdminLayout.vue` 视觉对齐 RuoYi-Vue-Plus；`@CacheEvict key='overview'` 8 处全部切换为 `allEntries = true`；后端 37/37、前端 30/30 全绿，type-check / build 通过；故事状态 `ready-for-dev` → `review`。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -25,20 +25,21 @@
 - [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（最近完成的 Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
 - [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（已完成的 Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
 - [story-7.3-global-exception-handling.md](./story-7.3-global-exception-handling.md)（已完成主体并经 code review，状态 `review`，含 2026-05-31 扫尾 follow-up）
-- [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（当前 ready-for-dev Story，负责扩展后台仪表盘为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表）
+- [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（最近完成的 Story，状态 `review`，负责把后台仪表盘扩展为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表，并视觉对齐 RuoYi-Vue-Plus）
 
 当前推荐下一个动作：
-- 进入 `Story 7.2` 后台更丰富图表实现：在 `Story 5.2` 已落地的统计接口与 `Story 7.3` 已落地的全局异常处理基础上，新增 `GET /api/admin/stats/timeline`、`GET /api/admin/stats/top-users`、`GET /api/admin/stats/content-health` 三条只读端点，前端 `DashboardView.vue` 改造为四段式工作区，沿用 `echarts ^6.0.0` 与 `BaseChart`，不引入新图表库或 RuoYi 代码。
+- 进入 `Story 7.4` 拖拽式 Markdown 导入或下一条尚未实现的 Sprint Story；如需启动新主线，先生成对应 Story 文件再实施。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 7.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
 - `Story 7.3` 全局异常处理优化（`review`，2026-05-31 已通过 BMAD code review，含扫尾 follow-up）。
+- `Story 7.2` 后台更丰富图表（`review`，2026-05-31 主体落地，等待 code review）。
 
 当前进行中 Story：
 - 暂无。
 
 当前 ready-for-dev Story：
-- `Story 7.2` 后台更丰富图表。
+- 暂无。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。

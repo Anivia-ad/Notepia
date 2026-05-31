@@ -92,7 +92,7 @@ public class NoteServiceImpl implements NoteService {
     @Caching(evict = {
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "user:stats", allEntries = true),
             @CacheEvict(cacheNames = "user:notes", allEntries = true),
             @CacheEvict(cacheNames = "user:collections", allEntries = true)
@@ -129,7 +129,7 @@ public class NoteServiceImpl implements NoteService {
     @Caching(evict = {
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "user:stats", allEntries = true),
             @CacheEvict(cacheNames = "user:notes", allEntries = true),
             @CacheEvict(cacheNames = "user:collections", allEntries = true),
@@ -191,7 +191,7 @@ public class NoteServiceImpl implements NoteService {
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "user:stats", allEntries = true),
             @CacheEvict(cacheNames = "user:notes", allEntries = true),
             @CacheEvict(cacheNames = "user:collections", allEntries = true),
@@ -229,7 +229,7 @@ public class NoteServiceImpl implements NoteService {
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
-            @CacheEvict(cacheNames = "adminStats", key = "'overview'"),
+            @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "user:stats", allEntries = true),
             @CacheEvict(cacheNames = "user:notes", allEntries = true),
             @CacheEvict(cacheNames = "user:collections", allEntries = true),
