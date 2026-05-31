@@ -82,6 +82,7 @@
             from comment
             group by user_id
         ) c on c.user_id = u.id
+        where n.note_count is not null or c.comment_count is not null
         order by
             (coalesce(n.note_count, 0) * 3 + coalesce(c.comment_count, 0)) desc,
             coalesce(n.total_views, 0) desc,

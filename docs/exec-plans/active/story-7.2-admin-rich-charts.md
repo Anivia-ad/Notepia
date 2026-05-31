@@ -250,3 +250,10 @@ claude-opus-4.7-thinking[1M]
 ## Change Log
 
 - 2026-05-31：完成 Story 7.2 后台更丰富图表主体实现。后端 `AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`AdminStatsServiceImpl` 在应用层补齐 timeline 缺失日期并做 `range` / `limit` 白名单校验；8 处 `@CacheEvict key = "'overview'"` 全部切换为 `allEntries = true`，确保新增缓存项随写路径同步失效。前端 `DashboardView.vue` 改造为四段式工作区（KPI / 内容增长趋势 / Top 活跃用户 + 课程分布 / 内容健康度），数据归一化抽到 `utils/admin-stats.ts` 纯函数层；`AdminLayout.vue` 通过 scoped CSS 视觉对齐 RuoYi-Vue-Plus，菜单数据与路由不变。新增 `AdminStatsControllerTest` 5 条 + `admin-stats.spec.ts` 10 条用例；后端 37/37、前端 30/30 全绿，type-check / build 通过。故事状态 `ready-for-dev` → `review`。
+- 2026-05-31：通过 BMAD code review 三层对抗式评审（Blind Hunter / Edge Case Hunter / Acceptance Auditor），发现 2 条 decision-needed + 1 条 defer。评审收尾：(C1) 时区一致性接受风险延后处理；(A2) `AdminMapper.xml#listTopActiveUsers` 加 `where n.note_count is not null or c.comment_count is not null` 筛掉「注册但 0 笔记 0 评论」的死用户；后端 37/37 全绿。
+
+## Review Findings
+
+- [x] [Review][Defer] 时区一致性 — 应用层 vs DB 时区可能偏一天 [AdminStatsServiceImpl.java:58-95] — `LocalDate.now()` / `LocalDateTime.now()` 用 JVM 默认时区，SQL `date(create_time)` 用 DB 时区。spec Dev Notes 已声明「默认本地时区」为 known limitation。2026-05-31 评审决策：**接受风险（C1）**，当前 dev / 生产部署均在 +08:00 时区，跨时区部署时再处理；不在代码里加 TODO 以避免噪声。
+- [x] [Review][Patch] Top 用户口径包含完全不活跃用户 [AdminMapper.xml:listTopActiveUsers] — `from user LEFT JOIN ...` 之前没有过滤注册即返回，极端情况下会包含 score=0 的死用户。2026-05-31 评审决策：**应用 patch（A2）**，SQL 加 `where n.note_count is not null or c.comment_count is not null`，让 LEFT JOIN 后两个聚合子查询的 user_id 至少有一个匹配上才保留，筛掉「注册但 0 笔记 0 评论」的用户；后端 37/37 全绿。
+- [x] [Review][Defer] 「活跃用户占比」措辞容易误导 [AdminStatsContentHealthVO.activeUserRatio] — deferred；分母是历史总注册（含未登录用户），分子是近 30 天有发笔记或评论的去重用户。命名上看似「活跃 / 在册」，实际是「活跃 / 历史总注册」。当前不影响功能，仅在文档措辞层面可以补充注解。
