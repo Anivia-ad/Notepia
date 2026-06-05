@@ -73,9 +73,12 @@ export function usePersonalCenter() {
     void loadUserNotes()
   })
 
-  function refreshUserNotes() {
-    void loadUserNotes()
-    void loadUserStats()
+  function removeUserNote(id: number) {
+    notes.value = notes.value.filter((note) => note.id !== id)
+  }
+
+  async function refreshUserNotes() {
+    await Promise.all([loadUserNotes(), loadUserStats()])
   }
 
   return {
@@ -83,6 +86,7 @@ export function usePersonalCenter() {
     hasNotes,
     notes,
     notesLoading,
+    removeUserNote,
     refreshUserNotes,
     roleLabel,
     searchQuery,

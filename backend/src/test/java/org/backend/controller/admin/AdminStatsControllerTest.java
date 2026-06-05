@@ -18,16 +18,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Story 7.2：后台更丰富图表。
- *
+ * <p>
  * 用 standaloneSetup 直接挂 controller，配合 Mockito mock service。鉴权层
  * 的覆盖见 JwtTokenAdminInterceptorTest，本测试只关心 controller 与 service 的契约
  * 以及 GlobalExceptionHandler 对 BusinessException 的翻译。

@@ -81,6 +81,7 @@ const {
   hasNotes,
   notes,
   notesLoading,
+  removeUserNote,
   refreshUserNotes,
   roleLabel,
   searchQuery,
@@ -114,8 +115,9 @@ const deleteNote = async (id: number) => {
     })
 
     await deleteNoteApi(id)
+    removeUserNote(id)
     ElMessage.success('笔记删除成功')
-    refreshUserNotes()
+    await refreshUserNotes()
   } catch (error) {
     if (error !== 'cancel') {
       const msg = error instanceof Error ? error.message : '删除失败，请重试'

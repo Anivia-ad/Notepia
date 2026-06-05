@@ -92,4 +92,9 @@
         delete from comment
         where id = #{id}
     </delete>
+
+    <delete id="deleteByNoteId">
+        delete from comment
+        where note_id = #{noteId}
+    </delete>
 </mapper>
