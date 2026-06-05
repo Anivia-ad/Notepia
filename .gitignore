@@ -30,3 +30,13 @@ replay_pid*.log
 /node_modules/
 /package.json
 /package-lock.json
+
+# Local deploy bundles and generated frontend packages
+/docker配置/
+
+# Screenshot evidence and browser automation artifacts
+/.playwright-mcp/
+/docs/**/screenshot/
+/docs/**/screenshots/
+/docs/**/效果截图/
+/docs/**/screenshot.zip

@@ -193,6 +193,7 @@ function handleSearchFocus() {
 .global-search {
   position: relative;
   flex: 1 1 420px;
+  min-width: 0;
   max-width: 560px;
 }
 
@@ -284,6 +285,7 @@ function handleSearchFocus() {
 
 @media (max-width: 640px) {
   .global-search {
+    flex: 0 1 auto;
     width: 100%;
     max-width: none;
   }

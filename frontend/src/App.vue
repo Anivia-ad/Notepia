@@ -229,14 +229,23 @@ nav a.router-link-active {
 
 @media (max-width: 640px) {
   .app-header {
-    align-items: flex-start;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 12px;
   }
 
   .header-right {
-    width: 100%;
+    grid-column: 2 / -1;
+    width: auto;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .app-header :deep(.global-search) {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .username {

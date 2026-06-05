@@ -50,7 +50,7 @@ const { toggleChineseMode, toggleTheme } = uiPreferences
 .app-floating-tools {
   position: fixed;
   right: 24px;
-  bottom: 24px;
+  bottom: 96px;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -101,7 +101,7 @@ const { toggleChineseMode, toggleTheme } = uiPreferences
 @media (max-width: 640px) {
   .app-floating-tools {
     right: 14px;
-    bottom: 16px;
+    bottom: 80px;
     gap: 8px;
   }
 
