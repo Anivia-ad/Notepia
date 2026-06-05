@@ -8,6 +8,9 @@ import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
+import org.backend.mapper.AiChatMessageMapper;
+import org.backend.mapper.AiChatSessionMapper;
+import org.backend.mapper.CommentMapper;
 import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.NoteService;
@@ -35,6 +38,15 @@ public class NoteServiceImpl implements NoteService {
 
     @Autowired
     private CourseMapper courseMapper;
+
+    @Autowired
+    private CommentMapper commentMapper;
+
+    @Autowired
+    private AiChatMessageMapper aiChatMessageMapper;
+
+    @Autowired
+    private AiChatSessionMapper aiChatSessionMapper;
 
     @Autowired
     private NoteCacheService noteCacheService;
@@ -211,6 +223,8 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException("无权限删除该笔记");
         }
 
+        deleteNoteRelations(id);
+
         int affectedRows = noteMapper.deleteById(id);
         if (affectedRows == 0) {
             throw new BusinessException("删除笔记失败");
@@ -244,6 +258,8 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException("笔记不存在");
         }
 
+        deleteNoteRelations(id);
+
         int affectedRows = noteMapper.deleteById(id);
         if (affectedRows == 0) {
             throw new BusinessException("删除笔记失败");
@@ -262,6 +278,12 @@ public class NoteServiceImpl implements NoteService {
         if (ObjectUtil.isNull(id) || id < 1) {
             throw new BusinessException(message);
         }
+    }
+
+    private void deleteNoteRelations(Integer id) {
+        aiChatMessageMapper.deleteByNoteId(id);
+        aiChatSessionMapper.deleteByNoteId(id);
+        commentMapper.deleteByNoteId(id);
     }
 
     private int normalizePage(Integer page) {

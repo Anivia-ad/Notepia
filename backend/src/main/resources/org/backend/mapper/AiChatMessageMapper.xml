@@ -57,4 +57,11 @@
         ) recent_messages
         order by create_time asc, id asc
     </select>
+
+    <delete id="deleteByNoteId">
+        delete m
+        from ai_chat_message m
+        join ai_chat_session s on m.session_id = s.id
+        where s.note_id = #{noteId}
+    </delete>
 </mapper>

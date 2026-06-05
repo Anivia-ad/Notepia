@@ -27,4 +27,6 @@ public interface AiChatSessionMapper {
     int deleteByIdForUserAndNote(@Param("id") Integer id,
                                  @Param("noteId") Integer noteId,
                                  @Param("userId") Integer userId);
+
+    int deleteByNoteId(Integer noteId);
 }

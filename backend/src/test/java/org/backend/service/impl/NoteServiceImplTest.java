@@ -3,9 +3,11 @@ package org.backend.service.impl;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.CurrentUser;
 import org.backend.exception.BusinessException;
+import org.backend.mapper.AiChatMessageMapper;
+import org.backend.mapper.AiChatSessionMapper;
+import org.backend.mapper.CommentMapper;
 import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
-import org.backend.service.impl.NoteCacheService;
 import org.backend.utils.UserContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,10 +16,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.InOrder;
 
 /**
  * NoteServiceImpl 归属校验核心断言（Story 3.2 / 3.3 安全性的命脉）：
@@ -32,6 +36,9 @@ class NoteServiceImplTest {
 
     private final NoteMapper noteMapper = mock(NoteMapper.class);
     private final CourseMapper courseMapper = mock(CourseMapper.class);
+    private final CommentMapper commentMapper = mock(CommentMapper.class);
+    private final AiChatMessageMapper aiChatMessageMapper = mock(AiChatMessageMapper.class);
+    private final AiChatSessionMapper aiChatSessionMapper = mock(AiChatSessionMapper.class);
     private final NoteCacheService noteCacheService = mock(NoteCacheService.class);
 
     private NoteServiceImpl noteService;
@@ -41,6 +48,9 @@ class NoteServiceImplTest {
         noteService = new NoteServiceImpl();
         ReflectionTestUtils.setField(noteService, "noteMapper", noteMapper);
         ReflectionTestUtils.setField(noteService, "courseMapper", courseMapper);
+        ReflectionTestUtils.setField(noteService, "commentMapper", commentMapper);
+        ReflectionTestUtils.setField(noteService, "aiChatMessageMapper", aiChatMessageMapper);
+        ReflectionTestUtils.setField(noteService, "aiChatSessionMapper", aiChatSessionMapper);
         ReflectionTestUtils.setField(noteService, "noteCacheService", noteCacheService);
         UserContextHolder.clear();
     }
@@ -80,6 +90,21 @@ class NoteServiceImplTest {
                 () -> noteService.delete(42));
         assertEquals("无权限删除该笔记", ex.getMessage());
         verify(noteMapper, never()).deleteById(42);
+    }
+
+    @Test
+    void deleteShouldRemoveOwnedNoteAfterRelations() {
+        UserContextHolder.set(new CurrentUser(7, 0));
+        when(noteMapper.selectUserIdById(42)).thenReturn(7);
+        when(noteMapper.deleteById(42)).thenReturn(1);
+
+        noteService.delete(42);
+
+        InOrder inOrder = inOrder(aiChatMessageMapper, aiChatSessionMapper, commentMapper, noteMapper);
+        inOrder.verify(aiChatMessageMapper).deleteByNoteId(42);
+        inOrder.verify(aiChatSessionMapper).deleteByNoteId(42);
+        inOrder.verify(commentMapper).deleteByNoteId(42);
+        inOrder.verify(noteMapper).deleteById(42);
     }
 
     // ────────── update ──────────

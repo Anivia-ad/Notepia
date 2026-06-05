@@ -15,4 +15,6 @@ public interface AiChatMessageMapper {
 
     List<AiChatMessageVO> selectRecentSuccessful(@Param("sessionId") Integer sessionId,
                                                  @Param("limit") Integer limit);
+
+    int deleteByNoteId(Integer noteId);
 }

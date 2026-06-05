@@ -74,4 +74,9 @@
           and note_id = #{noteId}
           and user_id = #{userId}
     </delete>
+
+    <delete id="deleteByNoteId">
+        delete from ai_chat_session
+        where note_id = #{noteId}
+    </delete>
 </mapper>
