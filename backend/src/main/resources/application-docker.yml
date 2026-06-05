@@ -1,0 +1,13 @@
+# 容器化部署 profile：所有可变项均通过环境变量注入（compose 已设置）
+# 此文件只放与 dev 不同的部分，敏感信息一律不要写死
+
+mybatis:
+  configuration:
+    # 容器里关掉 SQL stdout，避免日志爆量
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    map-underscore-to-camel-case: true
+
+logging:
+  level:
+    root: INFO
+    org.backend: INFO

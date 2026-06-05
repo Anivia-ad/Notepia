@@ -21,10 +21,10 @@ spring:
       chat: openai
     openai:
       api-key: ${AI_API_KEY:}
-      base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+      base-url: ${AI_BASE_URL:https://maas-api.cn-huabei-1.xf-yun.com/v2}
       chat:
-        completions-path: ${AI_COMPLETIONS_PATH:/chat/completions}
-        model: ${AI_MODEL:qwen-plus}
+#        completions-path: ${AI_COMPLETIONS_PATH:/v1/chat/completions}
+        model: ${AI_MODEL:xop35qwen2b}
         temperature: 0.2
 
   # 数据库连接池

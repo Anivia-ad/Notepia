@@ -35,7 +35,7 @@
 ## 测试覆盖（按 Epic / Story 分类）
 
 > 状态来源：`_bmad-output/implementation-artifacts/sprint-status.yaml`。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。
-> 用例数 = 每个 `@Test` / `test(...)` 的条数，全部用例最近一次 `mvn test -Dtest='!BackendApplicationTests'` 后端 32 条全绿，`pnpm test:run` 前端 20 条全绿。
+> 用例数 = 每个 `@Test` / `test(...)` 的条数，全部用例最近一次 `mvn test -Dtest='!BackendApplicationTests'` 后端 37 条全绿，`pnpm test:run` 前端 30 条全绿。
 
 ### Epic 1：认证与授权基础
 
@@ -77,7 +77,7 @@
 | Story | 状态 | 测试覆盖 |
 |---|---|---|
 | 5.1 admin 路由空间与布局 | done | — 暂无专属测试（依赖 Story 1.3 的 `JwtTokenAdminInterceptorTest`） |
-| 5.2 后台统计与仪表盘 | done | — 暂无专属测试（数字格式化由通用工具 `format.spec.ts` 覆盖） |
+| 5.2 后台统计与仪表盘 | done | — 暂无专属测试（数字格式化由通用工具 `format.spec.ts` 覆盖；图表入参归一化由 `admin-stats.spec.ts`（Story 7.2）覆盖） |
 | 5.3 管理员删除笔记 | done | `backend/src/test/java/org/backend/controller/admin/AdminNoteControllerTest.java` — standaloneSetup + GlobalExceptionHandler，mock `NoteService.adminDelete`，覆盖删除成功、`BusinessException("笔记不存在")` 透传，2 条用例 |
 | 5.4 管理员删除评论 | done | `backend/src/test/java/org/backend/controller/admin/AdminCommentControllerTest.java` — 同上模式，mock `CommentService.adminDelete`，覆盖删除成功、`BusinessException("评论不存在")` 透传，2 条用例 |
 
@@ -94,9 +94,9 @@
 | Story | 状态 | 测试文件 | 用例数 |
 |---|---|---|---|
 | 7.1 后台课程 CRUD | done | — 暂无专属测试 | — |
-| 7.2 后台更丰富图表 | backlog | — 未启动 | — |
-| 7.3 全局异常处理优化（后端段） | ready-for-dev | `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` — `standaloneSetup` + 内嵌 `TestController`，覆盖每个 `@ExceptionHandler`（method not supported / type mismatch / not readable / no handler / max upload / media type / missing param / missing part / 兜底 traceId 等） | 9（具体条数随 handler 增减） |
-| 7.3 全局异常处理优化（前端段） | ready-for-dev | `frontend/src/utils/__tests__/request.spec.ts` — `extractErrorMessage`，覆盖：后端 message 优先 / ECONNABORTED / Network Error / 502 / 503 / 504 / 500 走兜底 / 未知形态 | 7 |
+| 7.2 后台更丰富图表 | done | `backend/src/test/java/org/backend/controller/admin/AdminStatsControllerTest.java` — standaloneSetup + GlobalExceptionHandler，mock `AdminStatsService`，覆盖 `/api/admin/stats` overview 成功、`/stats/timeline` 成功并透传 range 参数、timeline range 非法走 `BusinessException`、`/stats/top-users` 默认 limit、`/stats/content-health` 缺数据时零值兜底；前端 `frontend/src/utils/__tests__/admin-stats.spec.ts` — 直接测 `buildTimelineSeries` / `buildTopUserSeries` / `buildContentHealthDisplay` 的归一化（null/空数组、字段缺失或非数字、用户名空串 fallback、`activeUserRatio` 转百分比保留 1 位小数、NaN 回退 0） | 后端 5 + 前端 10 |
+| 7.3 全局异常处理优化（后端段） | review | `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` — `standaloneSetup` + 内嵌 `TestController`，覆盖每个 `@ExceptionHandler`（method not supported / type mismatch / not readable / no handler / max upload / media type / missing param / missing part / 兜底 traceId 等） | 9（具体条数随 handler 增减） |
+| 7.3 全局异常处理优化（前端段） | review | `frontend/src/utils/__tests__/request.spec.ts` — `extractErrorMessage`，覆盖：后端 message 优先 / ECONNABORTED / Network Error / 502 / 503 / 504 / 500 走兜底 / 未知形态 | 7 |
 | 7.4 拖拽式 Markdown 导入 | done | — 暂无专属测试 | — |
 
 ### 跨 Epic 通用工具
@@ -104,6 +104,7 @@
 | 文件 | 测试目标 | 用例数 | 被哪些 Epic 间接依赖 |
 |---|---|---|---|
 | `frontend/src/utils/__tests__/format.spec.ts` | `formatCompactNumber`（万级 / 千级 / 兜底 / 临界 1000 / 临界 10000 / 9999 舍入至 10.0k）+ `formatDisplayDate`（null / undefined / 空串 / 自定义 fallback / 非法日期 / Date 对象 / ISO 字符串带时区） | 13 | Epic 2 笔记列表与详情；Epic 5 仪表盘统计卡片 |
+| `frontend/src/utils/__tests__/admin-stats.spec.ts` | `buildTimelineSeries` / `buildTopUserSeries` / `buildContentHealthDisplay` 三个图表入参归一化函数：null / 空数组兜底、字段缺失或非数字回退 0、保留后端排序、用户名空串 fallback 到「匿名」、`activeUserRatio` 转百分比保留 1 位小数 | 10 | Epic 5 仪表盘 + Epic 7.2 多维度图表 |
 
 ### 冒烟测试（不归属具体 Story）
 

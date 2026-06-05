@@ -1,0 +1,124 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="第 1 页" id="N2OFubsM9HjT2l3Bnm77">
+    <mxGraphModel dx="934" dy="663" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SYS" parent="1" style="shape=rect;html=1;verticalAlign=top;fontStyle=1;fillColor=none;strokeWidth=2;spacingTop=10;fontColor=#333333;" value="校园 Markdown 笔记共享社区" vertex="1">
+          <mxGeometry height="640" width="520" x="180" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC1" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-01 身份与账号管理" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC2" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-02 课程与笔记浏览" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC3" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-03 笔记创作与维护" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC4" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-04 评论互动" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC5" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-05 后台内容治理" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC6" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-06 AI 学习助手" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="BUC7" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#3b82f6;strokeWidth=1.5;fontColor=#1e3a8a;" value="BUC-07 后台课程维护" vertex="1">
+          <mxGeometry height="50" width="160" x="60" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="SH_CODE" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f3f0ff;strokeColor=#7c3aed;strokeWidth=1.5;fontColor=#4c1d95;" value="UC-1.X-04 发送邮箱验证码" vertex="1">
+          <mxGeometry height="50" width="180" x="300" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="SH_VIEW" parent="SYS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f3f0ff;strokeColor=#7c3aed;strokeWidth=1.5;fontColor=#4c1d95;" value="UC-2.4-01 笔记浏览量记录" vertex="1">
+          <mxGeometry height="50" width="180" x="300" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="Anon" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#fef6e4;strokeColor=#f5a623;strokeWidth=1.5;fontColor=#333333;" value="匿名访客" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Student" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#fef6e4;strokeColor=#f5a623;strokeWidth=1.5;fontColor=#333333;" value="学生" vertex="1">
+          <mxGeometry height="60" width="30" x="50" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="Admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#fef6e4;strokeColor=#f5a623;strokeWidth=1.5;fontColor=#333333;" value="管理员" vertex="1">
+          <mxGeometry height="60" width="30" x="760" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="E1" edge="1" parent="1" source="Anon" style="endArrow=none;html=1;edgeStyle=none;" target="BUC1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E2" edge="1" parent="1" source="Anon" style="endArrow=none;html=1;edgeStyle=none;" target="BUC2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E3" edge="1" parent="1" source="Anon" style="endArrow=none;html=1;edgeStyle=none;" target="BUC4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E4" edge="1" parent="1" source="Student" style="endArrow=none;html=1;edgeStyle=none;" target="BUC1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E5" edge="1" parent="1" source="Student" style="endArrow=none;html=1;edgeStyle=none;" target="BUC2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E6" edge="1" parent="1" source="Student" style="endArrow=none;html=1;edgeStyle=none;" target="BUC3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E7" edge="1" parent="1" source="Student" style="endArrow=none;html=1;edgeStyle=none;" target="BUC4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E8" edge="1" parent="1" source="Student" style="endArrow=none;html=1;edgeStyle=none;" target="BUC6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E9" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E10" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E11" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E12" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E13" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E14" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="E15" edge="1" parent="1" source="Admin" style="endArrow=none;html=1;edgeStyle=none;" target="BUC7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="D1" edge="1" parent="1" source="BUC1" style="endArrow=open;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=1;labelBackgroundColor=#ffffff;" target="SH_CODE" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="D2" edge="1" parent="1" source="BUC3" style="endArrow=open;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=1;labelBackgroundColor=#ffffff;" target="SH_CODE" value="«include»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="430" y="275" />
+              <mxPoint x="430" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D3" edge="1" parent="1" source="BUC2" style="endArrow=open;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=1;labelBackgroundColor=#ffffff;" target="SH_VIEW" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="D4" edge="1" parent="1" source="BUC5" style="endArrow=open;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=1;labelBackgroundColor=#ffffff;" target="BUC1" value="«include» 管理员身份">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="435" />
+              <mxPoint x="210" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D5" edge="1" parent="1" source="BUC7" style="endArrow=open;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=1;labelBackgroundColor=#ffffff;" target="BUC1" value="«include» 管理员身份">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="595" />
+              <mxPoint x="190" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

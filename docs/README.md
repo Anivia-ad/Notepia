@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-05-27；本轮复核确认 `Story 6.1` 基于笔记内容的 AI 对话与 `Story 6.2` 学习总结均已纳入当前代码现实，`Epic 6` 维持 `in-progress`，主线下一条 Story 明确切换为 `Story 6.3` Markmap 思维导图渲染。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-06-02；本轮复核确认 `Story 6.3` Markmap 思维导图、`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已纳入当前代码现实：`Epic 6` 已 `done`，`Epic 7` 维持 `in-progress`；当前无新的 `ready-for-dev` Story，下一条应优先处理 `Story 7.2` 的 code review。
 
 ## 知识地图
 
@@ -34,6 +34,7 @@
 - 看当前认证与权限进度：`docs/architecture/auth-and-rbac.md`
 - 看目标产品需求：`docs/product-specs/campus-notes-prd.md`
 - 看接口现状与规划：`docs/references/api-contracts.md`
+- 看 GitHub 第三方登录实现：`docs/references/github-oauth-login.md`
 - 看角色与权限矩阵：`docs/references/permissions-matrix.md`
 - 看自定义工具与组件用法：`docs/references/utils-and-components.md`
 - 看新机器如何用 mise 安装并启动项目：`docs/references/mise-setup.md`

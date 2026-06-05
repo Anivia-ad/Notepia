@@ -132,8 +132,8 @@
 当前状态：
 - `Story 6.1` 基于笔记内容的 AI 对话已按当前代码事实落地，包含 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板。
 - `Story 6.2` 学习总结生成已按当前实现口径完成：用户可在同一 AI 会话中直接要求模型总结当前笔记，且前后端联调测试已通过；当前不再强制新增独立 `/summary` 接口。
-- `Story 6.3` Markmap 思维导图渲染尚未实现，当前作为下一条 ready-for-dev Story。
-- Sprint 状态现已调整为 `epic-6 = in-progress`、`6-1-note-ai-chat = done`、`6-2-note-summary = done`、`6-3-mindmap-rendering = ready-for-dev`。
+- `Story 6.3` Markmap 思维导图渲染已按当前代码事实完成，前端已通过 `NoteMindmapPanel.vue` + `markmap-lib/view` 渲染思维导图，后端已提供 `POST /api/user/note/{id}/ai/mindmap`。
+- Sprint 状态现已调整为 `epic-6 = done`、`6-1-note-ai-chat = done`、`6-2-note-summary = done`、`6-3-mindmap-rendering = done`。
 
 依赖关系：
 - 强依赖 Epic 2 的笔记详情与内容读取
@@ -157,9 +157,9 @@
 当前状态：
 - `Story 7.1` 后台课程 CRUD 已按当前代码事实落地，后台课程页已接入真实列表、新增、编辑、单删与批量删除。
 - `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实落地，发布页已支持拖入 `.md` / `.markdown` 文件并回填编辑器。
-- `Story 7.2` 当前只有 `Story 5.2` 留下的基础统计图表，尚未进入“更丰富图表”的实现范围。
-- `Story 7.3` 当前已有 `GlobalExceptionHandler` 和前端统一请求错误处理基础，但还未形成单独收尾验收。
-- 因此 Sprint 状态应视为 `epic-7 = in-progress`，但当前推荐下一条 Story 仍优先推进 `Story 6.3`。
+- `Story 7.2` 已按当前代码事实实现并进入 `review`：后台仪表盘已扩展为 `overview / timeline / top-users / content-health` 四段式工作区，并补齐 `AdminStatsControllerTest` + `admin-stats.spec.ts`。
+- `Story 7.3` 已按当前代码事实实现并进入 `review`：`GlobalExceptionHandler` 收拢常见 Spring MVC 异常与兜底 traceId，前端统一复用 `extractErrorMessage(error)`，并有 `GlobalExceptionHandlerTest` + `request.spec.ts` 覆盖。
+- 因此 Sprint 状态应视为 `epic-7 = in-progress`，当前没有新的 `ready-for-dev` Story；下一条应优先处理 `Story 7.2` code review。
 
 依赖关系：
 - 课程 CRUD 依赖 Epic 1 的管理员保护和 Epic 2 的课程数据模型

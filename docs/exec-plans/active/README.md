@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-05-31 重新复核：(1) 测试基建一次性落地（前端 vitest + jsdom，后端 6 个 controller / service 测试类）；(2) `Story 7.3` 全局异常处理优化扫尾 follow-up — `EmailVerificationServiceImpl#sendEmail` 删除冗余 `MailException` try-catch，让异常冒泡到 `GlobalExceptionHandler.handleMailException`（消息与日志等价）；(3) `Story 7.2` 后台更丰富图表主体已落地：`AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`DashboardView.vue` 改造为四段式工作区，`AdminLayout.vue` 视觉对齐 RuoYi-Vue-Plus；`@CacheEvict key='overview'` 8 处全部切换为 `allEntries = true`；后端 37/37、前端 30/30 全绿，type-check / build 通过；故事状态 `ready-for-dev` → `review`。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
+`/docs` active 执行计划已于 2026-06-02 重新复核：`Story 6.3`、`Story 7.2`、`Story 7.3` 的代码事实、测试基建和 active 计划已重新对齐。当前已确认 `Story 6.3` 思维导图渲染完成并关闭 deferred work；`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已实现并进入 `review`；前端 vitest + jsdom、后端轻量 controller / service / advice 测试均已落地。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -28,12 +28,13 @@
 - [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（最近完成的 Story，状态 `review`，负责把后台仪表盘扩展为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表，并视觉对齐 RuoYi-Vue-Plus）
 
 当前推荐下一个动作：
-- 进入 `Story 7.4` 拖拽式 Markdown 导入或下一条尚未实现的 Sprint Story；如需启动新主线，先生成对应 Story 文件再实施。
+- 优先执行 `Story 7.2` 后台更丰富图表的 code review；当前 `review` 队列按 Story 顺序应先处理 `7.2`，再处理 `7.3`。
+- 如需继续开新实现主线，先完成 `Story 7.2` / `Story 7.3` 验收，再生成新的 Story 文件进入开发。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续 Story 7.x 实现时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
+- `Story 7.2` 后台更丰富图表（`review`，2026-05-31 主体落地，当前为下一条优先验收 Story）。
 - `Story 7.3` 全局异常处理优化（`review`，2026-05-31 已通过 BMAD code review，含扫尾 follow-up）。
-- `Story 7.2` 后台更丰富图表（`review`，2026-05-31 主体落地，等待 code review）。
 
 当前进行中 Story：
 - 暂无。

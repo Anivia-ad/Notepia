@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/target
+**/.git
+**/.idea
+**/.vscode
+**/*.log
+**/coverage
+**/.DS_Store
+**/.serena
+**/.bmad
+**/_bmad-output
+**/openspec
+**/docs

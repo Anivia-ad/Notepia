@@ -238,15 +238,16 @@ Markdown 导入状态：
 
 当前待验收 Story：
 
-- 暂无。
+- Story 7.2 后台更丰富图表（`review`）。
+- Story 7.3 全局异常处理优化（`review`）。
 
 当前 ready-for-dev Story：
 
-- Story 6.3 思维导图渲染。
+- 暂无。
 
-当前下一条具体功能 Story：
+当前下一条具体 Story：
 
-- Story 6.3 思维导图渲染：复用已落地的 Spring AI、笔记内容读取、AI 会话问答和总结能力，生成适合 Markmap.js 渲染的笔记结构大纲并在前端展示。
+- Story 7.2 后台更丰富图表（`review`）：当前没有新的实现型 `ready-for-dev` Story，优先完成 `review` 队列中编号最靠前的 Story 7.2；待其验收关闭后继续处理 Story 7.3。
 
 原因：
 
@@ -278,6 +279,8 @@ Markdown 导入状态：
 - 2026-05-17：重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/*`，也没有详情页 AI 面板；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，状态继续保持 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
 - 2026-05-27：重新复核当前代码与 Sprint 状态，确认 `Story 6.1` 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口；当时剩余未完成的高优先级主线切换为 `Story 6.2` 学习总结生成，`Story 6.3` Markmap 思维导图排在总结之后。
 - 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，下一条具体功能 Story 切换为 `Story 6.3` Markmap 思维导图渲染。
+- 2026-05-28：重新复核 `UserNoteAiController`、`AiNoteServiceImpl`、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue` 与 `frontend/src/composables/useNoteMindmap.ts`，确认 `Story 6.3` 已按当前代码事实落地；Sprint 状态应视为 `epic-6 = done`、`6-3-mindmap-rendering = done`。
+- 2026-05-31：重新复核 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminStatsControllerTest` 与 `frontend/src/utils/__tests__/admin-stats.spec.ts`，确认 `Story 7.2` 已实现并进入 `review`；同日复核 `GlobalExceptionHandler`、`frontend/src/utils/request.ts`、`GlobalExceptionHandlerTest` 与 `request.spec.ts`，确认 `Story 7.3` 已实现并进入 `review`。当前无新的 `ready-for-dev` Story，下一条应优先处理 `Story 7.2` 验收。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议
