@@ -1,5 +1,7 @@
 # Story 6.1 AI 学习助手 — 技术调查报告
 
+> **2026-06-14 状态校正：** 本报告是 2026-05-27 针对 Story 6.1 的历史调查快照。后续 `Story 6.2` 已通过同一 AI 会话能力完成学习总结验收，`Story 6.3` 已新增 `POST /api/user/note/{id}/ai/mindmap` 并通过前端 Markmap 面板渲染落地。当前 Sprint 主状态以 `docs/exec-plans/active/README.md`、Sprint Plan、Story Order 与 Story 完成跟踪表为准。
+
 > **调查类型：** 代码探索（Area Exploration）  
 > **调查范围：** Story 6.1 — 基于笔记内容的 AI 对话  
 > **调查日期：** 2026-05-27  
@@ -39,7 +41,7 @@ Notepia 项目已全面实现 Story 6.1 的 AI 学习助手功能，**且超出�
 | 属性 | 内容 |
 |------|------|
 | **目标** | 在笔记详情页补齐 AI 学习助手主入口 |
-| **Story 状态** | `ready-for-dev`（文档未更新，实际已实现） |
+| **Story 状态** | `done`（2026-06-14 状态校正；本报告正文保留 2026-05-27 调查语境） |
 | **包含** | 笔记内容读取、AI 提问接口、请求 DTO/响应 VO、Spring AI 编排、约束性回答、前端 AI 入口 |
 | **明确排除** | ~~多轮会话持久化~~、~~流式输出~~、用量统计、跨笔记检索、思维导图、总结接口 |
 
@@ -759,14 +761,14 @@ Story 6.1 AI 学习助手的实现**质量良好、架构清晰**。代码遵循
 | 🟢 P2 | 进行 prompt injection 安全测试 | H2 |
 | 🟢 P2 | 评估 `Ctrl+B` 快捷键冲突风险 | D3 |
 
-### 11.3 未实现的 Story 6 能力（路线图参考）
+### 11.3 Story 6 后续状态（路线图参考）
 
-根据产品文档，以下 AI 能力已规划但未实现：
+2026-06-14 复核后，Story 6 当前状态如下：
 
 | 功能 | 状态 |
 |------|------|
-| `POST /api/user/note/{id}/ai/summary` — 学习总结 | ❌ 未实现 |
-| `POST /api/user/note/{id}/ai/mindmap` — 思维导图生成 | ❌ 未实现 |
+| 学习总结 | ✅ 已通过同一 AI 会话能力完成验收；当前不强制新增独立 summary 接口 |
+| `POST /api/user/note/{id}/ai/mindmap` — 思维导图生成 | ✅ 已实现，前端通过 `NoteMindmapPanel.vue` + Markmap 渲染 |
 | 用量统计 | ❌ 未实现 |
 | 跨笔记检索 | ❌ 未实现 |
 | 课程级知识库 | ❌ 未实现 |

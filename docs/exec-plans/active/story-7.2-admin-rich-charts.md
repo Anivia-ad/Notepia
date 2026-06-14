@@ -6,7 +6,7 @@ baseline_commit: HEAD
 
 ## 状态
 
-`review`
+`done`
 
 ## 目标
 
@@ -251,6 +251,7 @@ claude-opus-4.7-thinking[1M]
 
 - 2026-05-31：完成 Story 7.2 后台更丰富图表主体实现。后端 `AdminStatsController` 扩展为 4 条只读端点（`overview / timeline / top-users / content-health`），`AdminMapper.xml` 新增 6 条聚合 SQL，`AdminStatsServiceImpl` 在应用层补齐 timeline 缺失日期并做 `range` / `limit` 白名单校验；8 处 `@CacheEvict key = "'overview'"` 全部切换为 `allEntries = true`，确保新增缓存项随写路径同步失效。前端 `DashboardView.vue` 改造为四段式工作区（KPI / 内容增长趋势 / Top 活跃用户 + 课程分布 / 内容健康度），数据归一化抽到 `utils/admin-stats.ts` 纯函数层；`AdminLayout.vue` 通过 scoped CSS 视觉对齐 RuoYi-Vue-Plus，菜单数据与路由不变。新增 `AdminStatsControllerTest` 5 条 + `admin-stats.spec.ts` 10 条用例；后端 37/37、前端 30/30 全绿，type-check / build 通过。故事状态 `ready-for-dev` → `review`。
 - 2026-05-31：通过 BMAD code review 三层对抗式评审（Blind Hunter / Edge Case Hunter / Acceptance Auditor），发现 2 条 decision-needed + 1 条 defer。评审收尾：(C1) 时区一致性接受风险延后处理；(A2) `AdminMapper.xml#listTopActiveUsers` 加 `where n.note_count is not null or c.comment_count is not null` 筛掉「注册但 0 笔记 0 评论」的死用户；后端 37/37 全绿。
+- 2026-06-14：项目收口复核确认 Story 7.2 代码、测试、文档和 review follow-up 均已完成，故事状态 `review` → `done`。
 
 ## Review Findings
 

@@ -34,7 +34,7 @@
 
 ## 测试覆盖（按 Epic / Story 分类）
 
-> 状态来源：`_bmad-output/implementation-artifacts/sprint-status.yaml`。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。
+> 状态来源：`docs/exec-plans/active/README.md`、Sprint Plan、Story Order 与 Story 完成跟踪表交叉核对；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已移出版本控制。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。
 > 用例数 = 每个 `@Test` / `test(...)` 的条数，全部用例最近一次 `mvn test -Dtest='!BackendApplicationTests'` 后端 37 条全绿，`pnpm test:run` 前端 30 条全绿。
 
 ### Epic 1：认证与授权基础
@@ -95,8 +95,8 @@
 |---|---|---|---|
 | 7.1 后台课程 CRUD | done | — 暂无专属测试 | — |
 | 7.2 后台更丰富图表 | done | `backend/src/test/java/org/backend/controller/admin/AdminStatsControllerTest.java` — standaloneSetup + GlobalExceptionHandler，mock `AdminStatsService`，覆盖 `/api/admin/stats` overview 成功、`/stats/timeline` 成功并透传 range 参数、timeline range 非法走 `BusinessException`、`/stats/top-users` 默认 limit、`/stats/content-health` 缺数据时零值兜底；前端 `frontend/src/utils/__tests__/admin-stats.spec.ts` — 直接测 `buildTimelineSeries` / `buildTopUserSeries` / `buildContentHealthDisplay` 的归一化（null/空数组、字段缺失或非数字、用户名空串 fallback、`activeUserRatio` 转百分比保留 1 位小数、NaN 回退 0） | 后端 5 + 前端 10 |
-| 7.3 全局异常处理优化（后端段） | review | `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` — `standaloneSetup` + 内嵌 `TestController`，覆盖每个 `@ExceptionHandler`（method not supported / type mismatch / not readable / no handler / max upload / media type / missing param / missing part / 兜底 traceId 等） | 9（具体条数随 handler 增减） |
-| 7.3 全局异常处理优化（前端段） | review | `frontend/src/utils/__tests__/request.spec.ts` — `extractErrorMessage`，覆盖：后端 message 优先 / ECONNABORTED / Network Error / 502 / 503 / 504 / 500 走兜底 / 未知形态 | 7 |
+| 7.3 全局异常处理优化（后端段） | done | `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` — `standaloneSetup` + 内嵌 `TestController`，覆盖每个 `@ExceptionHandler`（method not supported / type mismatch / not readable / no handler / max upload / media type / missing param / missing part / 兜底 traceId 等） | 9（具体条数随 handler 增减） |
+| 7.3 全局异常处理优化（前端段） | done | `frontend/src/utils/__tests__/request.spec.ts` — `extractErrorMessage`，覆盖：后端 message 优先 / ECONNABORTED / Network Error / 502 / 503 / 504 / 500 走兜底 / 未知形态 | 7 |
 | 7.4 拖拽式 Markdown 导入 | done | — 暂无专属测试 | — |
 
 ### 跨 Epic 通用工具
@@ -120,7 +120,7 @@
 2. **Epic 7.1 后台课程 CRUD** — 与 5.3 / 5.4 同模式，可参考 `AdminNoteControllerTest` / `AdminCommentControllerTest` 给 `AdminCourseController` 各增删改查方法各加 1 条 happy path + BusinessException 透传用例。
 3. **Epic 3.1 发布笔记** — `NoteServiceImpl.create` 当前未覆盖「课程不存在」分支，可仿 `NoteServiceImplTest` 模式补 1 条用例。
 
-新加测试时同步更新本文件「测试覆盖」表格，并在 sprint-status.yaml 对应 Story 的备注中追加测试落地标记。
+新加测试时同步更新本文件「测试覆盖」表格，并同步更新 active 计划、Story Order 与 Story 完成跟踪表；如未来恢复 `sprint-status.yaml` 版本化，再追加对应 Story 的测试落地备注。
 
 ## CI 接入（待办）
 

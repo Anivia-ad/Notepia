@@ -75,6 +75,6 @@
 ## 当前对齐结论
 
 - 2026-05-27 重新核对 `UserNoteAiController`、`AiNoteServiceImpl`、`frontend/src/api/ai.ts`、`useNoteAiChat.ts`、`NoteAiPanel.vue` 与 `NoteDetailView.vue`，确认当前代码已完成 AI 会话历史、SSE 流式问答和通过会话完成的学习总结。
-- 当前代码尚未实现 `POST /api/user/note/{id}/ai/mindmap`，前端也尚未接入 Markmap.js 渲染，因此本 Story 维持 `ready-for-dev`。
-- Epic 6 当前推荐下一条具体功能 Story 明确为本 Story；`Story 7.2` 更丰富的后台图表和 `Story 7.3` 全局异常处理优化继续顺延。
+- 当前代码已实现 `POST /api/user/note/{id}/ai/mindmap`，前端已通过 `NoteMindmapPanel.vue` 接入 Markmap.js 渲染，因此本 Story 已关闭为 `done`。
+- Epic 6 已完成；`Story 7.2` 更丰富的后台图表和 `Story 7.3` 全局异常处理优化也已在 2026-06-14 项目收口复核中关闭为 `done`。
 - 2026-05-28：本 Story 已按上述设计实现并通过 `pnpm type-check` 与 `pnpm build`。后端落地 `MindmapResponse` VO、`AiNoteService.generateMindmap()`、`AiNoteServiceImpl.generateMindmap()` + `sanitizeMindmapMarkdown()` 与 `POST /api/user/note/{id}/ai/mindmap`；前端新增 `frontend/src/composables/useNoteMindmap.ts` 与 `frontend/src/components/notes/NoteMindmapPanel.vue`，`NoteAiPanel.vue` 改造为 ElTabs 同时容纳「AI 对话 / 思维导图」两个子面板，思维导图渲染使用 `markmap-lib` + `markmap-view`，错误以面板内 `el-alert` 展示，思维导图为无状态生成不写库。`docs/references/api-contracts.md`、`_bmad-output/implementation-artifacts/sprint-status.yaml` 与本计划已同步更新；本计划完工后应移交 `docs/exec-plans/completed/`。

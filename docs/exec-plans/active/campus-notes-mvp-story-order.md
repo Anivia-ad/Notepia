@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 和当前项目代码现实整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-06-02 按当前代码、GitHub 第三方登录事实、AI / 后台增强落地情况、Story 7.2 / 7.3 评审状态和下一条 Story 重新复核对齐。
+初版创建于 2026-04-04；2026-06-14 按当前代码、GitHub 第三方登录事实、AI / 后台增强落地情况和项目完成状态重新复核对齐。
 
 ## 排序原则
 - 优先打通最小可运行闭环
@@ -20,7 +20,7 @@
 
 ## 推荐实施顺序
 
-当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4、6.1、6.2、6.3、7.1、7.4 已完成；`Story 7.2` 与 `Story 7.3` 已实现并处于 `review`。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常，拖拽导入交互也已接入。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；GitHub 第三方登录已通过 JustAuth、OAuth 账号绑定表、后端回调 / ticket 交换和前端 `/oauth/callback` 页面落地。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/user/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页、后台评论管理页和后台课程管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`GET /api/admin/stats/timeline`、`GET /api/admin/stats/top-users`、`GET /api/admin/stats/content-health`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`、`GET /api/admin/course`、`GET /api/admin/course/departments`、`POST /api/admin/course/add`、`PUT /api/admin/course/{id}`、`DELETE /api/admin/course/{id}` 与对应前端交互均已落地。2026-05-21 又补齐了一轮后端缓存优化：课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选已接入 Spring Cache，并在写路径补齐缓存失效。Story 6.1 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板；Story 6.2 已通过用户在同一 AI 会话中直接要求总结当前笔记的方式完成，并已通过前后端联调测试；Story 6.3 已补齐 Markmap 思维导图渲染。因此当前没有新的实现型主线，下一条应优先处理 `Story 7.2` code review，随后处理 `Story 7.3`。
+当前进度：Story 1.1、1.2、1.3、1.4、2.1、2.2、2.3、2.4、3.1、3.2、3.3、3.4、3.5、4.1、4.2、5.1、5.2、5.3、5.4、6.1、6.2、6.3、7.1、7.2、7.3、7.4 均已完成。`/note/publish` 发布入口、路由和发布页面已落地，取消发布会清理本机草稿并重置编辑状态；Markdown 文件导入已在发布页落地，合法导入并发布主路径已通过联调，非法扩展名、空文件和读取失败提示手工验收均正常，拖拽导入交互也已接入。Story 3.3 删除链路已在个人中心接入删除确认、真实删除请求、成功提示和列表刷新。注册、找回密码和安全设置均已接入邮箱验证码；前端视图目录已重组为 `views/auth`、`views/courses`、`views/notes`、`views/user`；GitHub 第三方登录已通过 JustAuth、OAuth 账号绑定表、后端回调 / ticket 交换和前端 `/oauth/callback` 页面落地。评论域当前已形成前后端闭环：`GET /api/note/{noteId}/comments` 与 `POST /api/user/comments` 已落地到控制器、Service、Mapper 和详情页评论区。后台统计页、后台笔记管理页、后台评论管理页和后台课程管理页当前也已形成真实业务闭环：`GET /api/admin/stats`、`GET /api/admin/stats/timeline`、`GET /api/admin/stats/top-users`、`GET /api/admin/stats/content-health`、`DELETE /api/admin/note/{id}`、`GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`、`GET /api/admin/course`、`GET /api/admin/course/departments`、`POST /api/admin/course/add`、`PUT /api/admin/course/{id}`、`DELETE /api/admin/course/{id}` 与对应前端交互均已落地。2026-05-21 又补齐了一轮后端缓存优化：课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选已接入 Spring Cache，并在写路径补齐缓存失效。Story 6.1 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板；Story 6.2 已通过用户在同一 AI 会话中直接要求总结当前笔记的方式完成，并已通过前后端联调测试；Story 6.3 已补齐 Markmap 思维导图渲染。课程项目 MVP 开发主线已完成，当前没有新的实现型主线。
 
 认证侧补充状态：GitHub 第三方登录已经正式接入，`/login` 页面展示 GitHub 登录入口，后端通过 JustAuth 完成 GitHub 授权回调并签发本项目 JWT；Google 仍是后续可选 provider。该项属于认证增强体验，不改变当前主线已切到 `Story 6.3`。
 
@@ -61,7 +61,7 @@
 说明：
 - 评论展示和发布已在详情页形成最小互动闭环。
 - `Story 5.1`、`Story 5.2`、`Story 5.3` 与 `Story 5.4` 已按当前代码事实完成，后台治理 MVP 已形成闭环。
-- 当前没有新的实现型主线；优先关闭 `Story 7.2` 与 `Story 7.3` 的评审队列，按 Story 顺序先处理 `Story 7.2`。
+- 当前没有新的实现型主线；课程项目 MVP 开发主线已完成。
 
 ### 第 4 批：后台治理与统计
 17. Story 5.1 后台入口与前端路由保护

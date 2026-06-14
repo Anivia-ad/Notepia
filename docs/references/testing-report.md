@@ -750,7 +750,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserNoteAiController.mindmap`、`useNoteMindmap.ts`、Markmap.js
-**业务说明**：后端基于笔记内容产出结构化 Markdown 大纲，前端用 Markmap.js 把大纲渲染为可缩放的思维导图。让学生从树状视角把握笔记骨架，是 Epic 6 当前主线 Story（参见 `docs/exec-plans/active/story-6.3-note-mindmap.md`）。
+**业务说明**：后端基于笔记内容产出结构化 Markdown 大纲，前端用 Markmap.js 把大纲渲染为可缩放的思维导图。让学生从树状视角把握笔记骨架；该 Story 已按当前代码事实完成，Epic 6 已闭环。
 
 #### 后端 API 测试（ApiFox）
 
@@ -828,7 +828,7 @@ pnpm test:run
 | 用例 | 接口 | 期望 | 截图 |
 |---|---|---|---|
 | 概览数据正常 | `GET /api/admin/stats`（admin token） | `code=1` + `totalUsers / totalNotes / totalComments / activeUserRatio` | `screenshots/epic-7-misc/7.2-overview-apifox-success.png` |
-| 时间维度趋势 | `GET /api/admin/stats/timeline?range=7d`（admin token） | `code=1` + `points[]`，含 `date / newUsers / newNotes` | `screenshots/epic-7-misc/7.2-timeline-apifox-success.png` |
+| 时间维度趋势 | `GET /api/admin/stats/timeline?range=7`（admin token） | `code=1` + `points[]`，含 `date / newUsers / newNotes` | `screenshots/epic-7-misc/7.2-timeline-apifox-success.png` |
 | 时间维度参数非法 | `GET /api/admin/stats/timeline?range=abc` | `code=0` + 业务异常文案 | `screenshots/epic-7-misc/7.2-timeline-apifox-bad-range.png` |
 | Top 用户榜 | `GET /api/admin/stats/top-users` | `code=1` + 按笔记数倒序的用户列表，过滤掉 0 笔记 0 评论 | `screenshots/epic-7-misc/7.2-top-users-apifox-success.png` |
 | 内容健康度 | `GET /api/admin/stats/content-health` | `code=1` + `commentsPerNote / avgViewsPerNote / activeUserRatio` 等比率 | `screenshots/epic-7-misc/7.2-content-health-apifox-success.png` |
@@ -838,7 +838,7 @@ pnpm test:run
 | # | 操作 | 验收点 | 截图 |
 |---|---|---|---|
 | 1 | 访问 `/admin/dashboard` | 四段式工作区可见：概览卡片 + 时间趋势折线 + Top 用户榜 + 内容健康度 | `screenshots/epic-5-admin/7.2-dashboard-page.png` |
-| 2 | 切换时间窗口（7d / 30d / 90d） | 折线图随后端 `points` 重绘 | `screenshots/epic-5-admin/7.2-dashboard-range-switch.png` |
+| 2 | 切换时间窗口（7 / 14 / 30 天） | 折线图随后端 `points` 重绘 | `screenshots/epic-5-admin/7.2-dashboard-range-switch.png` |
 | 3 | 0 笔记 0 评论用户 | 不在 Top 用户榜中出现 | `screenshots/epic-5-admin/7.2-top-users-filter.png` |
 
 #### 后端单元测试
@@ -857,7 +857,7 @@ pnpm test:run
 
 ### Story 7.3：全局异常处理优化
 
-**状态**：review（前后端实现与测试均已落地，当前待验收关闭）
+**状态**：done
 **关键代码**：`GlobalExceptionHandler.java`、`frontend/src/utils/request.ts`、`useNoteMindmap.ts`、`useNoteAiChat.ts`
 **业务说明**：把 Spring 各类常见异常（参数类型、JSON 体、404、方法不被支持、未知异常）统一收敛到 `GlobalExceptionHandler`，并在前端 `request.ts` 拦截器中根据 HTTP 状态码 / 错误形态映射成可读的中文提示和 traceId。让用户与开发者都能拿到“清晰可定位”的错误信息，是稳定性体验的关键一笔。
 

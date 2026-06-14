@@ -144,7 +144,7 @@
 
 ## 9. 当前推荐状态标记
 
-建议使用以下状态管理，并与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 保持一致。当前已确认该状态文件存在，Sprint 状态同步以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
+建议使用以下状态管理。`_bmad-output/implementation-artifacts/sprint-status.yaml` 已自 commit `df2ef33` 起移出版本控制，当前 Sprint 状态以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
 
 - `backlog`
 - `ready-for-dev`
@@ -154,9 +154,9 @@
 
 ## 10. 当前推荐起始 Sprint
 
-当前 Sprint 3：评论 + 管理后台治理已具备可演示闭环；当前主线进入 Sprint 4：AI 学习助手闭环。
+当前 Sprint 5：P1 增强项已完成，课程项目 MVP 开发主线已收口。
 
-截至 2026-05-27 的当前状态：
+截至 2026-06-14 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -238,8 +238,7 @@ Markdown 导入状态：
 
 当前待验收 Story：
 
-- Story 7.2 后台更丰富图表（`review`）。
-- Story 7.3 全局异常处理优化（`review`）。
+- 暂无。
 
 当前 ready-for-dev Story：
 
@@ -247,7 +246,7 @@ Markdown 导入状态：
 
 当前下一条具体 Story：
 
-- Story 7.2 后台更丰富图表（`review`）：当前没有新的实现型 `ready-for-dev` Story，优先完成 `review` 队列中编号最靠前的 Story 7.2；待其验收关闭后继续处理 Story 7.3。
+- 暂无。项目开发主线已完成；如需继续新增能力，先生成新的 Story 文件并同步 active 计划、Story Order 和完成跟踪表。
 
 原因：
 
@@ -280,7 +279,8 @@ Markdown 导入状态：
 - 2026-05-27：重新复核当前代码与 Sprint 状态，确认 `Story 6.1` 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口；当时剩余未完成的高优先级主线切换为 `Story 6.2` 学习总结生成，`Story 6.3` Markmap 思维导图排在总结之后。
 - 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，下一条具体功能 Story 切换为 `Story 6.3` Markmap 思维导图渲染。
 - 2026-05-28：重新复核 `UserNoteAiController`、`AiNoteServiceImpl`、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue` 与 `frontend/src/composables/useNoteMindmap.ts`，确认 `Story 6.3` 已按当前代码事实落地；Sprint 状态应视为 `epic-6 = done`、`6-3-mindmap-rendering = done`。
-- 2026-05-31：重新复核 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminStatsControllerTest` 与 `frontend/src/utils/__tests__/admin-stats.spec.ts`，确认 `Story 7.2` 已实现并进入 `review`；同日复核 `GlobalExceptionHandler`、`frontend/src/utils/request.ts`、`GlobalExceptionHandlerTest` 与 `request.spec.ts`，确认 `Story 7.3` 已实现并进入 `review`。当前无新的 `ready-for-dev` Story，下一条应优先处理 `Story 7.2` 验收。
+- 2026-05-31：重新复核 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminStatsControllerTest` 与 `frontend/src/utils/__tests__/admin-stats.spec.ts`，确认 `Story 7.2` 已实现并进入 `review`；同日复核 `GlobalExceptionHandler`、`frontend/src/utils/request.ts`、`GlobalExceptionHandlerTest` 与 `request.spec.ts`，确认 `Story 7.3` 已实现并进入 `review`。当时无新的 `ready-for-dev` Story，下一步优先处理 `Story 7.2` 验收。
+- 2026-06-14：项目收口复核确认 `Story 7.2` 与 `Story 7.3` 均已关闭为 `done`；`Epic 7 = done`，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

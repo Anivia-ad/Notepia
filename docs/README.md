@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和下一个 Story 更新到 2026-06-02；本轮复核确认 `Story 6.3` Markmap 思维导图、`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已纳入当前代码现实：`Epic 6` 已 `done`，`Epic 7` 维持 `in-progress`；当前无新的 `ready-for-dev` Story，下一条应优先处理 `Story 7.2` 的 code review。
+`/docs` 文档体系已根据当前代码实现进度、Sprint Plan、deferred work、文档漂移和项目完成状态更新到 2026-06-14；本轮复核确认 `Story 6.3` Markmap 思维导图、`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已纳入当前代码现实：`Epic 6`、`Epic 7` 均已 `done`，课程项目 MVP 开发主线已完成。当前没有新的 `ready-for-dev` Story。
 
 ## 知识地图
 
@@ -72,7 +72,7 @@
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
 - 当前 `Story 7.1` 后台课程 CRUD 已按代码事实落地：后端已实现 `GET /api/admin/course`、`GET /api/admin/course/departments`、`POST /api/admin/course/add`、`PUT /api/admin/course/{id}`、`DELETE /api/admin/course/{id}`，前端 `/admin/courses` 已接入真实课程列表、新增、编辑、单删与批量删除
 - 当前后端 `pom.xml` 已引入 JustAuth 和 OAuth2 client 依赖，GitHub 第三方登录已实现授权跳转、回调处理、一次性登录 ticket 交换、本地用户映射和前端 `/oauth/callback` 落地。
-- 当前后端已引入 Spring AI OpenAI 兼容模型依赖，并已实现 `/api/user/note/{id}/ai/sessions/**` 会话历史与流式问答接口；前端笔记详情页已提供 AI 会话侧栏。用户可直接在 AI 会话中要求总结当前笔记并已通过前后端联调；Epic 6 当前剩余主缺口集中在 `Story 6.3` Markmap 思维导图渲染。
+- 当前后端已引入 Spring AI OpenAI 兼容模型依赖，并已实现 `/api/user/note/{id}/ai/sessions/**` 会话历史与流式问答接口；前端笔记详情页已提供 AI 会话侧栏。用户可直接在 AI 会话中要求总结当前笔记并已通过前后端联调；`Story 6.3` 也已通过 `POST /api/user/note/{id}/ai/mindmap` 与前端 `NoteMindmapPanel.vue` + Markmap 渲染落地，Epic 6 当前按代码事实视为 `done`。
 - 2026-05-21 已补齐一轮后端缓存层优化：课程列表、笔记列表、顶部搜索、评论列表、后台统计、个人中心统计/笔记列表/课程归档、后台评论列表与标题筛选均已接入 Spring Cache；笔记、评论、用户删除等写操作同步增加对应缓存失效，当前属于性能与一致性增强，不改变 Sprint 主线和下一条 Story
 - 后端当前还已实现 `PUT /api/user/profile`、`PUT /api/user/email`、`PUT /api/user/reset-password`、`DELETE /api/user/account` 和 `POST /api/verification/send-code`，邮箱验证码当前依赖 Redis
 - 当前 `backend/src/main/resources/application-dev.yml`、`backend/README.md` 和 `application.yml` 已对齐 Redis / SMTP / `app.mail.from` / JWT 密钥的本地 dev profile 配置说明；邮箱验证码当前通过 `POST /api/verification/send-code` 按 `REGISTER`、`PASSWORD_CHANGE`、`PASSWORD_RESET`、`EMAIL_CHANGE` 四类用途路由到对应邮箱目标

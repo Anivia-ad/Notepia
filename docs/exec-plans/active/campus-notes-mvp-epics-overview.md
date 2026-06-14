@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-27 按当前代码、缓存优化落地情况、Epic 7 已实现范围、Story 6.1 落地事实和下一条 Story 重新复核对齐。
+初版创建于 2026-04-04；2026-06-14 按当前代码、缓存优化落地情况、Epic 7 已完成范围和项目完成状态重新复核对齐。
 
 ## Epic 总览
 
@@ -157,9 +157,9 @@
 当前状态：
 - `Story 7.1` 后台课程 CRUD 已按当前代码事实落地，后台课程页已接入真实列表、新增、编辑、单删与批量删除。
 - `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实落地，发布页已支持拖入 `.md` / `.markdown` 文件并回填编辑器。
-- `Story 7.2` 已按当前代码事实实现并进入 `review`：后台仪表盘已扩展为 `overview / timeline / top-users / content-health` 四段式工作区，并补齐 `AdminStatsControllerTest` + `admin-stats.spec.ts`。
-- `Story 7.3` 已按当前代码事实实现并进入 `review`：`GlobalExceptionHandler` 收拢常见 Spring MVC 异常与兜底 traceId，前端统一复用 `extractErrorMessage(error)`，并有 `GlobalExceptionHandlerTest` + `request.spec.ts` 覆盖。
-- 因此 Sprint 状态应视为 `epic-7 = in-progress`，当前没有新的 `ready-for-dev` Story；下一条应优先处理 `Story 7.2` code review。
+- `Story 7.2` 已按当前代码事实完成：后台仪表盘已扩展为 `overview / timeline / top-users / content-health` 四段式工作区，并补齐 `AdminStatsControllerTest` + `admin-stats.spec.ts`。
+- `Story 7.3` 已按当前代码事实完成：`GlobalExceptionHandler` 收拢常见 Spring MVC 异常与兜底 traceId，前端统一复用 `extractErrorMessage(error)`，并有 `GlobalExceptionHandlerTest` + `request.spec.ts` 覆盖。
+- 因此 Sprint 状态应视为 `epic-7 = done`，当前没有新的 `ready-for-dev` Story；课程项目 MVP 开发主线已完成。
 
 依赖关系：
 - 课程 CRUD 依赖 Epic 1 的管理员保护和 Epic 2 的课程数据模型

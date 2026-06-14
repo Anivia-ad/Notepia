@@ -278,7 +278,7 @@ pnpm dev
 
 ### 5.3 联调路径清单
 
-按 Epic 维度组织（Epic 范围对齐 `_bmad-output/implementation-artifacts/sprint-status.yaml` 已 done 状态）：
+按 Epic 维度组织（Epic 范围对齐 active 计划、Story Order 与 Story 完成跟踪表；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已移出版本控制）：
 
 | 路径 | 验证内容 | 验收依据 |
 |---|---|---|
