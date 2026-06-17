@@ -1,6 +1,7 @@
 package org.backend.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
 import me.zhyd.oauth.cache.AuthStateCache;
 import me.zhyd.oauth.config.AuthConfig;
 import me.zhyd.oauth.model.AuthCallback;
@@ -15,6 +16,7 @@ import org.backend.properties.OAuthProperties;
 import org.backend.service.OAuthLoginService;
 import org.backend.vo.LoginResponse;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,6 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.io.IOException;
 
 @RestController
+@Validated
 @RequestMapping("/api/oauth")
 public class OAuthController {
 
@@ -65,7 +68,7 @@ public class OAuthController {
     }
 
     @PostMapping("/exchange/github")
-    public Result<LoginResponse> exchange(@RequestParam String ticket) {
+    public Result<LoginResponse> exchange(@RequestParam @NotBlank(message = "登录凭证不能为空") String ticket) {
         return Result.success(oAuthLoginService.exchangeLoginTicket(ticket));
     }
 
