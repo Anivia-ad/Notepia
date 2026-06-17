@@ -1,5 +1,6 @@
 export interface ApiResult<T> {
-    code: number;
-    message: string;
-    data: T;
+  code: number
+  errorCode?: string
+  message: string
+  data: T
 }

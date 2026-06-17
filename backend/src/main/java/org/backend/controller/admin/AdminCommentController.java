@@ -1,5 +1,7 @@
 package org.backend.controller.admin;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +41,7 @@ public class AdminCommentController {
     }
 
     @DeleteMapping("/{id}")
-    public Result<Void> delete(@PathVariable @Positive(message = "评论ID不合法") Integer id) {
+    public Result<Void> delete(@PathVariable @Positive(message = COMMENT_ID_INVALID) Integer id) {
         log.info("管理员删除评论, id = {}", id);
         commentService.adminDelete(id);
         return Result.success();

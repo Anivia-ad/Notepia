@@ -1,5 +1,7 @@
 package org.backend.controller;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 用户相关接口控制器，提供当前登录用户信息查询。
  */
@@ -61,7 +63,7 @@ public class UserController {
      */
     @GetMapping("/notes")
     public Result<List<NoteListItemVO>> getUserNotes(@RequestParam(required = false)
-                                                     @Positive(message = "课程ID不合法")
+                                                     @Positive(message = COURSE_ID_INVALID)
                                                      Integer courseId) {
         Integer userId = UserContextHolder.getUserId();
         List<NoteListItemVO> notes = userService.getUserNotes(userId, courseId);

@@ -1,5 +1,7 @@
 package org.backend.mapper;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.NotBlank;
 import org.apache.ibatis.annotations.Mapper;
 import org.backend.entity.User;
@@ -14,7 +16,7 @@ public interface UserMapper {
      * @param username
      * @return
      */
-    User findByUsername(@NotBlank(message = "用户名不能为空") String username);
+    User findByUsername(@NotBlank(message = USERNAME_REQUIRED) String username);
 
     Integer countByUsername(String username);
 

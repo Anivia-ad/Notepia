@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +50,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         Long ttlSeconds = getExpireSeconds(cooldownKey);
         if (ttlSeconds != null && ttlSeconds > 0) {
-            throw new BusinessException(StrUtil.format("验证码发送过于频繁，请{}秒后再试", ttlSeconds));
+            throw new BusinessException(StrUtil.format(VERIFICATION_CODE_TOO_FREQUENT_TEMPLATE, ttlSeconds));
         }
 
         String code = generateVerificationCode();
@@ -80,7 +82,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     public void consumeCode(VerificationPurpose purpose, Integer userId, String targetEmail, String code) {
         String codeKey = buildCodeKey(purpose, userId, targetEmail);
         if (!checkCode(purpose, userId, targetEmail, code)) {
-            throw new BusinessException("验证码错误或已过期");
+            throw new BusinessException(VERIFICATION_CODE_ERROR);
         }
 
         deleteCode(codeKey, true);
@@ -115,7 +117,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return null;
         } catch (DataAccessException e) {
             log.error("读取验证码缓存失败", e);
-            throw new BusinessException("验证码服务暂时不可用，请稍后重试");
+            throw new BusinessException(VERIFICATION_SERVICE_UNAVAILABLE);
         }
     }
 
@@ -124,7 +126,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             redisTemplate.opsForValue().set(key, value, ttl);
         } catch (DataAccessException e) {
             log.error("写入验证码缓存失败。key={}", key, e);
-            throw new BusinessException("验证码服务暂时不可用，请稍后重试");
+            throw new BusinessException(VERIFICATION_SERVICE_UNAVAILABLE);
         }
     }
 
@@ -133,7 +135,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return redisTemplate.getExpire(key, TimeUnit.SECONDS);
         } catch (DataAccessException e) {
             log.error("读取验证码过期时间失败。key={}", key, e);
-            throw new BusinessException("验证码服务暂时不可用，请稍后重试");
+            throw new BusinessException(VERIFICATION_SERVICE_UNAVAILABLE);
         }
     }
 
@@ -155,23 +157,23 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private String buildSubject(VerificationPurpose purpose) {
         return switch (purpose) {
-            case REGISTER -> "【Notepia校园笔记系统】注册验证码";
-            case PASSWORD_CHANGE -> "【Notepia校园笔记系统】修改密码验证码";
-            case PASSWORD_RESET -> "【Notepia校园笔记系统】重置密码验证码";
-            case EMAIL_CHANGE -> "【Notepia校园笔记系统】修改邮箱验证码";
+            case REGISTER -> MAIL_SUBJECT_REGISTER;
+            case PASSWORD_CHANGE -> MAIL_SUBJECT_PASSWORD_CHANGE;
+            case PASSWORD_RESET -> MAIL_SUBJECT_PASSWORD_RESET;
+            case EMAIL_CHANGE -> MAIL_SUBJECT_EMAIL_CHANGE;
         };
     }
 
     private String buildContent(VerificationPurpose purpose, String code) {
         String action = switch (purpose) {
-            case REGISTER -> "注册账号";
-            case PASSWORD_CHANGE -> "修改密码";
-            case PASSWORD_RESET -> "重置密码";
-            case EMAIL_CHANGE -> "修改邮箱";
+            case REGISTER -> MAIL_ACTION_REGISTER;
+            case PASSWORD_CHANGE -> MAIL_ACTION_PASSWORD_CHANGE;
+            case PASSWORD_RESET -> MAIL_ACTION_PASSWORD_RESET;
+            case EMAIL_CHANGE -> MAIL_ACTION_EMAIL_CHANGE;
         };
 
         return StrUtil.format(
-                "尊敬的用户：\n\n您正在进行{}操作，验证码为：{}\n\n验证码有效期为5分钟，请尽快使用。\n如果不是您本人操作，请忽略此邮件。\n\nNotepia校园笔记系统团队",
+                MAIL_VERIFICATION_CONTENT_TEMPLATE,
                 action,
                 code
         );
@@ -179,7 +181,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private void validateTarget(VerificationPurpose purpose, String targetEmail) {
         if (purpose == null || StrUtil.isBlank(targetEmail)) {
-            throw new BusinessException("验证码场景不合法");
+            throw new BusinessException(VERIFICATION_PURPOSE_INVALID);
         }
     }
 
@@ -189,7 +191,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         } catch (DataAccessException e) {
             if (required) {
                 log.error("删除验证码缓存失败。key={}", codeKey, e);
-                throw new BusinessException("验证码服务暂时不可用，请稍后重试");
+                throw new BusinessException(VERIFICATION_SERVICE_UNAVAILABLE);
             }
 
             log.warn("删除验证码缓存失败。key={}", codeKey, e);

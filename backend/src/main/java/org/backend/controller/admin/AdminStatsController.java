@@ -1,5 +1,7 @@
 package org.backend.controller.admin;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.extern.slf4j.Slf4j;
@@ -36,8 +38,8 @@ public class AdminStatsController {
     @GetMapping("/stats/timeline")
     public Result<List<AdminStatsTimelinePointVO>> timeline(
             @RequestParam(name = "range", defaultValue = "30")
-            @Min(value = 1, message = "统计范围不能小于1天")
-            @Max(value = 30, message = "统计范围不能超过30天")
+            @Min(value = 1, message = STATS_RANGE_MIN)
+            @Max(value = 30, message = STATS_RANGE_MAX_30)
             int range
     ) {
         log.info("查询后台统计时间序列，range={}", range);
@@ -47,8 +49,8 @@ public class AdminStatsController {
     @GetMapping("/stats/top-users")
     public Result<List<AdminStatsTopUserVO>> topUsers(
             @RequestParam(name = "limit", defaultValue = "5")
-            @Min(value = 1, message = "数量不能小于1")
-            @Max(value = 20, message = "数量不能超过20")
+            @Min(value = 1, message = LIMIT_MIN)
+            @Max(value = 20, message = LIMIT_MAX_20)
             int limit
     ) {
         log.info("查询后台 Top 活跃用户，limit={}", limit);

@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -12,10 +14,10 @@ import org.backend.enums.VerificationPurpose;
 @Data
 public class SendVerificationCodeRequest {
 
-    @NotNull(message = "验证码用途不能为空")
+    @NotNull(message = VERIFICATION_PURPOSE_REQUIRED)
     private VerificationPurpose purpose;
 
-    @Email(message = "邮箱格式不正确")
-    @Size(max = 191, message = "邮箱长度不能超过191个字符")
+    @Email(message = EMAIL_FORMAT_ERROR)
+    @Size(max = 191, message = EMAIL_LENGTH_MAX_191)
     private String email;
 }

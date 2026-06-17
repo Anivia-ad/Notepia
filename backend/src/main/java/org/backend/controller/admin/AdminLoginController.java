@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
 
+import static org.backend.constant.MessageConstant.ADMIN_ACCESS_FORBIDDEN;
+import static org.backend.constant.MessageConstant.USERNAME_OR_PASSWORD_ERROR;
+
 @RestController
 @RequestMapping("/api/admin")
 public class AdminLoginController {
@@ -36,11 +39,11 @@ public class AdminLoginController {
         User user = userMapper.findByUsername(request.getUsername());
 
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new BusinessException("用户名或密码错误");
+            throw new BusinessException(USERNAME_OR_PASSWORD_ERROR);
         }
 
         if (user.getRole() == null || user.getRole() != ADMIN_ROLE) {
-            throw new BusinessException("当前账号无后台访问权限");
+            throw new BusinessException(ADMIN_ACCESS_FORBIDDEN);
         }
 
         HashMap<String, Object> claims = new HashMap<>();

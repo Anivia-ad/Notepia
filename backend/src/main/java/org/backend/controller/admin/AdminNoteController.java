@@ -1,5 +1,7 @@
 package org.backend.controller.admin;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 管理员接口测试控制器，用于验证后台权限拦截效果。
  */
@@ -25,7 +27,7 @@ public class AdminNoteController {
     private NoteService noteService;
 
     @DeleteMapping("/{id}")
-    public Result delete(@PathVariable @Positive(message = "笔记ID不合法") Integer id) {
+    public Result delete(@PathVariable @Positive(message = NOTE_ID_INVALID) Integer id) {
         log.info("管理员删除笔记，id = {}", id);
         noteService.adminDelete(id);
         return Result.success();

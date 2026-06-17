@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 登录接口请求参数 DTO，封装用户名和密码。
  */
@@ -10,11 +12,11 @@ import lombok.Data;
 
 @Data
 public class LoginRequest {
-    @NotBlank(message = "用户名不能为空")
-    @Size(max = 50, message = "用户名长度不能超过50字符")
+    @NotBlank(message = USERNAME_REQUIRED)
+    @Size(max = 50, message = USERNAME_MAX_50)
     private String username;
 
-    @NotBlank(message = "密码不能为空")
-    @Size(max = 50, message = "密码长度不能超过50字符")
+    @NotBlank(message = PASSWORD_REQUIRED)
+    @Size(max = 50, message = PASSWORD_MAX_50)
     private String password;
 }

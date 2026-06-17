@@ -1,5 +1,7 @@
 package org.backend.interceptor;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +34,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
 
         if (token == null) {
             log.info("管理员接口未携带有效 Bearer Token，拒绝访问: {} {}", method, requestURI);
-            AuthResponseWriter.writeUnauthorized(response, "后台登录已过期，请重新登录");
+            AuthResponseWriter.writeUnauthorized(response, ADMIN_LOGIN_EXPIRED);
             return false;
         }
 
@@ -46,7 +48,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
 
             if (role != ADMIN_ROLE) {
                 log.info("管理员接口权限不足，拒绝访问 {} {}, userId={}, role={}", method, requestURI, userId, role);
-                AuthResponseWriter.writeForbidden(response, "没有权限访问该资源");
+                AuthResponseWriter.writeForbidden(response, ADMIN_ACCESS_FORBIDDEN);
                 return false;
             }
 
@@ -55,7 +57,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
             return true;
         } catch (Exception e) {
             log.info("管理员 JWT 校验失败，返回 401 {} {}", method, requestURI, e);
-            AuthResponseWriter.writeUnauthorized(response, "后台登录已过期，请重新登录");
+            AuthResponseWriter.writeUnauthorized(response, ADMIN_LOGIN_EXPIRED);
             return false;
         }
     }

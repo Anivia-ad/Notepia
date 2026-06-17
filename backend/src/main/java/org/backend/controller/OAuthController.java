@@ -1,5 +1,7 @@
 package org.backend.controller;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotBlank;
 import me.zhyd.oauth.cache.AuthStateCache;
@@ -58,7 +60,7 @@ public class OAuthController {
         AuthResponse<AuthUser> authResponse = githubAuthRequest.login(callback);
 
         if (!authResponse.ok()) {
-            throw new BusinessException("Github登录失败：" + authResponse.getMsg());
+            throw new BusinessException(GITHUB_LOGIN_FAILED_PREFIX + authResponse.getMsg());
         }
 
         LoginResponse loginResponse = oAuthLoginService.loginWithGithub(authResponse.getData());
@@ -68,7 +70,7 @@ public class OAuthController {
     }
 
     @PostMapping("/exchange/github")
-    public Result<LoginResponse> exchange(@RequestParam @NotBlank(message = "登录凭证不能为空") String ticket) {
+    public Result<LoginResponse> exchange(@RequestParam @NotBlank(message = LOGIN_TICKET_REQUIRED) String ticket) {
         return Result.success(oAuthLoginService.exchangeLoginTicket(ticket));
     }
 

@@ -1,5 +1,7 @@
 package org.backend.interceptor;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +33,7 @@ public class JwtTokenUserInterceptor implements HandlerInterceptor {
 
         if (token == null) {
             log.info("用户接口未携带有效 Bearer Token，拒绝访问: {} {}", method, requestURI);
-            AuthResponseWriter.writeUnauthorized(response, "登录已过期，请重新登录");
+            AuthResponseWriter.writeUnauthorized(response, USER_LOGIN_EXPIRED);
             return false;
         }
 
@@ -48,7 +50,7 @@ public class JwtTokenUserInterceptor implements HandlerInterceptor {
             return true;
         } catch (Exception e) {
             log.info("用户 JWT 校验失败，返回 401 {} {}", method, requestURI, e);
-            AuthResponseWriter.writeUnauthorized(response, "登录已过期，请重新登录");
+            AuthResponseWriter.writeUnauthorized(response, USER_LOGIN_EXPIRED);
             return false;
         }
     }

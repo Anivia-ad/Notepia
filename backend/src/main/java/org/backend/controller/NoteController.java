@@ -1,5 +1,7 @@
 package org.backend.controller;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +45,7 @@ public class NoteController {
     }
 
     @GetMapping("/{id}")
-    public Result detail(@PathVariable @Positive(message = "笔记ID不合法") Integer id) {
+    public Result detail(@PathVariable @Positive(message = NOTE_ID_INVALID) Integer id) {
         log.info("查询笔记详情：{}", id);
         NoteDetailVO noteDetail = noteService.detail(id);
         return Result.success(noteDetail);

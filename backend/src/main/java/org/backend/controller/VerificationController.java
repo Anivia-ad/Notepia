@@ -1,5 +1,7 @@
 package org.backend.controller;
 
+import static org.backend.constant.MessageConstant.*;
+
 import cn.hutool.core.util.StrUtil;
 import jakarta.validation.Valid;
 import org.backend.dto.SendVerificationCodeRequest;
@@ -33,7 +35,7 @@ public class VerificationController {
     public Result sendVerificationCode(@Valid @RequestBody SendVerificationCodeRequest request) {
         VerificationTarget target = resolveTarget(request.getPurpose(), request.getEmail(), getCurrentUserId());
         emailVerificationService.sendCode(request.getPurpose(), target.userId(), target.email());
-        return Result.success("验证码已发送，请查收邮件");
+        return Result.success(VERIFICATION_SENT);
     }
 
     private Integer getCurrentUserId() {
@@ -42,7 +44,7 @@ public class VerificationController {
 
     private VerificationTarget resolveTarget(VerificationPurpose purpose, String email, Integer currentUserId) {
         if (purpose == null) {
-            throw new BusinessException("验证码用途不能为空");
+            throw new BusinessException(VERIFICATION_PURPOSE_REQUIRED);
         }
 
         return switch (purpose) {
@@ -68,12 +70,12 @@ public class VerificationController {
 
     private User requireUserById(Integer userId) {
         if (userId == null) {
-            throw new BusinessException("当前操作需要登录");
+            throw new BusinessException(LOGIN_REQUIRED);
         }
 
         User user = userMapper.getUserById(userId);
         if (user == null) {
-            throw new BusinessException("用户不存在");
+            throw new BusinessException(USER_NOT_FOUND);
         }
         return user;
     }
@@ -83,7 +85,7 @@ public class VerificationController {
 
         User user = userMapper.getUserByEmail(email);
         if (user == null) {
-            throw new BusinessException("该邮箱未注册");
+            throw new BusinessException(EMAIL_NOT_REGISTERED);
         }
         return user;
     }
@@ -92,18 +94,18 @@ public class VerificationController {
         validateRequiredEmail(newEmail);
 
         if (currentEmail != null && newEmail.equals(currentEmail)) {
-            throw new BusinessException("新邮箱不能与当前邮箱相同");
+            throw new BusinessException(NEW_EMAIL_SAME_AS_CURRENT);
         }
 
         Integer emailCount = userMapper.countByEmail(newEmail);
         if (emailCount != null && emailCount > 0) {
-            throw new BusinessException("新邮箱已被使用");
+            throw new BusinessException(NEW_EMAIL_USED);
         }
     }
 
     private void validateRequiredEmail(String email) {
         if (StrUtil.isBlank(email)) {
-            throw new BusinessException("邮箱不能为空");
+            throw new BusinessException(EMAIL_REQUIRED);
         }
     }
 

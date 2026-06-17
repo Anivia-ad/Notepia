@@ -1,5 +1,7 @@
 package org.backend.controller.admin;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +51,7 @@ public class AdminCourseController {
 
     //   修改课程
     @PutMapping("/{id}")
-    public Result<Void> update(@PathVariable @Positive(message = "课程ID不合法") Integer id,
+    public Result<Void> update(@PathVariable @Positive(message = COURSE_ID_INVALID) Integer id,
                                @Valid @RequestBody CourseDTO courseDTO) {
         log.info("管理员修改课程，ID: {}", id);
         adminCourseService.update(id, courseDTO);
@@ -58,7 +60,7 @@ public class AdminCourseController {
 
     //   删除课程
     @DeleteMapping("/{id}")
-    public Result<Void> delete(@PathVariable @Positive(message = "课程ID不合法") Integer id) {
+    public Result<Void> delete(@PathVariable @Positive(message = COURSE_ID_INVALID) Integer id) {
         log.info("管理员删除课程，ID: {}", id);
         adminCourseService.delete(id);
         return Result.success();

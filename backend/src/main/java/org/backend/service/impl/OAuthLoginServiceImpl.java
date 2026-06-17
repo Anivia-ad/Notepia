@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
@@ -52,7 +54,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     public LoginResponse loginWithGithub(AuthUser authUser) {
         String providerUserId = authUser.getUuid();
         if (StrUtil.isBlank(providerUserId)) {
-            throw new BusinessException("Github用户唯一标识为空");
+            throw new BusinessException(GITHUB_USER_ID_EMPTY);
         }
 
         UserOauthAccount account = oauthAccountMapper.findByProviderAndProviderUserId(PROVIDER_GITHUB, providerUserId);
@@ -61,7 +63,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             User user = userMapper.getUserById(account.getUserId());
 
             if (user == null) {
-                throw new BusinessException("第三方账号绑定的本地用户不存在");
+                throw new BusinessException(OAUTH_BOUND_USER_NOT_FOUND);
             }
             syncGithubProfile(user, authUser, providerUserId);
             return buildLoginResponse(user);
@@ -107,26 +109,26 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             stringRedisTemplate.opsForValue().set(key, payload, OAUTH_LOGIN_TICKET_TTL);
             return ticket;
         } catch (JsonProcessingException e) {
-            throw new BusinessException("GitHub登录结果序列化失败", e);
+            throw new BusinessException(GITHUB_LOGIN_SERIALIZE_FAILED, e);
         }
     }
 
     @Override
     public LoginResponse exchangeLoginTicket(String ticket) {
         if (StrUtil.isBlank(ticket)){
-            throw new BusinessException("Github登录凭证不能为空");
+            throw new BusinessException(GITHUB_TICKET_REQUIRED);
         }
         String key = OAUTH_LOGIN_TICKET_PREFIX + ticket;
         String payload = stringRedisTemplate.opsForValue().getAndDelete(key);
 
         if (StrUtil.isBlank(payload)){
-            throw new BusinessException("Github登录凭证已失效，请重新登录");
+            throw new BusinessException(GITHUB_TICKET_EXPIRED);
         }
 
         try {
             return objectMapper.readValue(payload, LoginResponse.class);
         } catch (JsonProcessingException e) {
-            throw new BusinessException("Github登录结果解析失败，请重新登录", e);
+            throw new BusinessException(GITHUB_LOGIN_PARSE_FAILED, e);
         }
     }
 
@@ -177,7 +179,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             return fallbackUsername;
         }
 
-        throw new BusinessException("GitHub用户名已被占用");
+        throw new BusinessException(GITHUB_USERNAME_USED);
     }
 
     private boolean isUsernameAvailable(String username, Integer currentUserId) {
@@ -208,7 +210,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         if (StrUtil.isNotBlank(authUser.getUsername())) {
             return authUser.getUsername();
         }
-        return "GitHub 用户";
+        return GITHUB_DEFAULT_USERNAME;
     }
 
     private LoginResponse buildLoginResponse(User user) {

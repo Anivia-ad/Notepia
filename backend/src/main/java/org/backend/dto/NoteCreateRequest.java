@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -9,14 +11,14 @@ import lombok.Data;
 @Data
 public class NoteCreateRequest {
 
-    @NotBlank(message = "标题不能为空")
-    @Size(max = 200, message = "标题长度不能超过200字符")
+    @NotBlank(message = TITLE_REQUIRED)
+    @Size(max = 200, message = TITLE_MAX_200)
     private String title;
 
-    @NotBlank(message = "正文不能为空")
+    @NotBlank(message = CONTENT_REQUIRED)
     private String content;
 
-    @NotNull(message = "课程不能为空")
-    @Positive(message = "课程ID不合法")
+    @NotNull(message = COURSE_REQUIRED)
+    @Positive(message = COURSE_ID_INVALID)
     private Integer courseId;
 }
