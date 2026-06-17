@@ -156,7 +156,7 @@
 
 当前 Sprint 5：P1 增强项已完成，课程项目 MVP 开发主线已收口。
 
-截至 2026-06-14 的当前状态：
+截至 2026-06-17 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -281,6 +281,7 @@ Markdown 导入状态：
 - 2026-05-28：重新复核 `UserNoteAiController`、`AiNoteServiceImpl`、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue` 与 `frontend/src/composables/useNoteMindmap.ts`，确认 `Story 6.3` 已按当前代码事实落地；Sprint 状态应视为 `epic-6 = done`、`6-3-mindmap-rendering = done`。
 - 2026-05-31：重新复核 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminStatsControllerTest` 与 `frontend/src/utils/__tests__/admin-stats.spec.ts`，确认 `Story 7.2` 已实现并进入 `review`；同日复核 `GlobalExceptionHandler`、`frontend/src/utils/request.ts`、`GlobalExceptionHandlerTest` 与 `request.spec.ts`，确认 `Story 7.3` 已实现并进入 `review`。当时无新的 `ready-for-dev` Story，下一步优先处理 `Story 7.2` 验收。
 - 2026-06-14：项目收口复核确认 `Story 7.2` 与 `Story 7.3` 均已关闭为 `done`；`Epic 7 = done`，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
+- 2026-06-17：再次复核当前工作区代码与 active 计划，确认 Epic 6 / Epic 7 完成状态、测试基建和“当前无新的 ready-for-dev Story”的结论保持不变；本轮未发现需要重新打开的 deferred work 或新的主线 Story。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
 ## 11. 交付节奏建议

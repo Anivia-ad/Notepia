@@ -10,7 +10,7 @@
 主来源：[console_13.sql](./console_13.sql)。次级来源：`application.yml`、当前 Java 实体与 Mapper XML。
 
 ## 最后更新
-数据库参考已于 2026-04-13 与当前代码和 `console_13.sql` 同步。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到。
+数据库参考已于 2026-06-17 与当前代码、Flyway 迁移和数据库视图同步。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到。
 
 ## Schema 引导文件
 - 已提交 schema 快照：[console_13.sql](./console_13.sql)
@@ -22,6 +22,15 @@
 - `course`：用于归类笔记的课程维度
 - `note`：同时关联作者与课程的 Markdown 笔记，并保存总浏览量
 - `comment`：同时关联笔记与作者的讨论内容
+- `user_oauth_account`：第三方登录账号与本地用户的绑定关系
+- `ai_chat_session`：当前用户围绕某篇笔记创建的 AI 会话
+- `ai_chat_message`：AI 会话中的用户消息和助手回复
+
+## 视图职责
+- `v_note_list`：封装 `note`、`course`、`user` 的笔记列表展示字段。
+- `v_comment_list`：封装 `comment`、`user` 的评论展示字段。
+- `v_admin_note_stats`：按课程聚合笔记数量和总浏览量，用于后台统计类查询。
+- `v_admin_user_activity`：按用户聚合笔记数、评论数、浏览量和活跃度分数，用于后台 Top 活跃用户统计。
 
 ## 密码存储策略
 - schema 保持字段名 `user.password`，但实际存储值必须是 BCrypt 哈希字符串。

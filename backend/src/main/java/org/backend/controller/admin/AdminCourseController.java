@@ -1,5 +1,6 @@
 package org.backend.controller.admin;
 
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.CourseDTO;
 import org.backend.dto.CoursesPageQueryDTO;
@@ -10,7 +11,6 @@ import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController

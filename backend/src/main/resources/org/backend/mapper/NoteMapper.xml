@@ -46,26 +46,24 @@
 
     <!--查询笔记列表页需要展示的数据，并按条件分页筛选课程笔记-->
     <select id="list" resultType="org.backend.vo.NoteListItemVO">
-        select n.id,
-        n.title,
-        n.course_id,
-        c.name as course_name,
-        n.user_id,
-        u.username,
-        n.view_count,
-        n.create_time
-        from note n
-        join course c on n.course_id = c.id
-        join user u on n.user_id = u.id
+        select id,
+        title,
+        course_id,
+        course_name,
+        user_id,
+        username,
+        view_count,
+        create_time
+        from v_note_list
         <where>
             <if test="courseId != null">
-                n.course_id = #{courseId}
+                course_id = #{courseId}
             </if>
             <if test="username != null and username != ''">
-                and u.username like concat('%', #{username}, '%')
+                and username like concat('%', #{username}, '%')
             </if>
         </where>
-        order by n.create_time desc, n.id desc
+        order by create_time desc, id desc
     </select>
 
     <!--顶部搜索结果需要正文生成摘要，但不能调用详情接口，避免递增浏览量-->
@@ -112,24 +110,22 @@
     </select>
 
     <select id="getNotesByUserId" resultType="org.backend.vo.NoteListItemVO">
-        select n.id,
-        n.title,
-        n.course_id,
-        c.name as course_name,
-        n.user_id,
-        u.username,
-        n.view_count,
-        n.create_time
-        from note n
-        join course c on n.course_id = c.id
-        join user u on n.user_id = u.id
+        select id,
+        title,
+        course_id,
+        course_name,
+        user_id,
+        username,
+        view_count,
+        create_time
+        from v_note_list
         <where>
-            n.user_id = #{userId}
+            user_id = #{userId}
             <if test="courseId != null">
-                and n.course_id = #{courseId}
+                and course_id = #{courseId}
             </if>
         </where>
-        order by n.create_time desc, n.id desc
+        order by create_time desc, id desc
     </select>
 
     <delete id="deleteByUserId">

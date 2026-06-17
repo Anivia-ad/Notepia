@@ -10,7 +10,7 @@
 由 `docs/references/console_13.sql`、`backend/src/main/java/org/backend/entity/*`、`application.yml` 和当前 mapper XML 整理得出。
 
 ## 最后更新
-已于 2026-05-17 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML 和认证实现状态更新。
+已于 2026-06-17 基于当前已提交 SQL 快照、Flyway 迁移、后端实体、Mapper XML、认证实现状态、AI 会话表和数据库视图更新。
 
 ## 当前数据源事实
 - 数据库：MySQL
@@ -20,6 +20,7 @@
 - 密码存储策略：`user.password` 只存 BCrypt 哈希
 - 时间字段默认值：`create_time` 和 `update_time` 没有数据库默认值
 - OAuth 账号绑定：`docs/references/console_13.sql` 仍未包含该表，但 `backend/src/main/resources/db/migration/V3__add_user_oauth_account_table.sql` 已新增 `user_oauth_account` Flyway 迁移脚本，`V4__simplify_user_oauth_account_table.sql` 已精简当前 MVP 未使用的预留列
+- 数据库视图：`backend/src/main/resources/db/migration/V6__add_database_views.sql` 已新增 `v_note_list`、`v_comment_list`、`v_admin_note_stats`；`V7__add_admin_user_activity_view.sql` 已新增 `v_admin_user_activity`
 
 ## SQL 表快照
 
@@ -159,6 +160,57 @@
 
 外键：
 - `fk_ai_chat_message_session`：`session_id -> ai_chat_session.id`，`ON DELETE CASCADE`，`ON UPDATE CASCADE`
+
+## SQL 视图快照
+
+### `v_note_list`
+来源表：`note`、`course`、`user`
+
+| 列 | 说明 |
+| --- | --- |
+| `id` | 笔记 ID |
+| `title` | 笔记标题 |
+| `course_id` | 课程 ID |
+| `course_name` | 课程名称 |
+| `user_id` | 作者 ID |
+| `username` | 作者用户名 |
+| `view_count` | 浏览量 |
+| `create_time` | 发布时间 |
+
+### `v_comment_list`
+来源表：`comment`、`user`
+
+| 列 | 说明 |
+| --- | --- |
+| `id` | 评论 ID |
+| `note_id` | 笔记 ID |
+| `user_id` | 评论作者 ID |
+| `username` | 评论作者用户名 |
+| `content` | 评论内容 |
+| `create_time` | 评论时间 |
+
+### `v_admin_note_stats`
+来源表：`course`、`note`
+
+| 列 | 说明 |
+| --- | --- |
+| `course_id` | 课程 ID |
+| `course_name` | 课程名称 |
+| `note_count` | 课程下笔记数量 |
+| `total_views` | 课程下笔记总浏览量 |
+
+### `v_admin_user_activity`
+来源表：`user`、`note`、`comment`
+
+| 列 | 说明 |
+| --- | --- |
+| `user_id` | 用户 ID |
+| `username` | 用户名 |
+| `avatar` | 用户头像 |
+| `note_count` | 用户发布的笔记数量 |
+| `comment_count` | 用户发表的评论数量 |
+| `total_views` | 用户笔记累计浏览量 |
+| `activity_score` | 活跃度分数，计算规则为 `note_count * 3 + comment_count` |
 
 ## 实体快照
 

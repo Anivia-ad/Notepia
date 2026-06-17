@@ -34,6 +34,8 @@
 - 看当前认证与权限进度：`docs/architecture/auth-and-rbac.md`
 - 看目标产品需求：`docs/product-specs/campus-notes-prd.md`
 - 看接口现状与规划：`docs/references/api-contracts.md`
+- 看按 Epic 分类的接口列表：`docs/references/api-list-by-epic.md`
+- 看数据库视图设计：`docs/references/database-view-design.md`
 - 看 GitHub 第三方登录实现：`docs/references/github-oauth-login.md`
 - 看角色与权限矩阵：`docs/references/permissions-matrix.md`
 - 看自定义工具与组件用法：`docs/references/utils-and-components.md`

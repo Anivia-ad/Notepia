@@ -48,6 +48,7 @@
 - 2026-05-26 当前代码复核确认：Spring AI OpenAI 兼容模型依赖、AI 会话表、`/api/user/note/{id}/ai/sessions/**`、`AiNoteService` 和详情页 AI 会话侧栏已落地；`Story 6.1` 更新为已完成，下一条 AI 主线转为 `Story 6.2` 学习总结生成。
 - 2026-05-27 当前验收确认：用户可在已落地的 AI 会话中直接要求模型总结当前笔记，前后端联调测试已通过；`Story 6.2` 按当前实现口径更新为已完成，下一条 AI 主线转为 `Story 6.3` 思维导图渲染。
 - 2026-06-14 当前收口确认：`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已完成；`Epic 7` 更新为已完成，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
+- 2026-06-17 当前复核确认：`UserNoteAiController`、`AiNoteServiceImpl`、`GlobalExceptionHandler`、`AdminStatsController`、`AdminCourseController`、`NoteAiPanel.vue`、`NoteMindmapPanel.vue` 与测试基建相关文件的完成状态未变化；当前仍无新的实现型 `ready-for-dev` Story。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
