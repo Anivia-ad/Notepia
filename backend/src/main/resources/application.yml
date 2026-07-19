@@ -5,9 +5,6 @@ spring:
     active: dev
   main:
     allow-circular-references: true
-  mvc:
-    # 让 404 抛 NoHandlerFoundException，便于 GlobalExceptionHandler 给出统一中文响应
-    throw-exception-if-no-handler-found: true
   web:
     resources:
       # 关闭默认静态资源处理，避免 404 被静态资源 fallback 接管
@@ -23,7 +20,7 @@ spring:
       api-key: ${AI_API_KEY:}
       base-url: ${AI_BASE_URL:https://maas-api.cn-huabei-1.xf-yun.com/v2}
       chat:
-#        completions-path: ${AI_COMPLETIONS_PATH:/v1/chat/completions}
+        #        completions-path: ${AI_COMPLETIONS_PATH:/v1/chat/completions}
         model: ${AI_MODEL:xop35qwen2b}
         temperature: 0.2
 
@@ -59,6 +56,7 @@ spring:
   cache:
     type: redis
     redis:
+      # 实际缓存 TTL 由 RedisCacheConfig 中按 cacheName 分层配置
       time-to-live: 300000  # 默认缓存过期时间 5分钟（毫秒）
       key-prefix: "notepia:cache:"  # 缓存key前缀
       use-key-prefix: true

@@ -1,6 +1,6 @@
 # queries.sql 数据库表结构
 
-> 本文档由 `docs/references/queries.sql` 中的 DDL 解析整理而成，覆盖该 SQL 备份内出现的全部 MySQL 表（含 Flyway 迁移内部表）。
+> 本文档由 `docs/references/数据库/queries.sql` 中的 DDL 解析整理而成，覆盖该 SQL 备份内出现的全部 MySQL 表（含 Flyway 迁移内部表）。
 > 字符集统一为 `utf8mb4 / utf8mb4_0900_ai_ci`，存储引擎统一为 `InnoDB`。
 > “键值”列含义：`PK` 主键，`FK` 外键，`UK` 唯一键，`MUL` 普通索引（含联合索引）。
 
@@ -298,7 +298,7 @@ flowchart LR
 - 所有表的字符集为 `utf8mb4`、排序规则为 `utf8mb4_0900_ai_ci`、引擎为 `InnoDB`。
 - “键值”列同时包含主键 / 唯一键 / 外键 / 普通索引信息；约束列补充级联策略与默认值。
 - `role` 取值依据项目铁律：`0 = 学生`，`1 = 管理员`，对应 JWT 中携带的 `role` 字段。
-- 外键级联策略与 `docs/references/database-reference.md`、`docs/generated/db-schema.md` 保持一致；如发现不一致，以代码与 Flyway 迁移脚本为准。
+- 外键级联策略与 `docs/references/数据库/database-reference.md`、`docs/generated/db-schema.md` 保持一致；如发现不一致，以代码与 Flyway 迁移脚本为准。
 
 ---
 

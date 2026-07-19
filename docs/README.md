@@ -29,6 +29,7 @@
 
 - 看项目详细设计说明书：`docs/项目详细设计说明书.md`
 - 看当前系统结构：`docs/architecture/index.md`
+- 看参考资料总索引：`docs/references/README.md`
 - 看当前后端事实：`docs/architecture/backend.md`
 - 看当前前端事实：`docs/architecture/frontend.md`
 - 看当前认证与权限进度：`docs/architecture/auth-and-rbac.md`
@@ -43,6 +44,7 @@
 - 看测试基建当前事实（按 Epic/Story 分类的覆盖清单）：`docs/architecture/testing.md`
 - 看测试编写规范、ApiFox 流程、联调清单：`docs/references/testing-strategy.md`
 - 看按 Story 的演示证据清单（截图 / API 用例 / 单测引用）：`docs/references/testing-report.md`
+- 看前端页面与页面状态设计清单：`docs/references/frontend-page-design-list.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
 - 看数据结构快照：`docs/generated/db-schema.md`
 

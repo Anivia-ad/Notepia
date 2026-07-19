@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-06-17 按当前代码、缓存优化落地情况、Epic 7 已完成范围和项目完成状态再次复核对齐。
+初版创建于 2026-04-04；2026-07-19 在 Epic 1-7 已完成的基础上新增 Epic 8 内容合规基础与 Epic 9 Python Agent 升级计划。
 
 ## Epic 总览
 
@@ -159,13 +159,46 @@
 - `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实落地，发布页已支持拖入 `.md` / `.markdown` 文件并回填编辑器。
 - `Story 7.2` 已按当前代码事实完成：后台仪表盘已扩展为 `overview / timeline / top-users / content-health` 四段式工作区，并补齐 `AdminStatsControllerTest` + `admin-stats.spec.ts`。
 - `Story 7.3` 已按当前代码事实完成：`GlobalExceptionHandler` 收拢常见 Spring MVC 异常与兜底 traceId，前端统一复用 `extractErrorMessage(error)`，并有 `GlobalExceptionHandlerTest` + `request.spec.ts` 覆盖。
-- 因此 Sprint 状态应视为 `epic-7 = done`，当前没有新的 `ready-for-dev` Story；课程项目 MVP 开发主线已完成。
-- 2026-06-17 再次复核当前代码，以上结论保持不变，本轮未发现需要重新打开的 Epic 或 Story。
+- 因此 Sprint 状态为 `epic-7 = done`，课程项目 MVP 开发主线已完成。
 
 依赖关系：
 - 课程 CRUD 依赖 Epic 1 的管理员保护和 Epic 2 的课程数据模型
 - 图表增强依赖 Epic 5 的统计基础
 - 导入体验增强依赖 Epic 3 的发布页与 Markdown 导入主链路
+
+### Epic 8：内容合规基础
+
+目标：
+在笔记正文和评论写入数据库前建立 Java Service 层不可绕过的内容合规闸门，首版使用自行实现的 AC 自动机匹配 UTF-8 配置词表。
+
+业务价值：
+- 把违规内容治理从管理员事后删除前移到写入前拒绝
+- 为后续 AI Agent 输入安全提供可复用检测能力
+- 保持轻量，不引入数据库词库、独立审核服务或重型依赖
+
+关键产出：
+- Story 8.1 AC 自动机敏感词检测与写入闸门
+- Story 8.2 内容合规配置重载与运行保障
+
+### Epic 9：Python Agent 升级
+
+目标：
+在保留 Spring Boot 鉴权、业务数据、会话持久化与前端 API 边界的前提下，引入内部 Python Agent 服务，逐步承接多步骤推理和工具编排。
+
+业务价值：
+- 提升 AI 学习助手的可扩展性
+- 支持总结、测验、思维导图和后续受控业务工具
+- 保持现有前端 SSE 与 Java 安全边界稳定
+
+关键产出：
+- Story 9.1 Python Agent 服务基础与内部协议
+- Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
+- Story 9.3 Agent 工具编排与学习能力扩展
+
+当前规划状态：
+- `Epic 8 = in-progress`，`Story 8.1 = ready-for-dev`，`Story 8.2 = backlog`。
+- `Epic 9 = backlog`，Story 9.1、9.2、9.3 均为 `backlog`。
+- 新规划不改变 Epic 1-7 的完成事实，本轮尚未修改任何业务代码。
 
 ## Epic 优先级建议
 1. Epic 1：认证与授权基础
@@ -175,6 +208,8 @@
 5. Epic 5：管理后台 MVP
 6. Epic 6：AI 学习助手
 7. Epic 7：P1 增强能力
+8. Epic 8：内容合规基础
+9. Epic 9：Python Agent 升级
 
 ## Epic 之间的核心逻辑
 - Epic 1 解决“谁能做什么”
@@ -184,3 +219,10 @@
 - Epic 5 解决“系统如何管理”
 - Epic 6 解决“如何体现项目亮点和差异化”
 - Epic 7 解决“在主线稳定后如何补齐增强体验和治理细节”
+- Epic 8 解决“内容写入前如何建立不可绕过的最小合规闸门”
+- Epic 9 解决“如何在保留 Java 业务边界的同时升级 Agent 编排能力”
+
+新增依赖关系：
+- Epic 8 依赖 Epic 3、Epic 4 的写入链路和 Epic 7 的统一异常能力
+- Epic 9 依赖 Epic 6 的现有 AI 会话/SSE 闭环
+- Story 9.3 依赖 Story 8.1 提供的合规检测服务

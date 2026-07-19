@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已于 2026-06-17 再次复核：当前代码、Sprint Plan 和 active 计划仍保持一致。`Story 6.3`、`Story 7.2`、`Story 7.3` 的代码事实、测试基建和收尾状态未出现新的漂移；课程项目 MVP 开发主线继续维持“已完成、无新的 ready-for-dev Story”的结论。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
+`/docs` active 执行计划已于 2026-07-19 增加 post-MVP 增量主线：Epic 8 内容合规基础与 Epic 9 Python Agent 升级。Epic 1-7 的完成事实不变；当前 `Story 8.1` 为唯一 `ready-for-dev` Story，其余新增 Story 为 backlog。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -26,10 +26,12 @@
 - [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（已完成的 Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
 - [story-7.3-global-exception-handling.md](./story-7.3-global-exception-handling.md)（已完成的 Story，负责全局异常处理优化、前端错误消息提取和 2026-05-31 扫尾 follow-up）
 - [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（已完成的 Story，负责把后台仪表盘扩展为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表，并视觉对齐 RuoYi-Vue-Plus）
+- [sensitive-word-filter-ac.md](./sensitive-word-filter-ac.md)（Epic 8 内容合规实施计划）
+- [story-8.1-sensitive-word-ac-write-gate.md](./story-8.1-sensitive-word-ac-write-gate.md)（当前 ready-for-dev Story，负责 AC 自动机与笔记/评论写入闸门）
 
 当前推荐下一个动作：
-- 项目开发主线已完成，进入演示 / 答辩回归阶段。
-- 如需继续新增能力，先生成新的 Story 文件进入开发，不复用已完成 Story。
+- 先评审并实施 `Story 8.1`，完成内容合规核心后再进入 Story 8.2。
+- Epic 8 完成后，按 9.1 → 9.2 → 9.3 推进 Python Agent 升级。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续新增后台能力时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -39,7 +41,7 @@
 - 暂无。
 
 当前 ready-for-dev Story：
-- 暂无。
+- Story 8.1：AC 自动机敏感词检测与写入闸门。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
