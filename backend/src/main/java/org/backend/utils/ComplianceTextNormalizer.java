@@ -22,12 +22,17 @@ public final class ComplianceTextNormalizer {
      * S：符号
      * Cf：零宽字符等格式字符
      */
+    private static final char STRONG_BOUNDARY = '\u0001';
+
+    private static final String STRONG_BOUNDARY_TEXT =
+            String.valueOf(STRONG_BOUNDARY);
+
+    private static final Pattern NON_PINYIN_CHARACTERS =
+            Pattern.compile("[^a-z0-9]");
 
     private static final Pattern IGNORABLE_CHARACTERS =
             Pattern.compile("[\\p{Z}\\p{P}\\p{S}\\p{Cf}]");
 
-    private static final Pattern NON_PINYIN_CHARACTERS =
-            Pattern.compile("[^a-z0-9]");
 
     private final Pinyin4jEngine pinyinEngine = new Pinyin4jEngine();
 
@@ -64,11 +69,17 @@ public final class ComplianceTextNormalizer {
 
         normalized = ZhConverterUtil.toSimple(normalized);
         normalized = normalized.toLowerCase(Locale.ROOT);
-        normalized = applyReplacementRules(normalized);
 
-        return IGNORABLE_CHARACTERS
-                .matcher(normalized)
-                .replaceAll("");
+        /*
+         * 先清理干扰字符并保留强边界，
+         * 再执行拆字和形近字规则。
+         *
+         * 这样“木 仓”“木-仓”清理后仍可还原为“枪”。
+         */
+        normalized =
+                removeNoisePreservingBoundaries(normalized);
+
+        return applyReplacementRules(normalized);
     }
 
     /**
@@ -83,8 +94,39 @@ public final class ComplianceTextNormalizer {
             return "";
         }
 
+        String[] segments = canonicalText.split(
+                Pattern.quote(STRONG_BOUNDARY_TEXT),
+                -1
+        );
+
+        StringBuilder result =
+                new StringBuilder(canonicalText.length());
+
+        for (int index = 0;
+             index < segments.length;
+             index++) {
+
+            if (index > 0) {
+                result.append(STRONG_BOUNDARY);
+            }
+
+            result.append(
+                    convertSegmentToPinyin(segments[index])
+            );
+        }
+
+        return result.toString();
+    }
+
+    private String convertSegmentToPinyin(
+            String segment
+    ) {
+        if (segment.isEmpty()) {
+            return "";
+        }
+
         String pinyin = pinyinEngine.getPinyin(
-                canonicalText,
+                segment,
                 ""
         );
 
@@ -96,16 +138,146 @@ public final class ComplianceTextNormalizer {
     }
 
     private String applyReplacementRules(String text) {
-        String result = text;
-
-        for (Map.Entry<String, String> rule
-                : replacementRules) {
-            result = result.replace(
-                    rule.getKey(),
-                    rule.getValue()
-            );
+        if (text.isEmpty()
+                || replacementRules.isEmpty()) {
+            return text;
         }
 
-        return result;
+        StringBuilder result =
+                new StringBuilder(text.length());
+
+        int index = 0;
+
+        while (index < text.length()) {
+            Map.Entry<String, String> matchedRule =
+                    null;
+
+            for (Map.Entry<String, String> rule
+                    : replacementRules) {
+                if (text.startsWith(
+                        rule.getKey(),
+                        index
+                )) {
+                    matchedRule = rule;
+                    break;
+                }
+            }
+
+            if (matchedRule == null) {
+                int codePoint =
+                        text.codePointAt(index);
+
+                result.appendCodePoint(codePoint);
+                index += Character.charCount(codePoint);
+                continue;
+            }
+
+            result.append(matchedRule.getValue());
+            index += matchedRule.getKey().length();
+        }
+
+        return result.toString();
+    }
+
+    private String removeNoisePreservingBoundaries(
+            String text
+    ) {
+        StringBuilder result =
+                new StringBuilder(text.length());
+
+        text.codePoints().forEach(codePoint -> {
+            if (isStrongBoundary(codePoint)) {
+                appendStrongBoundary(result);
+                return;
+            }
+
+            if (isSoftIgnorable(codePoint)) {
+                return;
+            }
+
+            result.appendCodePoint(codePoint);
+        });
+
+        /*
+         * 删除结尾没有意义的边界。
+         */
+        if (result.length() > 0
+                && result.charAt(result.length() - 1)
+                == STRONG_BOUNDARY) {
+            result.deleteCharAt(result.length() - 1);
+        }
+
+        return result.toString();
+    }
+
+    private boolean isStrongBoundary(int codePoint) {
+        return switch (codePoint) {
+            case '\n',
+                 '\r',
+                 '\t',
+                 '\u2028',
+                 '\u2029',
+                 '。',
+                 '！',
+                 '？',
+                 '；',
+                 '!',
+                 '?',
+                 ';' -> true;
+            default -> false;
+        };
+    }
+
+    private boolean isSoftIgnorable(int codePoint) {
+        int type = Character.getType(codePoint);
+
+        return switch (type) {
+            /*
+             * 普通空格属于常见干扰字符，直接删除。
+             */
+            case Character.SPACE_SEPARATOR,
+            /*
+             * 逗号、连字符、下划线等普通标点。
+             * 句号、问号等已在强边界中提前处理。
+             */
+                 Character.CONNECTOR_PUNCTUATION,
+                 Character.DASH_PUNCTUATION,
+                 Character.START_PUNCTUATION,
+                 Character.END_PUNCTUATION,
+                 Character.INITIAL_QUOTE_PUNCTUATION,
+                 Character.FINAL_QUOTE_PUNCTUATION,
+                 Character.OTHER_PUNCTUATION,
+            /*
+             * Emoji、货币符号、数学符号等。
+             */
+                 Character.MATH_SYMBOL,
+                 Character.CURRENCY_SYMBOL,
+                 Character.MODIFIER_SYMBOL,
+                 Character.OTHER_SYMBOL,
+            /*
+             * 零宽字符、方向控制字符。
+             */
+                 Character.FORMAT,
+            /*
+             * 组合标记可用于给字符增加干扰。
+             */
+                 Character.NON_SPACING_MARK,
+                 Character.COMBINING_SPACING_MARK,
+                 Character.ENCLOSING_MARK -> true;
+            default -> false;
+        };
+    }
+
+    private void appendStrongBoundary(
+            StringBuilder result
+    ) {
+        if (result.length() == 0) {
+            return;
+        }
+
+        if (result.charAt(result.length() - 1)
+                != STRONG_BOUNDARY) {
+            result.append(STRONG_BOUNDARY);
+        }
     }
 }

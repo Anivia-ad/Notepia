@@ -1,7 +1,5 @@
 package org.backend.service.impl;
 
-import static org.backend.constant.MessageConstant.CONTENT_CONTAINS_SENSITIVE_WORDS;
-
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.enums.ComplianceMatchType;
@@ -19,11 +17,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+
+import static org.backend.constant.MessageConstant.CONTENT_CONTAINS_SENSITIVE_WORDS;
 
 @Slf4j
 @Service
@@ -49,7 +45,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 过短的拼音关键词误报率较高。
-     *
+     * <p>
      * 默认只有长度大于等于 5 的拼音关键词
      * 才会进入拼音 AC 自动机。
      */
@@ -59,7 +55,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 当前正在使用的完整运行时快照。
-     *
+     * <p>
      * reload 时先完整构建新快照，最后再替换引用，
      * 防止请求线程读到新旧 matcher 混合状态。
      */
@@ -76,7 +72,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 检测用户提交的文本。
-     *
+     * <p>
      * 检测顺序：
      * 1. Unicode、繁简、符号和拆字归一化通道
      * 2. 拼音/谐音通道
@@ -122,7 +118,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 供 NoteServiceImpl、CommentServiceImpl 调用。
-     *
+     * <p>
      * 命中时抛出统一业务异常，不返回具体命中词。
      */
     @Override
@@ -134,16 +130,22 @@ public class ContentComplianceServiceImpl
         }
 
         /*
-         * 只记录命中类型和风险等级。
+         * 拼音命中当前只作为候选，不直接拒绝。
          *
-         * 不允许记录：
-         * 1. 用户完整正文
-         * 2. 具体命中词
-         * 3. 敏感词配置内容
+         * 后续只有经过上下文、边界或规则二次确认后，
+         * 才能把结果升级为 HIGH。
          */
+        if (!result.shouldReject()) {
+            log.debug(
+                    "内容合规候选命中：matchType={}, riskLevel={}",
+                    result.complianceMatchType(),
+                    result.complianceRiskLevel()
+            );
+            return;
+        }
+
         log.warn(
-                "内容合规校验未通过："
-                        + "matchType={}, riskLevel={}",
+                "内容合规校验未通过：matchType={}, riskLevel={}",
                 result.complianceMatchType(),
                 result.complianceRiskLevel()
         );
@@ -155,7 +157,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 重新加载词库和映射配置。
-     *
+     * <p>
      * 当前只在应用启动时调用。
      * 后续 Story 8.2 可以由管理员重载接口调用，
      * 但不能直接对公网开放。
@@ -268,7 +270,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 按 UTF-8 读取普通行配置。
-     *
+     * <p>
      * 自动处理：
      * 1. UTF-8 BOM
      * 2. 空行
@@ -362,7 +364,7 @@ public class ContentComplianceServiceImpl
 
     /**
      * 内容合规运行时不可变快照。
-     *
+     * <p>
      * 仅供 ContentComplianceServiceImpl 内部使用。
      */
     private record ComplianceRuntime(
