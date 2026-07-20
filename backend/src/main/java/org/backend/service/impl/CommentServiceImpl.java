@@ -1,7 +1,5 @@
 package org.backend.service.impl;
 
-import static org.backend.constant.MessageConstant.*;
-
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.pagehelper.Page;
@@ -28,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.backend.constant.MessageConstant.*;
+
 @Service
 public class CommentServiceImpl implements CommentService {
 
@@ -39,6 +39,9 @@ public class CommentServiceImpl implements CommentService {
 
     @Autowired
     private CacheManager cacheManager;
+
+    @Autowired
+    private ContentComplianceServiceImpl contentComplianceService;
 
     @Override
     @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
@@ -75,6 +78,8 @@ public class CommentServiceImpl implements CommentService {
         if (StrUtil.isBlank(content)) {
             throw new BusinessException(COMMENT_CONTENT_EMPTY);
         }
+
+        contentComplianceService.validate(content);
 
         LocalDateTime now = LocalDateTime.now();
 

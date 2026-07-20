@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-06-14。
+已根据当前代码实现进度更新到 2026-07-20；本轮纳入 AC 自动机内容合规、Unicode/繁简归一化、拆字映射和拼音检测的当前实现事实。
 
 ## 当前后端技术栈
 
@@ -25,6 +25,7 @@
 - Flyway 数据库迁移
 - JWT 工具与登录拦截基础设施
 - 统一 `Result` 响应包装
+- `org.ahocorasick` AC 自动机、OpenCC4J 繁简转换与 Pinyin4j 拼音转换
 
 ## 当前已落地模块
 
@@ -51,6 +52,7 @@
 - `NoteService` / `NoteServiceImpl`
 - `NoteCacheService`
 - `CommentService` / `CommentServiceImpl`
+- `ContentComplianceService` / `ContentComplianceServiceImpl`
 - `UserService` / `UserServiceImpl`
 - `AdminStatsService` / `AdminStatsServiceImpl`
 
@@ -83,6 +85,27 @@
 - `PasswordConfig`
 - `GlobalExceptionHandler`
 - `BusinessException`
+
+### 内容合规基础设施
+
+当前已存在：
+
+- `SensitiveWordMatcher`：封装 `org.ahocorasick.trie.Trie.containsMatch()`，隔离第三方 AC API
+- `ComplianceTextNormalizer`：生成规范化文本与拼音文本
+- `ComplianceMatchType`：区分 `CANONICAL`、`PINYIN` 命中通道
+- `ComplianceRiskLevel`：当前区分 `HIGH`、`MEDIUM` 和 `NONE`
+- `ComplianceDetectionResult`：仅返回命中状态、通道和风险等级，不保存具体敏感词
+- `ContentComplianceServiceImpl.ComplianceRuntime`：以不可变 record 保存 normalizer 与两套 matcher，通过 `volatile` 引用原子替换完整运行时快照
+- `classpath:compliance/sensitive-words.txt`：演示敏感词表
+- `classpath:compliance/split-character-map.txt`：配置型拆字替换表
+- `classpath:compliance/variant-character-map.txt`：异体字和形近字替换表
+
+当前 AC 自动机分为两个独立通道：
+
+- 规范化通道：Unicode NFKC → 繁体转简体 → 小写化 → 拆字/变体替换 → 移除空白、标点、符号、零宽字符 → AC 匹配
+- 拼音通道：规范化文本 → 无声调、无分隔符拼音 → AC 匹配
+
+`ComplianceRuntime` 在所有词表、映射和 matcher 构建成功后才替换 `volatile runtime`。如果重载过程抛出异常，旧 runtime 不会被部分覆盖。
 
 ### 异常处理
 
@@ -181,7 +204,8 @@
 - Mapper：`NoteMapper`、`CourseMapper`
 - SQL：`NoteMapper.xml`、`CourseMapper.xml`
 - 登录：命中 `JwtTokenUserInterceptor`，从 `UserContextHolder` 读取当前用户 ID
-- 校验：`title`、`content`、`courseId` 必填，课程必须存在
+- 校验：`title`、`content`、`courseId` 必填，课程必须存在；课程校验通过后检测 Markdown 正文内容合规性
+- 合规边界：调用 `NoteMapper.insert()` 前执行，当前不检测笔记标题
 - 写入：`note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`
 - 返回：`NoteCreateResponse`，包含新建笔记 ID
 - 状态：后端实现已落地，并已通过前后端联调验收
@@ -197,7 +221,8 @@
 - SQL：`NoteMapper.xml`、`CourseMapper.xml`
 - 登录：`GET /api/user/note/{id}/edit` 与 `PUT /api/user/note/{id}` 均命中 `JwtTokenUserInterceptor`
 - 回显：`editDetail(id)` 查询 `NoteDetailVO`，校验当前用户是笔记作者，不递增浏览量
-- 更新：`update(id, request)` 校验当前用户、笔记存在性、作者归属和课程存在性
+- 更新：`update(id, request)` 校验当前用户、笔记存在性、作者归属和课程存在性，再检测新的 Markdown 正文内容合规性
+- 合规边界：调用 `NoteMapper.update()` 前执行；命中时不修改原笔记
 - 写入：更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`
 - 状态：前后端联调已确认编辑回显和编辑保存均正常
 
@@ -224,10 +249,25 @@
 - Mapper：`CommentMapper`、`NoteMapper`
 - SQL：`CommentMapper.xml`、`NoteMapper.xml`
 - 登录：命中 `JwtTokenUserInterceptor`，从 `UserContextHolder` 读取当前用户 ID
-- 校验：`noteId` 必填且为正整数、`content` 必填且最大 500 字符、目标笔记必须存在
+- 校验：`noteId` 必填且为正整数、`content` 必填且最大 500 字符、目标笔记必须存在；评论 trim 和非空校验后执行内容合规检测
+- 合规边界：调用 `CommentMapper.insert()` 前执行
 - 写入：`comment.note_id`、`comment.user_id`、`comment.content`、`comment.create_time`、`comment.update_time`
 - 返回：`CommentItemVO`，包含新建评论的最小展示字段集合
 - 状态：后端发布链路已落地；前端评论输入、提交与成功后刷新交互已接入
+
+### 内容合规检测流程
+
+当前调用链为：
+
+1. `NoteServiceImpl` 或 `CommentServiceImpl` 完成登录、资源存在性、作者归属和基础字段校验。
+2. 调用内容合规服务的 `validate(content)`。
+3. `ComplianceTextNormalizer` 生成 canonical 与 pinyin 两个文本表示。
+4. `SensitiveWordMatcher` 分别调用两套只读 AC Trie 完成匹配。
+5. `CANONICAL` 命中返回 `HIGH`，`PINYIN` 命中返回 `MEDIUM`。
+6. 当前策略对两类命中均抛出 `BusinessException("内容包含敏感词，请修改后再提交")`。
+7. `GlobalExceptionHandler` 将异常映射为 `code = 0`、`errorCode = BUSINESS_ERROR` 的统一 `Result`。
+
+日志只记录匹配通道和风险等级，不记录具体命中词或用户完整正文。当前 `reload()` 仅在 `@PostConstruct` 阶段调用；运行期管理端重载接口仍属于后续 Story 8.2 范围。
 
 ### 登录态验证流程
 
@@ -296,6 +336,7 @@
 
 - `controller`：已承载 HTTP 映射
 - `service` / `service.impl`：已承载课程、笔记、评论和登录相关业务逻辑
+- `service.ContentComplianceService` / `service.impl.ContentComplianceServiceImpl`：承载内容检测契约、归一化编排、词库加载和 matcher 运行时切换
 - `service.impl.NoteCacheService`：承接需要在参数规范化后执行的缓存查询，避免同类自调用导致 `@Cacheable` 失效
 - `mapper` + XML：已承载数据库访问
 - `entity` / `dto` / `vo`：已开始区分实体、请求 DTO 和返回对象
@@ -318,6 +359,8 @@
 - 已配置 JWT `secret` 和 `expiration`
 - JWT 签名密钥需通过环境变量提供，未配置时应用启动会直接失败
 - 已配置 multipart 上传大小限制，虽然当前尚无正式上传接口
+- 已配置 `notepia.content-compliance.*`，支持覆盖敏感词表、拆字映射、形近字映射位置和拼音关键词最小长度
+- 默认配置资源位于 `classpath:compliance/`，全部按 UTF-8 读取；空行和 `#` 注释会被忽略
 
 ## 当前后端缺口
 
@@ -325,6 +368,9 @@
 
 - 若未来新增学生侧评论删除能力，需要继续补 Service 层作者归属校验
 - 若课程展示需要更完整答辩证据，可继续补异常场景端到端截图、后台课程 CRUD controller 测试和 AI grounding guardrails
+- 内容合规专项测试尚未补齐：需要增加 matcher、Unicode/繁简/符号/拆字/拼音归一化，以及笔记和评论拒绝写入测试
+- `NoteServiceImpl`、`CommentServiceImpl` 当前直接依赖 `ContentComplianceServiceImpl`；后续应收敛为依赖 `ContentComplianceService` 接口，便于替换实现和 Mockito mock
+- 当前 `PINYIN/MEDIUM` 与 `CANONICAL/HIGH` 都会拒绝写入；真实词库扩大前需要通过样本回归评估拼音误报率
 
 ## 当前约束与规则
 

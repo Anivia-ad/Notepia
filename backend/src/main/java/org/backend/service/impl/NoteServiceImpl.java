@@ -1,7 +1,5 @@
 package org.backend.service.impl;
 
-import static org.backend.constant.MessageConstant.*;
-
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import org.backend.dto.NoteCreateRequest;
@@ -10,11 +8,7 @@ import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
-import org.backend.mapper.AiChatMessageMapper;
-import org.backend.mapper.AiChatSessionMapper;
-import org.backend.mapper.CommentMapper;
-import org.backend.mapper.CourseMapper;
-import org.backend.mapper.NoteMapper;
+import org.backend.mapper.*;
 import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
@@ -27,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static org.backend.constant.MessageConstant.*;
 
 /**
  * 笔记业务服务实现。
@@ -52,6 +48,9 @@ public class NoteServiceImpl implements NoteService {
 
     @Autowired
     private NoteCacheService noteCacheService;
+
+    @Autowired
+    private ContentComplianceServiceImpl contentComplianceService;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
@@ -118,6 +117,8 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException(COURSE_NOT_FOUND);
         }
 
+        contentComplianceService.validate(request.getContent());
+
         LocalDateTime now = LocalDateTime.now();
 
         Note note = Note.builder()
@@ -167,6 +168,8 @@ public class NoteServiceImpl implements NoteService {
         if (courseMapper.countById(request.getCourseId()) == 0) {
             throw new BusinessException(COURSE_NOT_FOUND);
         }
+
+        contentComplianceService.validate(request.getContent());
 
         Note note = Note.builder()
                 .id(id)

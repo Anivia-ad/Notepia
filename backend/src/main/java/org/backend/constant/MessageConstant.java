@@ -158,4 +158,6 @@ public final class MessageConstant {
     public static final String GITHUB_USERNAME_USED = "GitHub用户名已被占用";
     public static final String GITHUB_DEFAULT_USERNAME = "GitHub 用户";
     public static final String LOGIN_TICKET_REQUIRED = "登录凭证不能为空";
+    public static final String CONTENT_CONTAINS_SENSITIVE_WORDS =
+            "内容包含敏感词，请修改后再提交";
 }
