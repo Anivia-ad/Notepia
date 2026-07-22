@@ -1,7 +1,9 @@
 package org.backend.service.impl;
 
 import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.backend.config.ContentComplianceProperties;
 import org.backend.enums.ComplianceMatchType;
 import org.backend.enums.ComplianceRiskLevel;
 import org.backend.exception.BusinessException;
@@ -9,7 +11,6 @@ import org.backend.service.ContentComplianceService;
 import org.backend.utils.ComplianceTextNormalizer;
 import org.backend.utils.SensitiveWordMatcher;
 import org.backend.vo.ComplianceDetectionResult;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -23,35 +24,13 @@ import static org.backend.constant.MessageConstant.CONTENT_CONTAINS_SENSITIVE_WO
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class ContentComplianceServiceImpl
         implements ContentComplianceService {
 
     private static final char UTF8_BOM = '\uFEFF';
 
-    @Value("${notepia.content-compliance."
-            + "sensitive-words-location:"
-            + "classpath:compliance/sensitive-words.txt}")
-    private Resource sensitiveWordsResource;
-
-    @Value("${notepia.content-compliance."
-            + "split-character-map-location:"
-            + "classpath:compliance/split-character-map.txt}")
-    private Resource splitCharacterMapResource;
-
-    @Value("${notepia.content-compliance."
-            + "variant-character-map-location:"
-            + "classpath:compliance/variant-character-map.txt}")
-    private Resource variantCharacterMapResource;
-
-    /**
-     * 过短的拼音关键词误报率较高。
-     * <p>
-     * 默认只有长度大于等于 5 的拼音关键词
-     * 才会进入拼音 AC 自动机。
-     */
-    @Value("${notepia.content-compliance."
-            + "min-pinyin-keyword-length:5}")
-    private int minPinyinKeywordLength;
+    private final ContentComplianceProperties properties;
 
     /**
      * 当前正在使用的完整运行时快照。
@@ -164,28 +143,22 @@ public class ContentComplianceServiceImpl
      */
     public synchronized void reload() {
         List<String> rawSensitiveWords =
-                loadLines(sensitiveWordsResource);
+                loadLines(
+                        properties.getSensitiveWordsLocation()
+                );
 
         Map<String, String> replacementMap =
                 new LinkedHashMap<>();
 
-        /*
-         * 先加载拆字映射。
-         */
         replacementMap.putAll(
                 loadReplacementMap(
-                        splitCharacterMapResource
+                        properties.getSplitCharacterMapLocation()
                 )
         );
 
-        /*
-         * 再加载异体字/形近字映射。
-         *
-         * 如果 key 重复，后加载的变体映射覆盖拆字映射。
-         */
         replacementMap.putAll(
                 loadReplacementMap(
-                        variantCharacterMapResource
+                        properties.getVariantCharacterMapLocation()
                 )
         );
 
@@ -200,6 +173,9 @@ public class ContentComplianceServiceImpl
         Set<String> pinyinKeywords =
                 new LinkedHashSet<>();
 
+        int minPinyinKeywordLength =
+                properties.getMinPinyinKeywordLength();
+
         for (String rawSensitiveWord
                 : rawSensitiveWords) {
             String canonicalKeyword =
@@ -211,48 +187,28 @@ public class ContentComplianceServiceImpl
                 continue;
             }
 
-            canonicalKeywords.add(
-                    canonicalKeyword
-            );
+            canonicalKeywords.add(canonicalKeyword);
 
             String pinyinKeyword =
                     normalizer.toPinyin(
                             canonicalKeyword
                     );
 
-            /*
-             * 拼音太短时不加入拼音 matcher，
-             * 避免短英文、变量名和缩写大量误报。
-             */
             if (pinyinKeyword.length()
                     >= minPinyinKeywordLength) {
-                pinyinKeywords.add(
-                        pinyinKeyword
-                );
+                pinyinKeywords.add(pinyinKeyword);
             }
         }
 
-        SensitiveWordMatcher canonicalMatcher =
-                new SensitiveWordMatcher(
-                        canonicalKeywords
-                );
-
-        SensitiveWordMatcher pinyinMatcher =
-                new SensitiveWordMatcher(
-                        pinyinKeywords
-                );
-
-        /*
-         * 所有对象构建成功后，一次性替换。
-         *
-         * 如果前面的加载或构建抛出异常，
-         * 当前 runtime 不会被修改。
-         */
         ComplianceRuntime newRuntime =
                 new ComplianceRuntime(
                         normalizer,
-                        canonicalMatcher,
-                        pinyinMatcher
+                        new SensitiveWordMatcher(
+                                canonicalKeywords
+                        ),
+                        new SensitiveWordMatcher(
+                                pinyinKeywords
+                        )
                 );
 
         runtime = newRuntime;

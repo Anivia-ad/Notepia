@@ -128,14 +128,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Source: https://mvnrepository.com/artifact/org.ahocorasick/ahocorasick -->
-        <dependency>
-            <groupId>org.ahocorasick</groupId>
-            <artifactId>ahocorasick</artifactId>
-            <version>0.6.3</version>
-            <scope>compile</scope>
-        </dependency>
-
         <!-- Hutool Pinyin4jEngine 的底层实现 -->
         <dependency>
             <groupId>com.belerweb</groupId>
