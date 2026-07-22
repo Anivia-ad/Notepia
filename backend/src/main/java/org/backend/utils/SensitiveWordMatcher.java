@@ -101,6 +101,8 @@ public final class SensitiveWordMatcher {
      */
     private TrieNode buildAuto(Set<String> keywords) {
         TrieNode root = new TrieNode();
+        // root.fail 指向自身，使 fail 链在任何遍历路径下均终止于 root，结构自洽
+        root.fail = root;
 
         // Phase 1：将所有关键词插入 Trie
         for (String keyword : keywords) {
