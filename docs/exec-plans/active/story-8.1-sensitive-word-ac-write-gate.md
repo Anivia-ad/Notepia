@@ -116,6 +116,9 @@ Status: in-progress
 - [ ] [Review][Patch] 使用严格 UTF-8 decoder，使非法字节导致加载失败而不是静默替换词库内容 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:285]
 - [ ] [Review][Patch] 将检测结果的可空 `Boolean hit` 改为原始类型 `boolean` 并校验状态组合 [backend/src/main/java/org/backend/vo/ComplianceDetectionResult.java:10]
 - [ ] [Review][Patch] 同步 Story 8.1 与后续已确认的第三方 AC、Unicode、繁简、拼音、谐音和拆字范围，移除相反约束 [docs/exec-plans/active/story-8.1-sensitive-word-ac-write-gate.md:15]
+- [ ] [Review][Patch] 删除 pom.xml 中已无使用的 org.ahocorasick 依赖，手写实现后该库不再需要 [backend/pom.xml:131]
+- [ ] [Review][Patch] buildAuto 中 root.fail 未显式初始化为 root 自身，当前靠 `!= root` 条件规避 NPE，建议加 `root.fail = root` 使结构自洽 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:buildAuto]
+- [x] [Review][Defer] wordCount 字段被删除导致词库加载数量可观测性丢失 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java] — fixed，字段已恢复
 
 ## Developer Context
 
