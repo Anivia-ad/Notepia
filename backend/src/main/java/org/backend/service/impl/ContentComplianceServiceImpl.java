@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
@@ -147,6 +149,15 @@ public class ContentComplianceServiceImpl
                         properties.getSensitiveWordsLocation()
                 );
 
+        if (rawSensitiveWords.isEmpty()) {
+            throw new IllegalStateException(
+                    "内容合规敏感词表为空，拒绝启动。"
+                            + "请检查 "
+                            + properties.getSensitiveWordsLocation()
+                                    .getDescription()
+            );
+        }
+
         Map<String, String> replacementMap =
                 new LinkedHashMap<>();
 
@@ -200,6 +211,15 @@ public class ContentComplianceServiceImpl
             }
         }
 
+        if (pinyinKeywords.isEmpty()) {
+            log.warn(
+                    "内容合规拼音词表为空，"
+                            + "拼音通道将无法匹配任何内容，"
+                            + "请检查 minPinyinKeywordLength={} 是否过大",
+                    minPinyinKeywordLength
+            );
+        }
+
         ComplianceRuntime newRuntime =
                 new ComplianceRuntime(
                         normalizer,
@@ -225,13 +245,16 @@ public class ContentComplianceServiceImpl
     }
 
     /**
-     * 按 UTF-8 读取普通行配置。
+     * 按严格 UTF-8 读取普通行配置。
      * <p>
      * 自动处理：
      * 1. UTF-8 BOM
      * 2. 空行
      * 3. 前后空格
      * 4. 以 # 开头的注释
+     * <p>
+     * 遇到非法 UTF-8 字节序列时抛出异常，而非静默替换，
+     * 防止词库内容被篡改而无法感知。
      */
     private List<String> loadLines(Resource resource) {
         if (resource == null) {
@@ -240,11 +263,17 @@ public class ContentComplianceServiceImpl
             );
         }
 
+        CharsetDecoder strictDecoder =
+                StandardCharsets.UTF_8
+                        .newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT);
+
         try (BufferedReader reader =
                      new BufferedReader(
                              new InputStreamReader(
                                      resource.getInputStream(),
-                                     StandardCharsets.UTF_8
+                                     strictDecoder
                              )
                      )) {
             return reader.lines()
@@ -263,6 +292,9 @@ public class ContentComplianceServiceImpl
 
     /**
      * 加载 key=value 格式的拆字、异体字映射。
+     * <p>
+     * key/value 在存入规则表前完成软噪声剥离，
+     * 防止配置文件中意外空白导致规则失效。
      */
     private Map<String, String> loadReplacementMap(
             Resource resource
@@ -281,8 +313,8 @@ public class ContentComplianceServiceImpl
                 );
             }
 
-            String source = parts[0].strip();
-            String target = parts[1].strip();
+            String source = normalizeMapToken(parts[0]);
+            String target = normalizeMapToken(parts[1]);
 
             if (source.isEmpty()
                     || target.isEmpty()) {
@@ -296,6 +328,18 @@ public class ContentComplianceServiceImpl
         }
 
         return replacements;
+    }
+
+    /**
+     * 剥离映射 token 中的软噪声字符（空格、标点等），
+     * 使配置中的 "木 仓" 与文本中的 "木仓" 一致匹配。
+     */
+    private String normalizeMapToken(String raw) {
+        return raw.strip()
+                .replaceAll(
+                        "[\\p{Z}\\p{P}\\p{S}\\p{Cf}]",
+                        ""
+                );
     }
 
     /**

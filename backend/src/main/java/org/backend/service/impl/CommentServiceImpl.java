@@ -10,6 +10,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.CommentService;
+import org.backend.service.ContentComplianceService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
@@ -41,7 +42,7 @@ public class CommentServiceImpl implements CommentService {
     private CacheManager cacheManager;
 
     @Autowired
-    private ContentComplianceServiceImpl contentComplianceService;
+    private ContentComplianceService contentComplianceService;
 
     @Override
     @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")

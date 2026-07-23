@@ -9,6 +9,7 @@ import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.*;
+import org.backend.service.ContentComplianceService;
 import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
@@ -50,7 +51,7 @@ public class NoteServiceImpl implements NoteService {
     private NoteCacheService noteCacheService;
 
     @Autowired
-    private ContentComplianceServiceImpl contentComplianceService;
+    private ContentComplianceService contentComplianceService;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
@@ -117,6 +118,7 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException(COURSE_NOT_FOUND);
         }
 
+        contentComplianceService.validate(request.getTitle());
         contentComplianceService.validate(request.getContent());
 
         LocalDateTime now = LocalDateTime.now();
@@ -169,6 +171,7 @@ public class NoteServiceImpl implements NoteService {
             throw new BusinessException(COURSE_NOT_FOUND);
         }
 
+        contentComplianceService.validate(request.getTitle());
         contentComplianceService.validate(request.getContent());
 
         Note note = Note.builder()

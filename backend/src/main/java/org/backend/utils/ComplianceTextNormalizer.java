@@ -263,7 +263,12 @@ public final class ComplianceTextNormalizer {
              */
                  Character.NON_SPACING_MARK,
                  Character.COMBINING_SPACING_MARK,
-                 Character.ENCLOSING_MARK -> true;
+                 Character.ENCLOSING_MARK,
+            /*
+             * 控制字符（\f、\b、\v 等），除了已在强边界处理的 \n、\r、\t。
+             * 防止通过非主流控制字符插入干扰绕过匹配。
+             */
+                 Character.CONTROL -> true;
             default -> false;
         };
     }
