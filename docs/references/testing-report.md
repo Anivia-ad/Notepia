@@ -35,16 +35,19 @@ cd frontend
 pnpm test:run
 ```
 
-最近一次全量跑测结果：后端 `Tests run: 32, Failures: 0`；前端 `Tests 20 passed`。
+最近一次全量跑测结果：后端 `Tests run: 37, Failures: 0`；前端 `Tests 30 passed`。
 
 ---
 
 ## Epic 1：认证与授权基础
 
+**业务定位**：负责用户登录、JWT 会话凭证签发与校验、学生/管理员两档角色控制，以及笔记/评论的归属校验。是整个系统进入受保护功能（发布、评论、后台）前必须经过的安全闸门。
+
 ### Story 1.1：登录 JWT
 
 **状态**：done
 **关键代码**：`LoginController.java`、`UserServiceImpl.login(...)`、`JwtUtils.generateUserToken(...)`
+**业务说明**：学生在登录页输入账号密码，后端校验通过后签发携带 `userId` 与 `role` 的 JWT，作为后续所有受保护请求的身份凭证；同时提供错误账号/密码/空字段的标准化错误反馈，是用户进入系统的第一道入口。
 
 #### 后端 API 测试（ApiFox）
 
@@ -84,6 +87,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`JwtTokenUserInterceptor.java`、`JwtUtils.java`、`UserContextHolder.java`
+**业务说明**：在每次请求进入业务 Controller 前，由拦截器解析 `Authorization: Bearer` 中的 JWT，验证签名与有效期，并把当前 `userId` 注入到 ThreadLocal，供下游 Service 直接读取。token 缺失/过期/篡改时统一返回 401，由前端拦截器接管登出跳转。
 
 #### 后端 API 测试（ApiFox）
 
@@ -118,6 +122,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`JwtTokenAdminInterceptor.java`、`AdminLoginController.java`
+**业务说明**：所有 `/api/admin/**` 接口都必须由后端独立的管理员拦截器校验 `role=1`，前端守卫只是体验层。该 Story 提供 admin 登录与一道强制鉴权门，防止学生 token 通过改 URL 直接调用后台接口，是后台 MVP 安全的根基。
 
 #### 后端 API 测试（ApiFox）
 
@@ -153,6 +158,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`NoteServiceImpl.update/delete`、`CommentServiceImpl.create`
+**业务说明**：保证学生只能编辑/删除自己发布的笔记，评论必须发表在合法存在的笔记上。这是数据所有权的关键防线，避免越权改写他人内容，所有归属类业务异常都通过统一返回结构提示前端。
 
 #### 后端 API 测试（ApiFox）
 
@@ -185,10 +191,13 @@ pnpm test:run
 
 ## Epic 2：课程与笔记公开浏览闭环
 
+**业务定位**：面向所有访客（含未登录）的内容消费链路，提供课程与笔记的浏览、筛选、详情查看和热度统计。是社区从“无内容门户”进化到“可被浏览的笔记社区”的最小闭环。
+
 ### Story 2.1：课程列表
 
 **状态**：done
 **关键代码**：`CourseController.list`、`CourseServiceImpl`
+**业务说明**：在首页/课程页对外展示当前所有可见课程，作为后续筛选笔记的入口维度。该接口公开免登录，承担“按课程逛笔记”这种典型的校园场景。
 
 #### 后端 API 测试（ApiFox）
 
@@ -203,8 +212,8 @@ pnpm test:run
 
 | # | 操作 | 验收点 | 截图 |
 |---|---|---|---|
-| 1 | 访问 `/courses` | 课程卡片网格渲染、加载态正常 | `screenshots/epic-2-browse/2.1-courses-page.png` |
-| 2 | 点击单个课程 | 跳转 `/notes?courseId=<id>` | `screenshots/epic-2-browse/2.1-courses-click.png` |
+| 1 | 访问 `/courses` | 课程卡片网格渲染、加载态正常 | ✅ `screenshots/epic-2-browse/2.1-courses-page.png` |
+| 2 | 点击单个课程 | 跳转 `/notes?courseId=<id>` | ✅ `screenshots/epic-2-browse/2.1-courses-click.png` |
 
 #### 后端单元测试
 
@@ -220,6 +229,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`NoteController.list`、`NoteServiceImpl.list`、`NoteMapper.xml`
+**业务说明**：在 `/notes` 列出社区所有公开笔记，支持按课程筛选与翻页。是访客发现内容的主战场，分页能力直接决定社区规模扩大后的浏览体验。
 
 #### 后端 API 测试（ApiFox）
 
@@ -254,6 +264,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`NoteController.detail`、`NoteServiceImpl.detail`
+**业务说明**：把单条笔记的完整 Markdown 渲染给读者，含代码高亮、KaTeX 公式、Mermaid 图等富格式能力。这是“消费一篇笔记”的核心页面，也是后续 AI 对话、思维导图、评论功能的入口。
 
 #### 后端 API 测试（ApiFox）
 
@@ -285,6 +296,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`NoteServiceImpl.detail` 内 `noteMapper.incrementViewCount(...)`
+**业务说明**：每次访问笔记详情时自增 `viewCount`，用于排行/热度统计与作者反馈。属于轻量埋点能力，是 Epic 5 仪表盘统计数据的源头之一。
 
 #### 后端 API 测试（ApiFox）
 
@@ -310,10 +322,13 @@ pnpm test:run
 
 ## Epic 3：笔记创作与 Markdown 导入
 
+**业务定位**：面向已登录学生的笔记生产链路，覆盖发布、编辑、删除和本地 Markdown 文件导入。是把消费者转化为创作者的核心路径，也是社区内容供给的源头。
+
 ### Story 3.1：发布笔记
 
 **状态**：done
 **关键代码**：`UserNoteController.create`、`NoteServiceImpl.create`
+**业务说明**：登录学生填写标题、Markdown 正文并选定课程后调用此接口完成笔记发布，新笔记立即在公开列表/课程筛选下可见。是创作者上手的第一个动作，决定了社区内容是否能持续增长。
 
 #### 后端 API 测试（ApiFox）
 
@@ -348,6 +363,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserNoteController.update`、`NoteServiceImpl.update`
+**业务说明**：作者可在个人中心进入编辑页，回显原内容后修改并保存；后端通过 `userId` 与 `note.userId` 比对锁住归属。让作者能持续维护和迭代自己的笔记内容。
 
 #### 后端 API 测试（ApiFox）
 
@@ -383,6 +399,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserNoteController.delete`、`NoteServiceImpl.delete`
+**业务说明**：作者可对自己的笔记发起软删除/硬删除（按当前实现），前端用 ElMessageBox 二次确认避免误删。给创作者“撤回错误内容”的兜底通道。
 
 #### 后端 API 测试（ApiFox）
 
@@ -414,6 +431,7 @@ pnpm test:run
 ### Story 3.4：笔记编辑器页面
 
 **状态**：done
+**业务说明**：基于 md-editor-v3 提供的 Markdown 编辑器，承载发布与编辑两个场景，集成实时预览、代码高亮、公式与图表插入。是创作者输入体验的统一载体，决定了写作过程的顺手程度。
 
 页面 UI 类 Story，验收点已并入 Story 3.1 / 3.2 的浏览器截图清单，本 Story 不重复列。
 
@@ -423,6 +441,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`frontend/src/utils/markdownImport.ts`、`/notes/publish` 页面拖拽区
+**业务说明**：作者在本地已有 `.md` 文件时，可直接通过文件选择或拖拽上传到发布页，前端 `FileReader` 解析后回填到编辑器，无需复制粘贴。是把已有学习笔记快速搬上社区的关键入口，按铁律不经后端、不引入对象存储。
 
 #### 后端 API 测试（ApiFox）
 
@@ -449,10 +468,13 @@ pnpm test:run
 
 ## Epic 4：评论互动
 
+**业务定位**：在笔记详情下提供围绕单条笔记的轻量讨论能力，包括评论列表与发表评论。让“消费内容”进一步演化成“互动社区”，是衡量学生粘性的关键模块。
+
 ### Story 4.1：评论列表
 
 **状态**：done
 **关键代码**：`CommentController.list`、`CommentServiceImpl.listByNoteId`
+**业务说明**：在笔记详情页底部按时间倒序展示该笔记的所有评论，含评论者头像、昵称、时间。即使未登录也能阅读，是把评论区作为内容附属物对外公开的基础能力。
 
 #### 后端 API 测试（ApiFox）
 
@@ -485,6 +507,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserCommentController.create`、`CommentServiceImpl.create`
+**业务说明**：登录学生针对某条笔记发表评论，后端校验笔记存在、内容非空，并把评论关联到当前 `userId`。是“看完笔记产生回应”的核心路径，也是后台评论审核（Story 5.4）的数据源。
 
 #### 后端 API 测试（ApiFox）
 
@@ -518,10 +541,13 @@ pnpm test:run
 
 ## Epic 5：管理后台 MVP
 
+**业务定位**：为管理员提供独立的后台空间，覆盖登录、仪表盘统计、笔记/评论审核等运营动作。后台与前台共用同一 Vue 工程，但接口走 `/api/admin/**` 并由独立拦截器把守，是产品的“治理层”。
+
 ### Story 5.1：admin 路由空间与布局
 
 **状态**：done
 **关键代码**：`frontend/src/router/index.ts`（`/admin` 子路由）、`AdminLayout.vue`、admin 守卫
+**业务说明**：在同一 Vue 工程内为后台开辟 `/admin` 路由空间和独立 `AdminLayout`（左侧导航 + 顶部条），并通过路由守卫快速拦截非管理员。是把管理后台体验和前台学生体验区分开的入口骨架。
 
 #### 后端 API 测试（ApiFox）
 
@@ -549,6 +575,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`AdminStatsController`、`AdminStatsServiceImpl`、`DashboardView.vue`
+**业务说明**：在管理后台首屏汇总总用户数、总笔记数、总评论数及时间序列趋势，用 ECharts 呈现。给管理员一个“一眼看清社区健康度”的数据驾驶舱。
 
 #### 后端 API 测试（ApiFox）
 
@@ -583,6 +610,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`AdminNoteController.delete`、`NoteServiceImpl.adminDelete`
+**业务说明**：管理员可以越权删除任何学生发布的笔记（用于处理违规/低质内容），并触发仪表盘统计同步刷新。是后台内容治理的最小可用动作。
 
 #### 后端 API 测试（ApiFox）
 
@@ -617,6 +645,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`AdminCommentController.delete`、`CommentServiceImpl.adminDelete`
+**业务说明**：管理员可在评论管理页按笔记标题筛选并越权删除任何评论，覆盖辱骂/广告/无关内容的清理场景。配合 Story 5.3 形成完整的“内容 + 互动”治理闭环。
 
 #### 后端 API 测试（ApiFox）
 
@@ -650,10 +679,13 @@ pnpm test:run
 
 ## Epic 6：AI 学习助手
 
+**业务定位**：把 Spring AI 接入笔记详情，提供基于当前笔记内容的对话问答、学习总结与思维导图生成。是项目的差异化亮点，目标是让笔记从“静态文档”升级成“可交互的学习材料”。
+
 ### Story 6.1：笔记 AI 对话
 
 **状态**：done
 **关键代码**：`UserNoteAiController.chat`、`AiNoteServiceImpl.chat`
+**业务说明**：登录学生在笔记详情页打开 AI 抽屉，针对当前笔记的 Markdown 内容向大模型提问，回答完全围绕该笔记上下文，避免空泛回复。把笔记从“看完就关”变成“可以追问”。
 
 #### 后端 API 测试（ApiFox）
 
@@ -687,6 +719,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserNoteAiController.summary`、`AiNoteServiceImpl.summary`
+**业务说明**：一键调用 AI 把当前笔记的关键知识点抽取为 Markdown 总结，回填到详情页。帮学生在复习/答辩前快速抓住主干，降低长笔记的阅读成本。
 
 #### 后端 API 测试（ApiFox）
 
@@ -717,6 +750,7 @@ pnpm test:run
 
 **状态**：done
 **关键代码**：`UserNoteAiController.mindmap`、`useNoteMindmap.ts`、Markmap.js
+**业务说明**：后端基于笔记内容产出结构化 Markdown 大纲，前端用 Markmap.js 把大纲渲染为可缩放的思维导图。让学生从树状视角把握笔记骨架；该 Story 已按当前代码事实完成，Epic 6 已闭环。
 
 #### 后端 API 测试（ApiFox）
 
@@ -746,10 +780,13 @@ pnpm test:run
 
 ## Epic 7：后台增强与异常治理
 
+**业务定位**：在 MVP 之上对后台管理、统一异常处理与导入体验做增强。目标是把系统从“功能能跑”推向“可以演示、可被运营”的稳态。
+
 ### Story 7.1：后台课程 CRUD
 
 **状态**：done
 **关键代码**：`AdminCourseController`、`AdminCourseServiceImpl`
+**业务说明**：让管理员能够在后台维护课程数据（新增、修改、删除、按名称搜索），是发布笔记时课程下拉选项的源头数据。决定了社区的课程维度是否能跟上学校排课节奏。
 
 #### 后端 API 测试（ApiFox）
 
@@ -782,16 +819,47 @@ pnpm test:run
 
 ### Story 7.2：后台更丰富图表
 
-**状态**：backlog（未开工）
+**状态**：done
+**关键代码**：`AdminStatsController`（`/api/admin/stats`、`/stats/timeline`、`/stats/top-users`、`/stats/content-health`）、`AdminStatsServiceImpl`、`frontend/src/utils/admin-stats.ts`、`frontend/src/views/admin/DashboardView.vue`
+**业务说明**：在仪表盘原有 4 块统计卡片基础上扩展为四段式工作区（概览 / 时间维度趋势 / Top 用户榜 / 内容健康度），后端按时间窗口聚合查询，前端做归一化与 ECharts 渲染。补全管理员的运营观察视角。
 
-— 不在本次报告范围。
+#### 后端 API 测试（ApiFox）
+
+| 用例 | 接口 | 期望 | 截图 |
+|---|---|---|---|
+| 概览数据正常 | `GET /api/admin/stats`（admin token） | `code=1` + `totalUsers / totalNotes / totalComments / activeUserRatio` | `screenshots/epic-7-misc/7.2-overview-apifox-success.png` |
+| 时间维度趋势 | `GET /api/admin/stats/timeline?range=7`（admin token） | `code=1` + `points[]`，含 `date / newUsers / newNotes` | `screenshots/epic-7-misc/7.2-timeline-apifox-success.png` |
+| 时间维度参数非法 | `GET /api/admin/stats/timeline?range=abc` | `code=0` + 业务异常文案 | `screenshots/epic-7-misc/7.2-timeline-apifox-bad-range.png` |
+| Top 用户榜 | `GET /api/admin/stats/top-users` | `code=1` + 按笔记数倒序的用户列表，过滤掉 0 笔记 0 评论 | `screenshots/epic-7-misc/7.2-top-users-apifox-success.png` |
+| 内容健康度 | `GET /api/admin/stats/content-health` | `code=1` + `commentsPerNote / avgViewsPerNote / activeUserRatio` 等比率 | `screenshots/epic-7-misc/7.2-content-health-apifox-success.png` |
+
+#### 前端页面测试（浏览器）
+
+| # | 操作 | 验收点 | 截图 |
+|---|---|---|---|
+| 1 | 访问 `/admin/dashboard` | 四段式工作区可见：概览卡片 + 时间趋势折线 + Top 用户榜 + 内容健康度 | `screenshots/epic-5-admin/7.2-dashboard-page.png` |
+| 2 | 切换时间窗口（7 / 14 / 30 天） | 折线图随后端 `points` 重绘 | `screenshots/epic-5-admin/7.2-dashboard-range-switch.png` |
+| 3 | 0 笔记 0 评论用户 | 不在 Top 用户榜中出现 | `screenshots/epic-5-admin/7.2-top-users-filter.png` |
+
+#### 后端单元测试
+
+- 文件：`backend/src/test/java/org/backend/controller/admin/AdminStatsControllerTest.java`
+- 用例数：5（概览成功 / 时间序列成功并透传 range / 时间序列 range 非法走 BusinessException / Top 用户默认 limit / 内容健康度零值兜底）
+- 跑测：`mvn test -Dtest=AdminStatsControllerTest`
+
+#### 前端 vitest
+
+- 文件：`frontend/src/utils/__tests__/admin-stats.spec.ts`
+- 用例数：10（`buildTimelineSeries` 3 + `buildTopUserSeries` 3 + `buildContentHealthDisplay` 4）
+- 跑测：`pnpm test:run`
 
 ---
 
 ### Story 7.3：全局异常处理优化
 
-**状态**：ready-for-dev（**前端段已落地，后端段视开发进度同步**）
+**状态**：done
 **关键代码**：`GlobalExceptionHandler.java`、`frontend/src/utils/request.ts`、`useNoteMindmap.ts`、`useNoteAiChat.ts`
+**业务说明**：把 Spring 各类常见异常（参数类型、JSON 体、404、方法不被支持、未知异常）统一收敛到 `GlobalExceptionHandler`，并在前端 `request.ts` 拦截器中根据 HTTP 状态码 / 错误形态映射成可读的中文提示和 traceId。让用户与开发者都能拿到“清晰可定位”的错误信息，是稳定性体验的关键一笔。
 
 #### 后端 API 测试（ApiFox）
 
@@ -828,6 +896,7 @@ pnpm test:run
 ### Story 7.4：拖拽式 Markdown 导入
 
 **状态**：done
+**业务说明**：在 Story 3.5 文件选择导入的基础上扩展为拖拽上传，提升发布页“把本地笔记搬上来”的输入手感。实质是 3.5 的体验增强，仍走前端 `FileReader` 主路径。
 
 页面 UI 类 Story，验收点已并入 Story 3.5 浏览器截图清单（含拖拽场景），本 Story 不重复列。
 
@@ -843,6 +912,16 @@ pnpm test:run
 
 - 文件：`frontend/src/utils/__tests__/format.spec.ts`
 - 用例数：13（`formatCompactNumber` 6 + `formatDisplayDate` 7）
+- 跑测：`pnpm test:run`
+
+### `admin-stats.ts` — 仪表盘图表入参归一化
+
+被 Epic 5 仪表盘 + Epic 7.2 多维度图表共用，把后端聚合接口的原始 VO 转成 ECharts 期望的 `dates / newUsers / newNotes`、Top 用户三组并行序列、内容健康度展示对象，并兜住 null / 缺字段 / NaN / 用户名空串等异常输入。
+
+#### 前端 vitest
+
+- 文件：`frontend/src/utils/__tests__/admin-stats.spec.ts`
+- 用例数：10（`buildTimelineSeries` 3 + `buildTopUserSeries` 3 + `buildContentHealthDisplay` 4）
 - 跑测：`pnpm test:run`
 
 ---

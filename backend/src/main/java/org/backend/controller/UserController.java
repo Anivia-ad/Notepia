@@ -1,10 +1,13 @@
 package org.backend.controller;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 用户相关接口控制器，提供当前登录用户信息查询。
  */
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.*;
 import org.backend.entity.Result;
@@ -15,11 +18,13 @@ import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @Slf4j
+@Validated
 @RestController
 @RequestMapping("/api/user")
 public class UserController {
@@ -57,7 +62,9 @@ public class UserController {
      * 获取当前登录用户的笔记列表，可按课程筛选
      */
     @GetMapping("/notes")
-    public Result<List<NoteListItemVO>> getUserNotes(@RequestParam(required = false) Integer courseId) {
+    public Result<List<NoteListItemVO>> getUserNotes(@RequestParam(required = false)
+                                                     @Positive(message = COURSE_ID_INVALID)
+                                                     Integer courseId) {
         Integer userId = UserContextHolder.getUserId();
         List<NoteListItemVO> notes = userService.getUserNotes(userId, courseId);
         return Result.success(notes);

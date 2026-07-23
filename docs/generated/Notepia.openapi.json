@@ -1,0 +1,3225 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Notepia",
+    "description": "基于当前 backend 控制器实现导出的接口契约。对应文档：docs/references/api-contracts.md。\n响应统一使用 Result 包装：code(1=成功,0=失败) / message / data。\n每个接口都附带请求示例用例（普通用户登录使用 username=ami, password=1111）。\n\n## 鉴权约定\n\n后端拦截器读取 `Authorization: Bearer <token>` 请求头：\n- `userJwt`：普通用户登录后的 JWT，由 `POST /api/user/login` 等接口签发。\n- `adminJwt`：管理员登录后的 JWT，由 `POST /api/admin/login` 签发。\n\n## Apifox 一键登录联动\n\n本规范使用 OpenAPI 标准的 HTTP Bearer 安全方案。导入 Apifox 后请按以下步骤配置一次（详见 docs/generated/apifox-setup.md）：\n1. 在「环境管理」中新增 `开发环境` 环境，添加变量 `token`、`adminToken`，初始值留空。\n2. 在 `POST /api/user/login` 与 `POST /api/admin/login` 的「后置脚本」中粘贴脚本，登录成功后把 `data.token` 写入对应环境变量。\n3. 在每个受保护接口的 Auth 标签页选择 `userJwt` / `adminJwt`，Token 填 `{{token}}` / `{{adminToken}}`。\n4. 之后点击登录接口「发送」一次，所有受保护接口会自动带 `Authorization: Bearer <token>`。\n\n关键铁律：环境变量名 与 Auth 中 `{{...}}` 引用名 必须完全一致，否则 Apifox 解析后是空字符串，请求只带 `Authorization: Bearer ` 前缀，后端 JWT 解析失败返回 401。",
+    "version": "2026-05-30"
+  },
+  "tags": [
+    {
+      "name": "认证"
+    },
+    {
+      "name": "用户"
+    },
+    {
+      "name": "验证码"
+    },
+    {
+      "name": "课程"
+    },
+    {
+      "name": "笔记"
+    },
+    {
+      "name": "评论"
+    },
+    {
+      "name": "用户笔记"
+    },
+    {
+      "name": "AI 笔记"
+    },
+    {
+      "name": "后台-统计"
+    },
+    {
+      "name": "后台-笔记"
+    },
+    {
+      "name": "后台-课程"
+    },
+    {
+      "name": "后台-评论"
+    }
+  ],
+  "paths": {
+    "/api/user/login": {
+      "post": {
+        "summary": "用户登录",
+        "deprecated": false,
+        "description": "用 username / password 换取 JWT。\n\n## Apifox 一键登录联动\n\n登录成功后会自动把 `data.token` 写入环境变量 `token`，所有标记 `userJwt` 的接口会自动带上 `Authorization: Bearer {{token}}`。\n\n请把以下脚本粘贴到本接口的「后置操作 → 自定义脚本」中（首次导入需手动配置一次）：\n\n```javascript\n// 把登录响应里的 token 写入环境变量 token\nconst body = pm.response.json();\nif (body && body.code === 1 && body.data && body.data.token) {\n  pm.environment.set('token', body.data.token);\n  pm.environment.set('userId', body.data.userId);\n  pm.environment.set('username', body.data.username);\n  console.log('[Apifox] token 已写入环境变量');\n} else {\n  console.warn('[Apifox] 登录失败或响应格式异常，未写入 token', body);\n}\n```\n\n配套要求：在 Apifox「环境管理」中创建变量 `token`（初始留空），并在接口 Auth 标签页选择 `userJwt` Bearer，值填 `{{token}}`。详细见 `docs/generated/apifox-setup.md`。",
+        "operationId": "userLogin",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "ami": {
+                  "value": {
+                    "username": "ami",
+                    "password": "1234"
+                  },
+                  "summary": "默认测试账号 ami"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginResponse"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "登录成功（真实响应）",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": {
+                        "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjowLCJ0b2tlblR5cGUiOiJ1c2VyIiwidXNlcklkIjoyLCJleHAiOjE3ODAyMDkyMTJ9.icAtvCYy_q_SLs3vLvizjktwjVRTCh_X0KcrDFsyInc",
+                        "userId": 2,
+                        "username": "ami",
+                        "email": "ami@example.local",
+                        "role": 0,
+                        "avatar": null
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/register": {
+      "post": {
+        "summary": "用户注册",
+        "deprecated": false,
+        "description": "",
+        "operationId": "userRegister",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "ami": {
+                  "value": {
+                    "username": "ami",
+                    "email": "ami@example.com",
+                    "password": "111111",
+                    "verificationCode": "123456"
+                  },
+                  "summary": "注册账号 ami"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "注册并登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/oauth/authorize/github": {
+      "get": {
+        "summary": "发起 GitHub OAuth 授权（302 跳转 GitHub）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "githubAuthorize",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [],
+        "responses": {
+          "302": {
+            "description": "重定向至 GitHub 授权页（携带 prompt=select_account）",
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/oauth/callback/github": {
+      "get": {
+        "summary": "GitHub OAuth 回调",
+        "deprecated": false,
+        "description": "由 JustAuth 解析授权结果完成本地登录，并 302 跳转前端 /oauth/callback?ticket=...。",
+        "operationId": "githubCallback",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "abcdef1234567890",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "stateToken123",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "重定向到前端回调页面",
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/oauth/exchange/github": {
+      "post": {
+        "summary": "使用一次性 ticket 换取登录响应",
+        "deprecated": false,
+        "description": "前端在 GitHub 回调页用一次性 ticket 换 LoginResponse。\n\n## Apifox 一键登录联动\n\n该接口同样会返回普通用户 JWT。如需在 Apifox 用 GitHub ticket 走联调，可在「后置操作 → 自定义脚本」粘贴：\n\n```javascript\nconst body = pm.response.json();\nif (body && body.code === 1 && body.data && body.data.token) {\n  pm.environment.set('token', body.data.token);\n  pm.environment.set('userId', body.data.userId);\n}\n```",
+        "operationId": "githubExchange",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "example": "9b1f9c3a-7e5d-4f2c-9d8a-2b6e7c0a1234",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/admin/login": {
+      "post": {
+        "summary": "管理员登录（独立 admin token）",
+        "deprecated": false,
+        "description": "用管理员账号换取 admin JWT，与普通 userJwt 互不复用。\n\n## Apifox 一键登录联动\n\n登录成功后会把 `data.token` 写入环境变量 `adminToken`，所有标记 `adminJwt` 的后台接口会自动带上 `Authorization: Bearer {{adminToken}}`。请把以下脚本粘贴到本接口的「后置操作 → 自定义脚本」中：\n\n```javascript\n// 把管理员登录响应里的 token 写入环境变量 adminToken\nconst body = pm.response.json();\nif (body && body.code === 1 && body.data && body.data.token) {\n  pm.environment.set('adminToken', body.data.token);\n  pm.environment.set('adminUserId', body.data.userId);\n  console.log('[Apifox] adminToken 已写入环境变量');\n} else {\n  console.warn('[Apifox] 管理员登录失败或响应格式异常，未写入 adminToken', body);\n}\n```\n\n配套要求：在 Apifox「环境管理」中创建变量 `adminToken`（初始留空），并在后台接口 Auth 标签页选择 `adminJwt` Bearer，值填 `{{adminToken}}`。",
+        "operationId": "adminLogin",
+        "tags": [
+          "认证"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "admin": {
+                  "value": {
+                    "username": "secher",
+                    "password": "1111"
+                  },
+                  "summary": "管理员账号示例"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/profile": {
+      "get": {
+        "summary": "获取当前登录用户的个人信息",
+        "deprecated": false,
+        "description": "",
+        "operationId": "getUserProfile",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "用户资料",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserProfileVO"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "ami 的资料",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": {
+                        "userId": 1,
+                        "username": "ami",
+                        "email": "ami@example.com",
+                        "avatar": "https://cdn.example.com/avatar/default.png",
+                        "nickname": "小爱",
+                        "bio": "热爱 Java 与笔记分享",
+                        "role": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "更新当前登录用户资料 / 修改密码",
+        "deprecated": false,
+        "description": "",
+        "operationId": "updateUserProfile",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              },
+              "examples": {
+                "profile": {
+                  "value": {
+                    "nickname": "小爱同学",
+                    "bio": "热爱 Java 与笔记分享"
+                  },
+                  "summary": "更新昵称与个人简介"
+                },
+                "password": {
+                  "value": {
+                    "oldPassword": "1111",
+                    "newPassword": "222222",
+                    "verificationCode": "123456"
+                  },
+                  "summary": "修改密码（旧密码 1111 → 新密码 222222）"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/email": {
+      "put": {
+        "summary": "修改当前登录用户绑定邮箱",
+        "deprecated": false,
+        "description": "",
+        "operationId": "changeEmail",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEmailRequest"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "newEmail": "ami-new@example.com",
+                    "verificationCode": "123456"
+                  },
+                  "summary": "修改为新邮箱"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/stats": {
+      "get": {
+        "summary": "获取当前登录用户笔记统计",
+        "deprecated": false,
+        "description": "",
+        "operationId": "getUserStats",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "笔记统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserStatsVO"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "ami 的笔记统计",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": {
+                        "totalNotes": 12,
+                        "totalViews": 348,
+                        "totalCollections": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/notes": {
+      "get": {
+        "summary": "获取当前登录用户发布的笔记列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "getUserNotes",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "笔记列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/NoteListItemVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/reset-password": {
+      "put": {
+        "summary": "通过邮箱验证码重置密码（无需登录）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "resetPassword",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              },
+              "examples": {
+                "ami": {
+                  "value": {
+                    "email": "ami@example.com",
+                    "verificationCode": "123456",
+                    "newPassword": "222222"
+                  },
+                  "summary": "ami 重置密码"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "重置成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/account": {
+      "delete": {
+        "summary": "注销当前登录账号",
+        "deprecated": false,
+        "description": "",
+        "operationId": "deleteAccount",
+        "tags": [
+          "用户"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              },
+              "examples": {
+                "ami": {
+                  "value": {
+                    "password": "1111"
+                  },
+                  "summary": "ami 注销账号（密码 1111）"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "注销成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/verification/send-code": {
+      "post": {
+        "summary": "按业务用途发送邮箱验证码",
+        "deprecated": false,
+        "description": "",
+        "operationId": "sendVerificationCode",
+        "tags": [
+          "验证码"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendVerificationCodeRequest"
+              },
+              "examples": {
+                "register": {
+                  "value": {
+                    "purpose": "REGISTER",
+                    "email": "ami@example.com"
+                  },
+                  "summary": "注册场景"
+                },
+                "passwordReset": {
+                  "value": {
+                    "purpose": "PASSWORD_RESET",
+                    "email": "ami@example.com"
+                  },
+                  "summary": "重置密码"
+                },
+                "emailChange": {
+                  "value": {
+                    "purpose": "EMAIL_CHANGE",
+                    "email": "ami-new@example.com"
+                  },
+                  "summary": "修改邮箱"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "发送结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/verification/send-code": {
+      "post": {
+        "summary": "按业务用途发送邮箱验证码（用户域别名）",
+        "deprecated": false,
+        "description": "与 /api/verification/send-code 共用同一处理方法；位于 /api/user/** 下时受拦截器保护。",
+        "operationId": "sendVerificationCodeUserAlias",
+        "tags": [
+          "验证码"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendVerificationCodeRequest"
+              },
+              "examples": {
+                "passwordChange": {
+                  "value": {
+                    "purpose": "PASSWORD_CHANGE"
+                  },
+                  "summary": "修改密码场景，邮箱忽略"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "发送结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/course": {
+      "get": {
+        "summary": "返回全部课程列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listCourses",
+        "tags": [
+          "课程"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "课程列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Course"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "课程列表示例",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": [
+                        {
+                          "id": 1,
+                          "name": "JVM 原理",
+                          "department": "计算机学院"
+                        },
+                        {
+                          "id": 2,
+                          "name": "数据结构",
+                          "department": "计算机学院"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/note": {
+      "get": {
+        "summary": "分页查询笔记列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listNotes",
+        "tags": [
+          "笔记"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "ami",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "笔记分页结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageResultNoteListItem"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/note/search": {
+      "get": {
+        "summary": "顶部栏搜索笔记，分页返回",
+        "deprecated": false,
+        "description": "按 keyword 匹配 note.title / note.content / user.username，按 createTime desc, id desc 排序；空 keyword 返回 total=0、rows=[]。不递增浏览量。",
+        "operationId": "searchNotes",
+        "tags": [
+          "笔记"
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "JVM",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 6,
+            "schema": {
+              "type": "integer",
+              "default": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "搜索分页结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageResultNoteSearchItem"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/note/{id}": {
+      "get": {
+        "summary": "获取笔记详情（公开，访问会递增浏览量）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "noteDetail",
+        "tags": [
+          "笔记"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "笔记详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NoteDetailVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/note/{noteId}/comments": {
+      "get": {
+        "summary": "获取笔记的评论列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listCommentsByNoteId",
+        "tags": [
+          "评论"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评论列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CommentItemVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/comments": {
+      "post": {
+        "summary": "登录用户发布评论",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createComment",
+        "tags": [
+          "评论"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreateRequest"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "noteId": 1,
+                    "content": "写得很清楚，受教了！"
+                  },
+                  "summary": "对 1 号笔记发布评论"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新建评论",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CommentItemVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note": {
+      "post": {
+        "summary": "发布笔记",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createUserNote",
+        "tags": [
+          "用户笔记"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreateRequest"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "title": "JVM 内存模型笔记",
+                    "content": "# JVM 内存模型\n\n## 堆\n## 方法区\n## 栈\n",
+                    "courseId": 1
+                  },
+                  "summary": "发布一篇 JVM 笔记"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "发布成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NoteCreateResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{id}/edit": {
+      "get": {
+        "summary": "笔记编辑回显（仅作者可访问，不递增浏览量）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "userNoteEditDetail",
+        "tags": [
+          "用户笔记"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "笔记详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NoteDetailVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{id}": {
+      "put": {
+        "summary": "编辑保存当前用户自己的笔记",
+        "deprecated": false,
+        "description": "",
+        "operationId": "updateUserNote",
+        "tags": [
+          "用户笔记"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteUpdateRequest"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "title": "JVM 内存模型笔记 v2",
+                    "content": "# JVM 内存模型\n\n补充：垃圾回收\n",
+                    "courseId": 1
+                  },
+                  "summary": "更新 JVM 笔记"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "删除当前用户自己的笔记",
+        "deprecated": false,
+        "description": "",
+        "operationId": "deleteUserNote",
+        "tags": [
+          "用户笔记"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/collections": {
+      "get": {
+        "summary": "获取当前用户的课程笔记合集",
+        "deprecated": false,
+        "description": "",
+        "operationId": "getUserCollections",
+        "tags": [
+          "用户笔记"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "合集列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CourseCollectionVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{noteId}/ai/sessions": {
+      "post": {
+        "summary": "创建当前用户在当前笔记下的 AI 会话",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createAiSession",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "新建会话",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AiChatSessionVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      },
+      "get": {
+        "summary": "查询当前用户在当前笔记下的 AI 会话历史",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listAiSessions",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AiChatSessionVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{noteId}/ai/sessions/{sessionId}/messages": {
+      "get": {
+        "summary": "查询单个 AI 会话的完整消息历史",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listAiMessages",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 100,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话消息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AiChatMessageVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{noteId}/ai/sessions/{sessionId}": {
+      "delete": {
+        "summary": "删除当前用户的 AI 会话及消息",
+        "deprecated": false,
+        "description": "",
+        "operationId": "deleteAiSession",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 100,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{noteId}/ai/sessions/{sessionId}/chat": {
+      "post": {
+        "summary": "基于当前笔记和会话最近消息进行 SSE 流式问答",
+        "deprecated": false,
+        "description": "Content-Type: text/event-stream，事件类型为 chunk / done / error；不使用 Result 包装。chunk.data 为 JSON 字符串片段；done.data 为 {messageId}；error.data 为错误提示字符串。",
+        "operationId": "aiChatStream",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 100,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequest"
+              },
+              "examples": {
+                "summary": {
+                  "value": {
+                    "question": "请帮我总结这篇笔记的核心要点。"
+                  },
+                  "summary": "请 AI 总结当前笔记"
+                },
+                "ask": {
+                  "value": {
+                    "question": "JVM 中堆和栈的区别是什么？"
+                  },
+                  "summary": "针对笔记发起问题"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE 流",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "stream": {
+                    "summary": "SSE 事件示例",
+                    "value": "event: chunk\ndata: \"JVM \"\n\nevent: chunk\ndata: \"内存模型...\"\n\nevent: done\ndata: {\"messageId\": 256}\n"
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/user/note/{noteId}/ai/mindmap": {
+      "post": {
+        "summary": "基于当前笔记内容生成 Markmap.js 可渲染的层级 Markdown 大纲",
+        "deprecated": false,
+        "description": "",
+        "operationId": "generateMindmap",
+        "tags": [
+          "AI 笔记"
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "思维导图大纲",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MindmapResponse"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "Markmap 大纲示例",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": {
+                        "markdown": "# JVM 内存模型\n\n## 堆\n- 新生代\n- 老年代\n\n## 方法区\n\n## 栈\n"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "userJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "summary": "后台统计概览",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminStats",
+        "tags": [
+          "后台-统计"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "后台统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AdminStatsVO"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "示例统计",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": {
+                        "totalUsers": 120,
+                        "totalNotes": 488,
+                        "totalComments": 1023,
+                        "totalViews": 9621,
+                        "topCourses": [
+                          {
+                            "courseId": 1,
+                            "courseName": "JVM 原理",
+                            "noteCount": 80,
+                            "totalViews": 3200
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/note/{id}": {
+      "delete": {
+        "summary": "管理员删除任意笔记",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminDeleteNote",
+        "tags": [
+          "后台-笔记"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/course": {
+      "get": {
+        "summary": "分页查询课程",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminListCourses",
+        "tags": [
+          "后台-课程"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "Java",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "课程分页结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageResultCourse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/course/departments": {
+      "get": {
+        "summary": "查询数据库中已有课程院系列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminListDepartments",
+        "tags": [
+          "后台-课程"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "院系列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "院系列表示例",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": [
+                        "计算机学院",
+                        "信息工程学院"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/course/add": {
+      "post": {
+        "summary": "新增课程",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminAddCourse",
+        "tags": [
+          "后台-课程"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseDTO"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "name": "软件工程",
+                    "department": "计算机学院"
+                  },
+                  "summary": "新增软件工程课程"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/course/{id}": {
+      "put": {
+        "summary": "修改课程",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminUpdateCourse",
+        "tags": [
+          "后台-课程"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseDTO"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "name": "软件工程（高级）",
+                    "department": "计算机学院"
+                  },
+                  "summary": "更新课程信息"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "删除课程",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminDeleteCourse",
+        "tags": [
+          "后台-课程"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comment": {
+      "get": {
+        "summary": "后台评论分页列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminListComments",
+        "tags": [
+          "后台-评论"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": 10,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "noteTitle",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "JVM",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评论分页结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageResultAdminCommentItem"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comment/note-titles": {
+      "get": {
+        "summary": "返回有评论的笔记标题选项",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminListCommentNoteTitles",
+        "tags": [
+          "后台-评论"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "笔记标题选项",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ok": {
+                    "summary": "标题选项示例",
+                    "value": {
+                      "code": 1,
+                      "message": "success",
+                      "data": [
+                        "JVM 内存模型笔记",
+                        "数据结构 - 红黑树"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    },
+    "/api/admin/comment/{id}": {
+      "delete": {
+        "summary": "管理员删除任意评论",
+        "deprecated": false,
+        "description": "",
+        "operationId": "adminDeleteComment",
+        "tags": [
+          "后台-评论"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "adminJwt": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Result": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "1=成功，0=失败"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ResultVoid": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Result"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "PageResultNoteListItem": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteListItemVO"
+            }
+          }
+        }
+      },
+      "PageResultNoteSearchItem": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteSearchItemVO"
+            }
+          }
+        }
+      },
+      "PageResultCourse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Course"
+            }
+          }
+        }
+      },
+      "PageResultAdminCommentItem": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCommentItemVO"
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "用户名"
+          },
+          "password": {
+            "type": "string",
+            "description": "密码"
+          }
+        },
+        "example": {
+          "username": "ami",
+          "password": "1111"
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "email",
+          "password",
+          "verificationCode"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "用户名"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 50
+          },
+          "verificationCode": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "example": {
+          "username": "ami",
+          "email": "ami@example.com",
+          "password": "111111",
+          "verificationCode": "123456"
+        }
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "description": "用于更新昵称、个人简介，或通过 oldPassword+newPassword+verificationCode 修改密码；不支持同时修改邮箱和密码",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 191
+          },
+          "nickname": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "oldPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 50
+          },
+          "verificationCode": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "example": {
+          "nickname": "小爱同学",
+          "bio": "热爱 Java 与笔记分享"
+        }
+      },
+      "ChangeEmailRequest": {
+        "type": "object",
+        "required": [
+          "newEmail",
+          "verificationCode"
+        ],
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 191
+          },
+          "verificationCode": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "example": {
+          "newEmail": "ami-new@example.com",
+          "verificationCode": "123456"
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "verificationCode",
+          "newPassword"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "verificationCode": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 50
+          }
+        },
+        "example": {
+          "email": "ami@example.com",
+          "verificationCode": "123456",
+          "newPassword": "222222"
+        }
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "example": {
+          "password": "1111"
+        }
+      },
+      "SendVerificationCodeRequest": {
+        "type": "object",
+        "required": [
+          "purpose"
+        ],
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/VerificationPurpose"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 191
+          }
+        },
+        "example": {
+          "purpose": "REGISTER",
+          "email": "ami@example.com"
+        }
+      },
+      "VerificationPurpose": {
+        "type": "string",
+        "enum": [
+          "REGISTER",
+          "PASSWORD_CHANGE",
+          "PASSWORD_RESET",
+          "EMAIL_CHANGE"
+        ],
+        "description": "REGISTER=注册；PASSWORD_CHANGE=修改密码；PASSWORD_RESET=重置密码；EMAIL_CHANGE=修改邮箱"
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "integer",
+            "description": "0=学生 / 1=管理员"
+          },
+          "avatar": {
+            "type": "string"
+          }
+        }
+      },
+      "UserProfileVO": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "role": {
+            "type": "integer"
+          }
+        }
+      },
+      "UserStatsVO": {
+        "type": "object",
+        "properties": {
+          "totalNotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCollections": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CourseDTO": {
+        "type": "object",
+        "required": [
+          "name",
+          "department"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "department": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "example": {
+          "name": "软件工程",
+          "department": "计算机学院"
+        }
+      },
+      "NoteListItemVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoteSearchItemVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "Markdown 正文，仅用于前端生成搜索摘要"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoteDetailVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoteCreateRequest": {
+        "type": "object",
+        "required": [
+          "title",
+          "content",
+          "courseId"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "example": {
+          "title": "JVM 内存模型笔记",
+          "content": "# JVM 内存模型\n\n## 堆\n## 方法区\n## 栈\n",
+          "courseId": 1
+        }
+      },
+      "NoteUpdateRequest": {
+        "type": "object",
+        "required": [
+          "title",
+          "content",
+          "courseId"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "example": {
+          "title": "JVM 内存模型笔记 v2",
+          "content": "# JVM 内存模型\n\n补充：垃圾回收\n",
+          "courseId": 1
+        }
+      },
+      "NoteCreateResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CourseCollectionVO": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "noteCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalViews": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "latestNoteTime": {
+            "type": "string"
+          }
+        }
+      },
+      "CommentItemVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommentCreateRequest": {
+        "type": "object",
+        "required": [
+          "noteId",
+          "content"
+        ],
+        "properties": {
+          "noteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "example": {
+          "noteId": 1,
+          "content": "写得很清楚，受教了！"
+        }
+      },
+      "AiChatSessionVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "messageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiChatMessageVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "role": {
+            "type": "string",
+            "description": "user / assistant 等"
+          },
+          "content": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "success / failed"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiChatRequest": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "example": {
+          "question": "请帮我总结这篇笔记的核心要点。"
+        }
+      },
+      "MindmapResponse": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "type": "string",
+            "description": "可被 Markmap.js 直接渲染的层级 Markdown 大纲"
+          }
+        }
+      },
+      "AdminStatsVO": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalNotes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalComments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalViews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "topCourses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCourseStatsItemVO"
+            }
+          }
+        }
+      },
+      "AdminCourseStatsItemVO": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          },
+          "noteCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalViews": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminCommentItemVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noteTitle": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "responses": {},
+    "securitySchemes": {
+      "userJwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "普通用户 JWT。由 POST /api/user/login 或 OAuth 兑换接口签发，后端通过 Authorization: Bearer <token> 头读取。\n\nApifox 接入：在每个受保护接口的 Auth 标签页选择 userJwt Bearer，Token 字段填 {{token}}（注意：是大括号包裹的环境变量引用，不是字面量）；在登录接口的后置脚本中把 data.token 写入环境变量 token。"
+      },
+      "adminJwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "管理员 JWT。由 POST /api/admin/login 签发，后端通过 Authorization: Bearer <token> 头读取。\n\nApifox 接入：在每个后台接口的 Auth 标签页选择 adminJwt Bearer，Token 字段填 {{adminToken}}；在管理员登录接口的后置脚本中把 data.token 写入环境变量 adminToken。"
+      }
+    }
+  },
+  "servers": [],
+  "security": []
+}

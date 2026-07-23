@@ -10,7 +10,7 @@
 基于 [campus-notes-mvp-epics-stories.md](./campus-notes-mvp-epics-stories.md) 进行提炼整理。
 
 ## 最后更新
-初版创建于 2026-04-04；2026-05-27 按当前代码、缓存优化落地情况、Epic 7 已实现范围、Story 6.1 落地事实和下一条 Story 重新复核对齐。
+初版创建于 2026-04-04；2026-07-19 在 Epic 1-7 已完成的基础上新增 Epic 8 内容合规基础与 Epic 9 Python Agent 升级计划。
 
 ## Epic 总览
 
@@ -132,8 +132,8 @@
 当前状态：
 - `Story 6.1` 基于笔记内容的 AI 对话已按当前代码事实落地，包含 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 面板。
 - `Story 6.2` 学习总结生成已按当前实现口径完成：用户可在同一 AI 会话中直接要求模型总结当前笔记，且前后端联调测试已通过；当前不再强制新增独立 `/summary` 接口。
-- `Story 6.3` Markmap 思维导图渲染尚未实现，当前作为下一条 ready-for-dev Story。
-- Sprint 状态现已调整为 `epic-6 = in-progress`、`6-1-note-ai-chat = done`、`6-2-note-summary = done`、`6-3-mindmap-rendering = ready-for-dev`。
+- `Story 6.3` Markmap 思维导图渲染已按当前代码事实完成，前端已通过 `NoteMindmapPanel.vue` + `markmap-lib/view` 渲染思维导图，后端已提供 `POST /api/user/note/{id}/ai/mindmap`。
+- Sprint 状态现已调整为 `epic-6 = done`、`6-1-note-ai-chat = done`、`6-2-note-summary = done`、`6-3-mindmap-rendering = done`。
 
 依赖关系：
 - 强依赖 Epic 2 的笔记详情与内容读取
@@ -157,14 +157,48 @@
 当前状态：
 - `Story 7.1` 后台课程 CRUD 已按当前代码事实落地，后台课程页已接入真实列表、新增、编辑、单删与批量删除。
 - `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实落地，发布页已支持拖入 `.md` / `.markdown` 文件并回填编辑器。
-- `Story 7.2` 当前只有 `Story 5.2` 留下的基础统计图表，尚未进入“更丰富图表”的实现范围。
-- `Story 7.3` 当前已有 `GlobalExceptionHandler` 和前端统一请求错误处理基础，但还未形成单独收尾验收。
-- 因此 Sprint 状态应视为 `epic-7 = in-progress`，但当前推荐下一条 Story 仍优先推进 `Story 6.3`。
+- `Story 7.2` 已按当前代码事实完成：后台仪表盘已扩展为 `overview / timeline / top-users / content-health` 四段式工作区，并补齐 `AdminStatsControllerTest` + `admin-stats.spec.ts`。
+- `Story 7.3` 已按当前代码事实完成：`GlobalExceptionHandler` 收拢常见 Spring MVC 异常与兜底 traceId，前端统一复用 `extractErrorMessage(error)`，并有 `GlobalExceptionHandlerTest` + `request.spec.ts` 覆盖。
+- 因此 Sprint 状态为 `epic-7 = done`，课程项目 MVP 开发主线已完成。
 
 依赖关系：
 - 课程 CRUD 依赖 Epic 1 的管理员保护和 Epic 2 的课程数据模型
 - 图表增强依赖 Epic 5 的统计基础
 - 导入体验增强依赖 Epic 3 的发布页与 Markdown 导入主链路
+
+### Epic 8：内容合规基础
+
+目标：
+在笔记正文和评论写入数据库前建立 Java Service 层不可绕过的内容合规闸门，首版使用自行实现的 AC 自动机匹配 UTF-8 配置词表。
+
+业务价值：
+- 把违规内容治理从管理员事后删除前移到写入前拒绝
+- 为后续 AI Agent 输入安全提供可复用检测能力
+- 保持轻量，不引入数据库词库、独立审核服务或重型依赖
+
+关键产出：
+- Story 8.1 AC 自动机敏感词检测与写入闸门
+- Story 8.2 内容合规配置重载与运行保障
+
+### Epic 9：Python Agent 升级
+
+目标：
+在保留 Spring Boot 鉴权、业务数据、会话持久化与前端 API 边界的前提下，引入内部 Python Agent 服务，逐步承接多步骤推理和工具编排。
+
+业务价值：
+- 提升 AI 学习助手的可扩展性
+- 支持总结、测验、思维导图和后续受控业务工具
+- 保持现有前端 SSE 与 Java 安全边界稳定
+
+关键产出：
+- Story 9.1 Python Agent 服务基础与内部协议
+- Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
+- Story 9.3 Agent 工具编排与学习能力扩展
+
+当前规划状态：
+- `Epic 8 = in-progress`，`Story 8.1 = ready-for-dev`，`Story 8.2 = backlog`。
+- `Epic 9 = backlog`，Story 9.1、9.2、9.3 均为 `backlog`。
+- 新规划不改变 Epic 1-7 的完成事实，本轮尚未修改任何业务代码。
 
 ## Epic 优先级建议
 1. Epic 1：认证与授权基础
@@ -174,6 +208,8 @@
 5. Epic 5：管理后台 MVP
 6. Epic 6：AI 学习助手
 7. Epic 7：P1 增强能力
+8. Epic 8：内容合规基础
+9. Epic 9：Python Agent 升级
 
 ## Epic 之间的核心逻辑
 - Epic 1 解决“谁能做什么”
@@ -183,3 +219,10 @@
 - Epic 5 解决“系统如何管理”
 - Epic 6 解决“如何体现项目亮点和差异化”
 - Epic 7 解决“在主线稳定后如何补齐增强体验和治理细节”
+- Epic 8 解决“内容写入前如何建立不可绕过的最小合规闸门”
+- Epic 9 解决“如何在保留 Java 业务边界的同时升级 Agent 编排能力”
+
+新增依赖关系：
+- Epic 8 依赖 Epic 3、Epic 4 的写入链路和 Epic 7 的统一异常能力
+- Epic 9 依赖 Epic 6 的现有 AI 会话/SSE 闭环
+- Story 9.3 依赖 Story 8.1 提供的合规检测服务

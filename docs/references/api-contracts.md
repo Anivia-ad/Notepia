@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-30。
+已根据当前代码实现进度更新到 2026-07-20；本轮补充笔记与评论写入前的内容合规失败契约。
 
 ## 响应包裹结构
 
@@ -23,6 +23,7 @@
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
 | `code` | number | `1` 表示成功，`0` 表示失败 |
+| `errorCode` | string | 细分错误码；内容合规拒绝当前使用 `BUSINESS_ERROR` |
 | `message` | string | 响应消息 |
 | `data` | any | 业务载荷 |
 
@@ -96,9 +97,9 @@
 | `GET` | `/api/note` | 已实现 | 通过 `NoteController.list()` 返回分页笔记列表，支持 `page`、`pageSize`、`courseId` 查询参数 |
 | `GET` | `/api/note/search` | 已实现 | 通过 `NoteController.search()` 返回顶部栏后端分页搜索结果，支持 `keyword`、`page`、`pageSize` 查询参数，不递增浏览量 |
 | `GET` | `/api/note/{id}` | 已实现 | 通过 `NoteController.detail()` 返回单篇笔记详情，公开可访问，不要求登录 |
-| `POST` | `/api/user/note` | 已实现并通过联调验收 | 通过 `UserNoteController.create()` 发布笔记，仅登录用户可访问，已通过前后端联调创建笔记并跳转详情 |
+| `POST` | `/api/user/note` | 已实现并通过联调验收 | 通过 `UserNoteController.create()` 发布笔记，仅登录用户可访问；正文写入前执行内容合规检测 |
 | `GET` | `/api/user/note/{id}/edit` | 已实现并通过联调验收 | 通过 `UserNoteController.editDetail()` 返回编辑页回显数据，仅登录作者可访问，不递增浏览量 |
-| `PUT` | `/api/user/note/{id}` | 已实现并通过联调验收 | 通过 `UserNoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属 |
+| `PUT` | `/api/user/note/{id}` | 已实现并通过联调验收 | 通过 `UserNoteController.update()` 更新当前用户自己的笔记，Service 层校验作者归属并在更新前检测正文合规性 |
 | `DELETE` | `/api/user/note/{id}` | 已实现 | 通过 `UserNoteController.delete()` 删除当前用户自己的笔记，Service 层校验作者归属 |
 
 响应数据说明：
@@ -121,6 +122,7 @@
 - `title`、`content` 不能为空，`title` 最长 200 字符，`courseId` 必须为正数。
 - 发布笔记不接收前端传入的作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
 - 发布前通过 `CourseMapper.countById()` 校验课程存在，课程不存在时返回 `Result.error("课程不存在")`。
+- 发布笔记在课程存在性校验通过后、调用 `NoteMapper.insert()` 前，通过内容合规服务检测 Markdown 正文；当前不检测标题。
 - 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
 - 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
 - 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/user/note`，发布成功后跳转到 `/notes/{id}`。
@@ -128,6 +130,7 @@
 - 编辑笔记请求体使用 `NoteUpdateRequest`，字段为 `title`、`content`、`courseId`。
 - 编辑保存仅更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`，不修改 `note.user_id`、`note.view_count` 或 `note.create_time`。
 - 编辑保存前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属，并通过 `CourseMapper.countById()` 校验课程存在。
+- 编辑保存会在作者归属与课程存在性校验通过后、调用 `NoteMapper.update()` 前检测新的 Markdown 正文；命中时原笔记保持不变。
 - 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入 `GET /api/user/note/{id}/edit` 编辑回显，通过 `updateNote()` 接入 `PUT /api/user/note/{id}`，保存成功后跳转回 `/notes/{id}`。
 - 删除笔记成功返回 `Result.success()`，当前不返回额外 `data`。
 - 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `JwtTokenUserInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
@@ -138,7 +141,7 @@
 | 方法 | 路径 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `GET` | `/api/note/{noteId}/comments` | 已实现 | 通过 `CommentController.listByNoteId()` 返回指定笔记的评论列表，公开可访问 |
-| `POST` | `/api/user/comments` | 已实现 | 通过 `UserCommentController.create()` 发布评论，仅登录用户可访问 |
+| `POST` | `/api/user/comments` | 已实现 | 通过 `UserCommentController.create()` 发布评论，仅登录用户可访问；评论写入前执行内容合规检测 |
 
 响应数据说明：
 - 评论列表接口返回 `Result.success(data)` 包装，`data` 为 `List<CommentItemVO>`。
@@ -150,7 +153,36 @@
 - `noteId` 必须为正数，`content` 不能为空且长度不能超过 500 字符。
 - 评论发布不接收前端传入的评论作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
 - 发布前通过 `NoteMapper.selectUserIdById(noteId)` 校验笔记存在；目标笔记不存在时返回 `Result.error("笔记不存在")`。
+- 评论内容先执行首尾空白清理和非空校验，再在 `CommentMapper.insert()` 前执行内容合规检测。
 - 评论发布成功返回 `Result.success(data)`，`data` 为新建评论对应的 `CommentItemVO`，便于前端直接追加或刷新列表。
+
+### 内容合规失败契约
+
+以下写接口当前共享同一套后端内容合规规则：
+
+- `POST /api/user/note`
+- `PUT /api/user/note/{id}`
+- `POST /api/user/comments`
+
+检测发生在 Service 层数据库写入之前，前端校验不能替代该边界。当前检测范围为笔记 Markdown 正文和评论内容，不包含笔记标题。
+
+当前文本会生成两个匹配通道：
+
+- `CANONICAL`：执行 Unicode NFKC、繁体转简体、英文小写化、配置型拆字/形近字替换，并移除空白、标点、符号和零宽格式字符后，通过 AC 自动机匹配。
+- `PINYIN`：将规范化文本转换为无声调、无分隔符拼音后，通过独立的 AC 自动机匹配，用于覆盖同音或混合拼音变体。
+
+当前策略中，`CANONICAL/HIGH` 与 `PINYIN/MEDIUM` 只要命中都会拒绝写入。失败统一返回业务错误，不暴露具体命中词、词表内容或用户完整正文：
+
+```json
+{
+  "code": 0,
+  "errorCode": "BUSINESS_ERROR",
+  "message": "内容包含敏感词，请修改后再提交",
+  "data": null
+}
+```
+
+内容合规拒绝发生在 Mapper 写入前，因此不会创建或更新笔记/评论；Spring Cache 的写操作失效注解仍保持成功返回后执行。当前核心代码已接入，专项 matcher、归一化和 Service 拒绝路径自动化测试尚待补齐。
 
 ### 认证测试 / 登录态验证
 

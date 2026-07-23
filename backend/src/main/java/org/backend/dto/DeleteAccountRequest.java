@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -10,7 +12,7 @@ import lombok.Data;
 @Data
 public class DeleteAccountRequest {
 
-    @NotBlank(message = "请输入密码")
-    @Size(max = 50, message = "密码长度不能超过50字符")
+    @NotBlank(message = PASSWORD_INPUT_REQUIRED)
+    @Size(max = 50, message = PASSWORD_MAX_50)
     private String password;
 }

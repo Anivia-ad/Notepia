@@ -139,7 +139,7 @@ export async function get<T>(url: string, config?: RequestConfig): Promise<T> {
   if (result.code !== 1) {
     if (shouldShowError(config)) {
       ElMessage.error(result.message || '请求失败')
-    }
+    } 
     throw new Error(result.message || '请求失败')
   }
 

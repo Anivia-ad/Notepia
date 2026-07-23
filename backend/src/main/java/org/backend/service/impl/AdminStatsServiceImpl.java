@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 import org.backend.exception.BusinessException;
 import org.backend.mapper.AdminMapper;
 import org.backend.service.AdminStatsService;
@@ -52,7 +54,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
     @Cacheable(cacheNames = "adminStats", key = "'timeline:' + #range")
     public List<AdminStatsTimelinePointVO> getTimeline(int range) {
         if (!TIMELINE_RANGE_WHITELIST.contains(range)) {
-            throw new BusinessException("时间范围不合法");
+            throw new BusinessException(TIME_RANGE_INVALID);
         }
 
         LocalDate today = LocalDate.now();

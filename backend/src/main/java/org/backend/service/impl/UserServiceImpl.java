@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 用户业务服务实现，处理登录校验与令牌生成。
  */
@@ -63,7 +65,7 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.findByUsername(request.getUsername());
 
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("用户名或密码错误");
+            throw new BusinessException(USERNAME_OR_PASSWORD_ERROR);
         }
 
         boolean matches = passwordEncoder.matches(
@@ -72,7 +74,7 @@ public class UserServiceImpl implements UserService {
         );
 
         if (!matches) {
-            throw new BusinessException("用户名或密码错误");
+            throw new BusinessException(USERNAME_OR_PASSWORD_ERROR);
         }
 
         return buildLoginResponse(user);
@@ -87,11 +89,11 @@ public class UserServiceImpl implements UserService {
         Integer emailCount = userMapper.countByEmail(request.getEmail());
 
         if (ObjectUtil.isNotNull(usernameCount) && usernameCount > 0) {
-            throw new BusinessException("用户名已存在");
+            throw new BusinessException(USERNAME_EXISTS);
         }
 
         if (ObjectUtil.isNotNull(emailCount) && emailCount > 0) {
-            throw new BusinessException("邮箱已存在");
+            throw new BusinessException(EMAIL_EXISTS);
         }
 
         boolean isCodeValid = emailVerificationService.checkCode(
@@ -101,7 +103,7 @@ public class UserServiceImpl implements UserService {
                 request.getVerificationCode()
         );
         if (!isCodeValid) {
-            throw new BusinessException("验证码错误或已过期");
+            throw new BusinessException(VERIFICATION_CODE_ERROR);
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -137,7 +139,7 @@ public class UserServiceImpl implements UserService {
     public UserProfileVO getUserProfile(Integer userId) {
         final User user = userMapper.getUserById(userId);
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("用户不存在");
+            throw new BusinessException(USER_NOT_FOUND);
         }
 
         return new UserProfileVO(
@@ -177,18 +179,18 @@ public class UserServiceImpl implements UserService {
     public void updateUser(Integer userId, UpdateUserRequest request) {
         User user = userMapper.getUserById(userId);
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("用户不存在");
+            throw new BusinessException(USER_NOT_FOUND);
         }
 
         boolean hasEmailChange = StrUtil.isNotBlank(request.getEmail());
         boolean hasPasswordChange = StrUtil.isNotBlank(request.getNewPassword());
 
         if (hasEmailChange && hasPasswordChange) {
-            throw new BusinessException("请分开修改邮箱和密码");
+            throw new BusinessException(PROFILE_EMAIL_PASSWORD_SEPARATE);
         }
 
         if (hasEmailChange) {
-            throw new BusinessException("请使用独立的邮箱修改接口");
+            throw new BusinessException(USE_EMAIL_CHANGE_API);
         }
 
         // 更新昵称
@@ -204,16 +206,16 @@ public class UserServiceImpl implements UserService {
         // 更新密码（如果提供新密码）
         if (hasPasswordChange) {
             if (StrUtil.isBlank(request.getOldPassword())) {
-                throw new BusinessException("修改密码需要输入旧密码");
+                throw new BusinessException(OLD_PASSWORD_REQUIRED);
             }
 
             if (StrUtil.isBlank(request.getVerificationCode())) {
-                throw new BusinessException("修改密码需要输入验证码");
+                throw new BusinessException(PASSWORD_CHANGE_CODE_REQUIRED);
             }
 
             boolean matches = passwordEncoder.matches(request.getOldPassword(), user.getPassword());
             if (!matches) {
-                throw new BusinessException("旧密码错误");
+                throw new BusinessException(OLD_PASSWORD_ERROR);
             }
 
             boolean isCodeValid = emailVerificationService.checkCode(
@@ -223,7 +225,7 @@ public class UserServiceImpl implements UserService {
                     request.getVerificationCode()
             );
             if (!isCodeValid) {
-                throw new BusinessException("验证码错误或已过期");
+                throw new BusinessException(VERIFICATION_CODE_ERROR);
             }
 
             user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -233,7 +235,7 @@ public class UserServiceImpl implements UserService {
 
         int affectedRows = userMapper.update(user);
         if (affectedRows == 0) {
-            throw new BusinessException("更新用户信息失败");
+            throw new BusinessException(USER_UPDATE_FAILED);
         }
 
         if (hasPasswordChange) {
@@ -251,7 +253,7 @@ public class UserServiceImpl implements UserService {
     public void changeEmail(Integer userId, ChangeEmailRequest request) {
         User user = userMapper.getUserById(userId);
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("用户不存在");
+            throw new BusinessException(USER_NOT_FOUND);
         }
 
         validateNewEmailAvailable(request.getNewEmail(), user.getEmail());
@@ -263,7 +265,7 @@ public class UserServiceImpl implements UserService {
                 request.getVerificationCode()
         );
         if (!isCodeValid) {
-            throw new BusinessException("验证码错误或已过期");
+            throw new BusinessException(VERIFICATION_CODE_ERROR);
         }
 
         user.setEmail(request.getNewEmail());
@@ -271,7 +273,7 @@ public class UserServiceImpl implements UserService {
 
         int affectedRows = userMapper.update(user);
         if (affectedRows == 0) {
-            throw new BusinessException("修改邮箱失败");
+            throw new BusinessException(EMAIL_CHANGE_FAILED);
         }
 
         emailVerificationService.consumeCode(
@@ -288,7 +290,7 @@ public class UserServiceImpl implements UserService {
         // 1. 查询用户是否存在
         User user = userMapper.getUserByEmail(request.getEmail());
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("该邮箱未注册");
+            throw new BusinessException(EMAIL_NOT_REGISTERED);
         }
 
         // 2. 校验邮箱验证码，但仅在密码更新成功后才消费
@@ -299,7 +301,7 @@ public class UserServiceImpl implements UserService {
                 request.getVerificationCode()
         );
         if (!isCodeValid) {
-            throw new BusinessException("验证码错误或已过期");
+            throw new BusinessException(VERIFICATION_CODE_ERROR);
         }
 
         // 3. 更新密码
@@ -309,7 +311,7 @@ public class UserServiceImpl implements UserService {
 
         int affectedRows = userMapper.update(user);
         if (affectedRows == 0) {
-            throw new BusinessException("密码重置失败");
+            throw new BusinessException(PASSWORD_RESET_FAILED);
         }
 
         emailVerificationService.consumeCode(
@@ -337,13 +339,13 @@ public class UserServiceImpl implements UserService {
         // 1. 查询用户是否存在
         User user = userMapper.getUserById(userId);
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("用户不存在");
+            throw new BusinessException(USER_NOT_FOUND);
         }
 
         // 2. 验证密码
         boolean matches = passwordEncoder.matches(password, user.getPassword());
         if (!matches) {
-            throw new BusinessException("密码错误");
+            throw new BusinessException(PASSWORD_ERROR);
         }
 
         // 3. 删除用户（由于外键约束，需要先删除关联数据）
@@ -354,7 +356,7 @@ public class UserServiceImpl implements UserService {
         // 4. 删除用户
         int affectedRows = userMapper.deleteUser(userId);
         if (affectedRows == 0) {
-            throw new BusinessException("注销账号失败");
+            throw new BusinessException(ACCOUNT_DELETE_FAILED);
         }
     }
 
@@ -378,16 +380,16 @@ public class UserServiceImpl implements UserService {
 
     private void validateNewEmailAvailable(String newEmail, String currentEmail) {
         if (StrUtil.isBlank(newEmail)) {
-            throw new BusinessException("邮箱不能为空");
+            throw new BusinessException(EMAIL_REQUIRED);
         }
 
         if (StrUtil.equals(newEmail, currentEmail)) {
-            throw new BusinessException("新邮箱不能与当前邮箱相同");
+            throw new BusinessException(NEW_EMAIL_SAME_AS_CURRENT);
         }
 
         Integer emailCount = userMapper.countByEmail(newEmail);
         if (ObjectUtil.isNotNull(emailCount) && emailCount > 0) {
-            throw new BusinessException("新邮箱已被使用");
+            throw new BusinessException(NEW_EMAIL_USED);
         }
     }
 }

@@ -6,7 +6,7 @@ baseline_commit: 11b34d4291820c19e6c6e967f496156bc1b79fcf
 
 ## 状态
 
-`review`
+`done`
 
 ## 目标
 
@@ -120,6 +120,7 @@ baseline_commit: 11b34d4291820c19e6c6e967f496156bc1b79fcf
 
 - 2026-05-30：完成 Story 7.3 全局异常处理优化主体实现。后端 `GlobalExceptionHandler` 收敛为 16 个 `Result<Void>` handler 含 8 位 traceId 兜底，404 通过 `application.yml` 配置走 advice；前端 `request.ts` 抽出并 export `extractErrorMessage(error)` 工具函数，`useNoteMindmap.ts` / `useNoteAiChat.ts` 删除内联实现统一收编；后端 13/13 测试通过，前端 type-check / build 通过；故事状态 `in-progress` → `review`。
 - 2026-05-31：扫尾 follow-up — 删除 `EmailVerificationServiceImpl#sendEmail` 中冗余的 `MailException` try-catch，让异常冒泡到 `GlobalExceptionHandler.handleMailException`（消息与日志等价）。
+- 2026-06-14：项目收口复核确认 Story 7.3 代码、测试、文档和 follow-up 均已完成，故事状态 `review` → `done`。
 
 ## Review Findings
 

@@ -8,11 +8,8 @@ import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
-import org.backend.mapper.AiChatMessageMapper;
-import org.backend.mapper.AiChatSessionMapper;
-import org.backend.mapper.CommentMapper;
-import org.backend.mapper.CourseMapper;
-import org.backend.mapper.NoteMapper;
+import org.backend.mapper.*;
+import org.backend.service.ContentComplianceService;
 import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
@@ -25,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static org.backend.constant.MessageConstant.*;
 
 /**
  * 笔记业务服务实现。
@@ -50,6 +49,9 @@ public class NoteServiceImpl implements NoteService {
 
     @Autowired
     private NoteCacheService noteCacheService;
+
+    @Autowired
+    private ContentComplianceService contentComplianceService;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
@@ -83,17 +85,17 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public NoteDetailVO detail(Integer id) {
-        validatePositiveId(id, "笔记不存在");
+        validatePositiveId(id, NOTE_NOT_FOUND);
 
         int affectedRows = noteMapper.incrementViewCount(id);
         if (affectedRows == 0) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         NoteDetailVO noteDetail = noteMapper.selectById(id);
 
         if (noteDetail == null) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         return noteDetail;
@@ -113,8 +115,11 @@ public class NoteServiceImpl implements NoteService {
         Integer userId = requireCurrentUserId();
 
         if (courseMapper.countById(request.getCourseId()) == 0) {
-            throw new BusinessException("课程不存在");
+            throw new BusinessException(COURSE_NOT_FOUND);
         }
+
+        contentComplianceService.validate(request.getTitle());
+        contentComplianceService.validate(request.getContent());
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -130,7 +135,7 @@ public class NoteServiceImpl implements NoteService {
 
         int affectedRows = noteMapper.insert(note);
         if (affectedRows == 0 || note.getId() == null) {
-            throw new BusinessException("发布笔记失败");
+            throw new BusinessException(NOTE_CREATE_FAILED);
         }
 
         return new NoteCreateResponse(note.getId());
@@ -149,22 +154,25 @@ public class NoteServiceImpl implements NoteService {
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })
     public void update(Integer id, NoteUpdateRequest request) {
-        validatePositiveId(id, "笔记不存在！");
+        validatePositiveId(id, NOTE_NOT_FOUND);
         Integer currentUserId = requireCurrentUserId();
 
         Integer noteAuthorId = noteMapper.selectUserIdById(id);
 
         if (ObjectUtil.isNull(noteAuthorId)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         if (!currentUserId.equals(noteAuthorId)) {
-            throw new BusinessException("无权限编辑该笔记");
+            throw new BusinessException(NOTE_EDIT_FORBIDDEN);
         }
 
         if (courseMapper.countById(request.getCourseId()) == 0) {
-            throw new BusinessException("课程不存在");
+            throw new BusinessException(COURSE_NOT_FOUND);
         }
+
+        contentComplianceService.validate(request.getTitle());
+        contentComplianceService.validate(request.getContent());
 
         Note note = Note.builder()
                 .id(id)
@@ -176,22 +184,22 @@ public class NoteServiceImpl implements NoteService {
 
         int affectedRows = noteMapper.update(note);
         if (affectedRows == 0) {
-            throw new BusinessException("更新笔记失败");
+            throw new BusinessException(NOTE_UPDATE_FAILED);
         }
     }
 
     @Override
     public NoteDetailVO editDetail(Integer id) {
-        validatePositiveId(id, "笔记不存在");
+        validatePositiveId(id, NOTE_NOT_FOUND);
         Integer currentUserId = requireCurrentUserId();
 
         NoteDetailVO noteDetail = noteMapper.selectById(id);
         if (ObjectUtil.isNull(noteDetail)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         if (!currentUserId.equals(noteDetail.getUserId())) {
-            throw new BusinessException("无权限编辑该笔记");
+            throw new BusinessException(NOTE_EDIT_FORBIDDEN);
         }
 
         return noteDetail;
@@ -211,23 +219,23 @@ public class NoteServiceImpl implements NoteService {
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })
     public void delete(Integer id) {
-        validatePositiveId(id, "笔记不存在");
+        validatePositiveId(id, NOTE_NOT_FOUND);
         Integer currentUserId = requireCurrentUserId();
 
         Integer noteAuthorId = noteMapper.selectUserIdById(id);
         if (ObjectUtil.isNull(noteAuthorId)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         if (!currentUserId.equals(noteAuthorId)) {
-            throw new BusinessException("无权限删除该笔记");
+            throw new BusinessException(NOTE_DELETE_FORBIDDEN);
         }
 
         deleteNoteRelations(id);
 
         int affectedRows = noteMapper.deleteById(id);
         if (affectedRows == 0) {
-            throw new BusinessException("删除笔记失败");
+            throw new BusinessException(NOTE_DELETE_FAILED);
         }
     }
 
@@ -251,25 +259,25 @@ public class NoteServiceImpl implements NoteService {
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })
     public void adminDelete(Integer id) {
-        validatePositiveId(id, "笔记不存在");
+        validatePositiveId(id, NOTE_NOT_FOUND);
 
         Integer noteAuthorId = noteMapper.selectUserIdById(id);
         if (ObjectUtil.isNull(noteAuthorId)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         deleteNoteRelations(id);
 
         int affectedRows = noteMapper.deleteById(id);
         if (affectedRows == 0) {
-            throw new BusinessException("删除笔记失败");
+            throw new BusinessException(NOTE_DELETE_FAILED);
         }
     }
 
     private Integer requireCurrentUserId() {
         Integer userId = UserContextHolder.getUserId();
         if (ObjectUtil.isNull(userId)) {
-            throw new BusinessException("未登录");
+            throw new BusinessException(USER_NOT_LOGIN);
         }
         return userId;
     }

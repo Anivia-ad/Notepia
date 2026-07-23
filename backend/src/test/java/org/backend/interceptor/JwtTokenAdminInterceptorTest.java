@@ -91,7 +91,7 @@ class JwtTokenAdminInterceptorTest {
 
         assertFalse(allowed);
         assertEquals(403, response.getStatus());
-        assertTrue(response.getContentAsString().contains("没有权限访问该资源"));
+        assertTrue(response.getContentAsString().contains("当前账号无后台访问权限"));
         assertNull(UserContextHolder.get());
     }
 

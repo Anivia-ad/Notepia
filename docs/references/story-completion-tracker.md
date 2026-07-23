@@ -47,6 +47,8 @@
 - 2026-05-26 当前代码复核确认：`backend/src/main/java/org/backend/controller/admin/AdminCourseController.java`、`backend/src/main/java/org/backend/service/impl/AdminCourseServiceImpl.java`、`frontend/src/views/admin/AdminCoursesView.vue`、`frontend/src/api/admin.ts` 与 `frontend/src/views/notes/NotePublishView.vue` 已共同确认 `Story 7.1` 后台课程 CRUD 与 `Story 7.4` 拖拽式 Markdown 导入均已落地。
 - 2026-05-26 当前代码复核确认：Spring AI OpenAI 兼容模型依赖、AI 会话表、`/api/user/note/{id}/ai/sessions/**`、`AiNoteService` 和详情页 AI 会话侧栏已落地；`Story 6.1` 更新为已完成，下一条 AI 主线转为 `Story 6.2` 学习总结生成。
 - 2026-05-27 当前验收确认：用户可在已落地的 AI 会话中直接要求模型总结当前笔记，前后端联调测试已通过；`Story 6.2` 按当前实现口径更新为已完成，下一条 AI 主线转为 `Story 6.3` 思维导图渲染。
+- 2026-06-14 当前收口确认：`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已完成；`Epic 7` 更新为已完成，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
+- 2026-06-17 当前复核确认：`UserNoteAiController`、`AiNoteServiceImpl`、`GlobalExceptionHandler`、`AdminStatsController`、`AdminCourseController`、`NoteAiPanel.vue`、`NoteMindmapPanel.vue` 与测试基建相关文件的完成状态未变化；当前仍无新的实现型 `ready-for-dev` Story。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -71,9 +73,8 @@
 | Epic 5 | 5.4 | 管理员删除评论 | 已完成 | `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}` 与后台评论管理页删除交互均已落地 |
 | Epic 6 | 6.1 | 基于笔记内容的 AI 对话 | 已完成 | 已实现 Spring AI 依赖、单篇笔记内会话历史、最近消息记忆、SSE 流式问答和详情页 AI 侧栏 |
 | Epic 6 | 6.2 | 学习总结生成 | 已完成 | 用户可在当前笔记的 AI 会话中直接要求总结笔记，前后端联调测试已通过；当前不强制新增独立总结接口 |
-| Epic 6 | 6.3 | 思维导图渲染 | 可开发 | 依赖已完成的 AI 问答和总结能力，下一步补齐 Markmap.js 渲染 |
-| Epic 7 | 7.2 | 更丰富的后台图表 | 待开始 | 当前仅有 `Story 5.2` 提供的基础统计卡片与课程分布图，趋势图和更多分布图尚未补齐 |
-| Epic 7 | 7.3 | 全局异常处理优化 | 待开始 | 当前已有 `GlobalExceptionHandler` 与前端请求错误处理基础，但未作为独立 Story 完整收尾验收 |
+| Epic 7 | 7.2 | 更丰富的后台图表 | 已完成 | 已扩展 `overview / timeline / top-users / content-health` 四段式工作区，补齐 `AdminStatsControllerTest` 与 `admin-stats.spec.ts`，review follow-up 已关闭 |
+| Epic 7 | 7.3 | 全局异常处理优化 | 已完成 | `GlobalExceptionHandler`、`extractErrorMessage`、`GlobalExceptionHandlerTest` 与 `request.spec.ts` 均已落地，扫尾 follow-up 已关闭 |
 
 ## 已完成 Story
 | Epic | Story | 名称 | 当前状态 | 说明 |
@@ -86,14 +87,15 @@
 | Epic 2 | 2.3 | 笔记详情页 | 已完成 | 已实现 `GET /api/note/{id}`、`NoteDetailVO`、MyBatis XML 详情联表查询、前端 `/notes/:id` 页面和列表详情入口；详情页使用 `md-editor-v3` `MdPreview` 展示 Markdown 正文、课程、作者、发布时间和浏览量 |
 | Epic 2 | 2.4 | 笔记浏览量支持 | 已完成 | 详情接口访问时先递增 `note.view_count`，再返回包含最新 `viewCount` 的笔记详情；后续后台统计复用该字段 |
 | Epic 7 | 7.1 | 后台课程 CRUD | 已完成 | 后端已实现课程列表、院系列表、新增、编辑、删除接口；前端 `/admin/courses` 已接入真实课程管理与批量删除交互 |
+| Epic 6 | 6.3 | 思维导图渲染 | 已完成 | 后端已实现 `POST /api/user/note/{id}/ai/mindmap`，前端已通过 `NoteMindmapPanel.vue` + Markmap 渲染思维导图 |
 | Epic 7 | 7.4 | 拖拽式 Markdown 导入 | 已完成 | 发布页导入区域已接入拖拽事件，支持拖入 `.md` / `.markdown` 文件并用 `FileReader` 按 UTF-8 读取后回填编辑器 |
 
 ## 建议下一步
 1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
 2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. `Story 7.1` 后台课程 CRUD 与 `Story 7.4` 拖拽式 Markdown 导入已按当前代码事实补记为已完成，`Epic 7` 应视为 `in-progress` 而非纯 backlog。
-4. `Story 6.1` 基于笔记内容的 AI 对话和 `Story 6.2` 学习总结生成均已落地；下一条具体功能 Story 建议切换为 `Story 6.3` 思维导图渲染，复用已完成的 Spring AI、笔记内容读取和总结能力。
-5. 2026-05-15 已重新确认 Epic 6 的 Story 拆分口径为 `6.1 AI 对话 -> 6.2 学习总结 -> 6.3 思维导图`；`grounding / guardrails` 作为 `Story 6.1` 验收边界保留，不再单列为重复 Story。
+3. `Story 7.1` 后台课程 CRUD、`Story 7.2` 后台更丰富图表、`Story 7.3` 全局异常处理优化与 `Story 7.4` 拖拽式 Markdown 导入均已按当前代码事实完成，`Epic 7` 应视为 `done`。
+4. `Story 6.3` 已按当前代码事实完成，Epic 6 现已闭环，不再保留 `ready-for-dev` Story。
+5. 当前没有新的实现型 `ready-for-dev` Story；课程项目 MVP 开发主线已完成，后续只按新增需求新建 Story。
 6. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
 7. GitHub 第三方登录已作为认证增强落地，但不进入当前 Sprint 主线；Google 仍是后续可选 provider。
 8. 2026-05-26 已确认前端 `pnpm build` 通过，后端通过 Maven 3.9.12 执行 `-DskipTests compile` 通过；本机 Maven wrapper 在非交互 PowerShell 下仍有启动异常。

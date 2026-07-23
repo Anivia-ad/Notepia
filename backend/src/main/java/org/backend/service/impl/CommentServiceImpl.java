@@ -10,6 +10,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.CommentService;
+import org.backend.service.ContentComplianceService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
@@ -26,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.backend.constant.MessageConstant.*;
+
 @Service
 public class CommentServiceImpl implements CommentService {
 
@@ -38,14 +41,17 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private CacheManager cacheManager;
 
+    @Autowired
+    private ContentComplianceService contentComplianceService;
+
     @Override
     @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
     public List<CommentItemVO> listByNoteId(Integer noteId) {
-        validatePositiveId(noteId, "笔记不存在");
+        validatePositiveId(noteId, NOTE_NOT_FOUND);
 
         Integer noteAuthorId = noteMapper.selectUserIdById(noteId);
         if (ObjectUtil.isNull(noteAuthorId)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
         return commentMapper.selectByNoteId(noteId);
     }
@@ -62,17 +68,19 @@ public class CommentServiceImpl implements CommentService {
         Integer userId = requireCurrentUserId();
         Integer noteId = request.getNoteId();
 
-        validatePositiveId(noteId, "笔记不存在");
+        validatePositiveId(noteId, NOTE_NOT_FOUND);
 
         Integer noteAuthorId = noteMapper.selectUserIdById(noteId);
         if (ObjectUtil.isNull(noteAuthorId)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         String content = StrUtil.trim(request.getContent());
         if (StrUtil.isBlank(content)) {
-            throw new BusinessException("评论内容不能为空");
+            throw new BusinessException(COMMENT_CONTENT_EMPTY);
         }
+
+        contentComplianceService.validate(content);
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -86,12 +94,12 @@ public class CommentServiceImpl implements CommentService {
 
         int affectedRows = commentMapper.insert(comment);
         if (affectedRows == 0 || comment.getId() == null) {
-            throw new BusinessException("发表评论失败");
+            throw new BusinessException(COMMENT_CREATE_FAILED);
         }
 
         CommentItemVO createdComment = commentMapper.selectItemById(comment.getId());
         if (ObjectUtil.isNull(createdComment)) {
-            throw new BusinessException("发表评论失败");
+            throw new BusinessException(COMMENT_CREATE_FAILED);
         }
 
         return createdComment;
@@ -130,16 +138,16 @@ public class CommentServiceImpl implements CommentService {
             @CacheEvict(cacheNames = "admin:comment:noteTitles", allEntries = true)
     })
     public void adminDelete(Integer id) {
-        validatePositiveId(id, "评论不存在");
+        validatePositiveId(id, COMMENT_NOT_FOUND);
         Integer noteId = commentMapper.selectNoteIdById(id);
 
         if (commentMapper.countById(id) == 0) {
-            throw new BusinessException("评论不存在");
+            throw new BusinessException(COMMENT_NOT_FOUND);
         }
 
         int affectedRows = commentMapper.deleteById(id);
         if (affectedRows == 0) {
-            throw new BusinessException("删除评论失败");
+            throw new BusinessException(COMMENT_DELETE_FAILED);
         }
 
         evictNoteCommentsCache(noteId);
@@ -155,7 +163,7 @@ public class CommentServiceImpl implements CommentService {
     private Integer requireCurrentUserId() {
         Integer userId = UserContextHolder.getUserId();
         if (ObjectUtil.isNull(userId)) {
-            throw new BusinessException("未登录");
+            throw new BusinessException(USER_NOT_LOGIN);
         }
 
         return userId;

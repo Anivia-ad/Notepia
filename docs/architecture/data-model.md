@@ -10,18 +10,36 @@
 项目约束、[console_13.sql](../references/console_13.sql)、[notepia.sql](../references/notepia.sql)、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`backend/src/main/java/org/backend/entity/*`、当前 Mapper XML 与 `application.yml`。
 
 ## 最后更新
-已于 2026-05-17 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证实现状态和当前 Sprint 主线重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql`、`V3__add_user_oauth_account_table.sql` 与 `V4__simplify_user_oauth_account_table.sql`。
+已于 2026-06-17 按当前代码实体、Flyway 迁移、已提交 SQL 快照、认证实现状态、AI 会话表和数据库视图重新对齐。`AGENTS.md` 提到的 `sheme.sql` 当前未在仓库中找到；现有可核对的 schema 快照为 `docs/references/console_13.sql`、`docs/references/notepia.sql`、`backend/src/main/resources/db/migration/V1__init_schema.sql` 至 `V7__add_admin_user_activity_view.sql`。
 
 ## SQL Schema 现实
-当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张明确的 MySQL 表：
+当前提交的 [console_13.sql](../references/console_13.sql) 与 Flyway 基线脚本定义了四张基础 MySQL 表：
 - `user`
 - `course`
 - `note`
 - `comment`
 
+后续 Flyway 迁移继续补充了第三方登录绑定表、AI 会话表和 3 个数据库视图。当前主要数据库对象包括：
+- 基础表：`user`、`course`、`note`、`comment`
+- 认证扩展表：`user_oauth_account`
+- AI 表：`ai_chat_session`、`ai_chat_message`
+- 视图：`v_note_list`、`v_comment_list`、`v_admin_note_stats`、`v_admin_user_activity`
+
 这份 SQL 与当前 Java 实体已经基本对齐。
 - SQL 主键与外键使用 `INT UNSIGNED`
 - `create_time` 和 `update_time` 是 `DATETIME NOT NULL`，没有数据库默认值或自动更新时间行为
+
+## 数据库视图
+Flyway `V6__add_database_views.sql` 和 `V7__add_admin_user_activity_view.sql` 已新增 4 个 MySQL 视图，用于把常见联表查询沉淀为可复用的数据库层逻辑视图：
+
+| 视图 | 来源表 | 用途 |
+| --- | --- | --- |
+| `v_note_list` | `note`、`course`、`user` | 笔记列表展示，包含课程名称、作者、浏览量和发布时间 |
+| `v_comment_list` | `comment`、`user` | 评论列表展示，包含评论作者和评论时间 |
+| `v_admin_note_stats` | `course`、`note` | 后台课程维度笔记数量和浏览量统计 |
+| `v_admin_user_activity` | `user`、`note`、`comment` | 后台活跃用户排行统计，包含笔记数、评论数、浏览量和活跃度分数 |
+
+当前业务代码仍主要通过 MyBatis XML 直接联表查询；这些视图作为数据库设计与后续查询复用对象保留，不改变现有 API 行为。
 
 ## 目标最小表结构
 - `user(id, username, email, password, avatar, role)`

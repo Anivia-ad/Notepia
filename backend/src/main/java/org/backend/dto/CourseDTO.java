@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 /**
  * 课程实体，映射课程基础信息。
  */
@@ -16,12 +18,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CourseDTO {
-    @NotBlank(message = "课程名称不能为空")
-    @Size(max = 100, message = "课程名称长度不能超过100个字符")
+    @NotBlank(message = COURSE_NAME_REQUIRED)
+    @Size(max = 100, message = COURSE_NAME_MAX_100)
     private String name;
 
-    @NotBlank(message = "院系不能为空")
-    @Size(max = 100, message = "院系长度不能超过100个字符")
+    @NotBlank(message = DEPARTMENT_REQUIRED)
+    @Size(max = 100, message = DEPARTMENT_MAX_100)
     private String department;
 
     private LocalDateTime createTime;

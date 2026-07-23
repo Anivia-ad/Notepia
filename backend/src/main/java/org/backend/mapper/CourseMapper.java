@@ -1,6 +1,8 @@
 package org.backend.mapper;
 
-import jakarta.validation.constraints.NotBlank;
+import static org.backend.constant.MessageConstant.*;
+
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.apache.ibatis.annotations.Mapper;
 import org.backend.entity.Course;
@@ -17,5 +19,5 @@ public interface CourseMapper {
      */
     List<Course> findAll();
 
-    int countById(@NotBlank(message = "课程不能为空") @Positive(message = "课程ID不合法") Integer courseId);
+    int countById(@NotNull(message = COURSE_REQUIRED) @Positive(message = COURSE_ID_INVALID) Integer courseId);
 }

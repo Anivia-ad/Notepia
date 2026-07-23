@@ -1,5 +1,7 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -9,20 +11,20 @@ import lombok.Data;
 @Data
 public class RegisterRequest {
 
-    @NotBlank(message = "用户名不能为空")
-    @Size(min = 3, max = 50, message = "用户名长度应为3到50字符")
+    @NotBlank(message = USERNAME_REQUIRED)
+    @Size(min = 3, max = 50, message = USERNAME_SIZE_3_50)
     private String username;
 
-    @NotBlank(message = "邮箱不能为空")
-    @Email(message = "邮箱格式不正确")
-    @Size(max = 191, message = "邮箱长度不能超过191字符")
+    @NotBlank(message = EMAIL_REQUIRED)
+    @Email(message = EMAIL_FORMAT_ERROR)
+    @Size(max = 191, message = EMAIL_LENGTH_MAX_191)
     private String email;
 
-    @NotBlank(message = "密码不能为空")
-    @Size(min = 6, max = 50, message = "密码长度应为6到50字符")
+    @NotBlank(message = PASSWORD_REQUIRED)
+    @Size(min = 6, max = 50, message = PASSWORD_SIZE_6_50)
     private String password;
 
-    @NotBlank(message = "验证码不能为空")
-    @Pattern(regexp = "^\\d{6}$", message = "验证码必须为6位数字")
+    @NotBlank(message = VERIFICATION_CODE_REQUIRED)
+    @Pattern(regexp = "^\\d{6}$", message = VERIFICATION_CODE_PATTERN_6)
     private String verificationCode;
 }

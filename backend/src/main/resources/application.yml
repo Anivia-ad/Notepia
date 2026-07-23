@@ -5,9 +5,6 @@ spring:
     active: dev
   main:
     allow-circular-references: true
-  mvc:
-    # 让 404 抛 NoHandlerFoundException，便于 GlobalExceptionHandler 给出统一中文响应
-    throw-exception-if-no-handler-found: true
   web:
     resources:
       # 关闭默认静态资源处理，避免 404 被静态资源 fallback 接管
@@ -21,10 +18,10 @@ spring:
       chat: openai
     openai:
       api-key: ${AI_API_KEY:}
-      base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+      base-url: ${AI_BASE_URL:https://maas-api.cn-huabei-1.xf-yun.com/v2}
       chat:
-        completions-path: ${AI_COMPLETIONS_PATH:/chat/completions}
-        model: ${AI_MODEL:qwen-plus}
+        #        completions-path: ${AI_COMPLETIONS_PATH:/v1/chat/completions}
+        model: ${AI_MODEL:xop35qwen2b}
         temperature: 0.2
 
   # 数据库连接池
@@ -59,6 +56,7 @@ spring:
   cache:
     type: redis
     redis:
+      # 实际缓存 TTL 由 RedisCacheConfig 中按 cacheName 分层配置
       time-to-live: 300000  # 默认缓存过期时间 5分钟（毫秒）
       key-prefix: "notepia:cache:"  # 缓存key前缀
       use-key-prefix: true
@@ -116,3 +114,12 @@ notepia:
       client-id: ${GITHUB_CLIENT_ID:}
       client-secret: ${GITHUB_CLIENT_SECRET:}
       redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/oauth/callback/github}
+
+  content-compliance:
+    sensitive-words-location: ${SENSITIVE_WORDS_LOCATION:classpath:compliance/sensitive-words.txt}
+    split-character-map-location: ${SPLIT_CHARACTER_MAP_LOCATION:classpath:compliance/split-character-map.txt}
+    variant-character-map-location: ${VARIANT_CHARACTER_MAP_LOCATION:classpath:compliance/variant-character-map.txt}
+    pinyin-confirmation-rules-location: ${PINYIN_CONFIRMATION_RULES_LOCATION:classpath:compliance/pinyin-confirmation-rules.txt}
+    min-pinyin-keyword-length: ${MIN_PINYIN_KEYWORD_LENGTH:5}
+    chunk-size: ${COMPLIANCE_CHUNK_SIZE:8192}
+    scan-timeout: ${COMPLIANCE_SCAN_TIMEOUT:500ms}

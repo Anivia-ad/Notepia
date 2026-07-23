@@ -22,14 +22,12 @@
 
     <select id="listTopCoursesByNoteCount" resultType="org.backend.vo.AdminCourseStatsItemVO">
         select
-        c.id as course_id,
-        c.name as course_name,
-        count(n.id) as note_count,
-        coalesce(sum(n.view_count), 0) as total_views
-        from course c
-        left join note n on n.course_id = c.id
-        group by c.id, c.name
-        order by note_count desc, total_views desc, c.id asc
+        course_id,
+        course_name,
+        note_count,
+        total_views
+        from v_admin_note_stats
+        order by note_count desc, total_views desc, course_id asc
         limit 8
     </select>
 
@@ -65,28 +63,16 @@
 
     <select id="listTopActiveUsers" resultType="org.backend.vo.AdminStatsTopUserVO">
         select
-        u.id as user_id,
-        u.username as username,
-        u.avatar as avatar,
-        coalesce(n.note_count, 0) as note_count,
-        coalesce(c.comment_count, 0) as comment_count,
-        coalesce(n.total_views, 0) as total_views
-        from user u
-        left join (
-            select user_id, count(*) as note_count, coalesce(sum(view_count), 0) as total_views
-            from note
-            group by user_id
-        ) n on n.user_id = u.id
-        left join (
-            select user_id, count(*) as comment_count
-            from comment
-            group by user_id
-        ) c on c.user_id = u.id
-        where n.note_count is not null or c.comment_count is not null
-        order by
-            (coalesce(n.note_count, 0) * 3 + coalesce(c.comment_count, 0)) desc,
-            coalesce(n.total_views, 0) desc,
-            u.id asc
+        user_id,
+        username,
+        avatar,
+        note_count,
+        comment_count,
+        total_views
+        from v_admin_user_activity
+        order by activity_score desc,
+        total_views desc,
+        user_id asc
         limit #{limit}
     </select>
 
@@ -97,9 +83,9 @@
 
     <select id="activeUserCountSince" resultType="java.lang.Long">
         select count(distinct user_id) from (
-            select user_id from note where create_time &gt;= #{startTime}
-            union
-            select user_id from comment where create_time &gt;= #{startTime}
+        select user_id from note where create_time &gt;= #{startTime}
+        union
+        select user_id from comment where create_time &gt;= #{startTime}
         ) t
     </select>
 

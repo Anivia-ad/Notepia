@@ -18,6 +18,8 @@
 - Sprint 3：评论 + 管理后台治理
 - Sprint 4：AI 学习助手闭环
 - Sprint 5：P1 增强项
+- Sprint 6：内容合规基础
+- Sprint 7：Python Agent 升级
 
 ## 4. Sprint 1：认证 + 公共浏览基础
 
@@ -142,9 +144,58 @@
 - 错误反馈更统一
 - Markdown 导入交互更顺滑
 
-## 9. 当前推荐状态标记
+## 9. Sprint 6：内容合规基础
 
-建议使用以下状态管理，并与 `_bmad-output/implementation-artifacts/sprint-status.yaml` 保持一致。当前已确认该状态文件存在，Sprint 状态同步以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
+### 目标
+
+为笔记正文和评论建立后端写入前合规闸门，并补齐可安全重载的运行基础。
+
+### 范围
+
+- Story 8.1 AC 自动机敏感词检测与写入闸门
+- Story 8.2 内容合规配置重载与运行保障
+
+### 预期演示
+
+- 发布或编辑笔记正文命中配置词时拒绝保存
+- 发表评论命中配置词时拒绝保存
+- 安全内容保持原有发布流程
+- 词表重载失败时旧 matcher 仍可继续工作
+
+### 风险
+
+- 普通子串匹配可能对课程示例代码产生误杀，需要使用真实 Markdown 样本验证
+- 词表配置质量直接影响误报和漏报
+- 不应在日志或响应中暴露用户完整正文和具体命中词
+
+## 10. Sprint 7：Python Agent 升级
+
+### 目标
+
+引入内部 Python Agent 服务，在保持 Spring Boot 业务、安全、会话和前端协议边界的前提下增强 AI 工具编排能力。
+
+### 范围
+
+- Story 9.1 Python Agent 服务基础与内部协议
+- Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
+- Story 9.3 Agent 工具编排与学习能力扩展
+
+### 预期演示
+
+- Spring Boot 可以通过内部认证调用 Python Agent 并流式返回结果
+- 现有 AI 会话列表、消息历史和前端 SSE 交互保持可用
+- 用户可触发总结、测验和思维导图等白名单学习工具
+- Python 服务不可用时可以通过配置回切现有 Spring AI 实现
+
+### 风险
+
+- 双服务部署、超时和流式断连增加运维复杂度
+- 内部协议若未版本化，Java 与 Python 容易发生事件结构漂移
+- 自动回退必须限制在尚未发送 token 的阶段，避免重复回答和重复落库
+
+## 11. 当前推荐状态标记
+
+建议使用以下状态管理。`_bmad-output/implementation-artifacts/sprint-status.yaml` 已自 commit `df2ef33` 起移出版本控制，当前 Sprint 状态以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
 
 - `backlog`
 - `ready-for-dev`
@@ -152,11 +203,11 @@
 - `review`
 - `done`
 
-## 10. 当前推荐起始 Sprint
+## 12. 当前推荐起始 Sprint
 
-当前 Sprint 3：评论 + 管理后台治理已具备可演示闭环；当前主线进入 Sprint 4：AI 学习助手闭环。
+当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；后续增量开发进入 Sprint 6，`Story 8.1` 为唯一 `ready-for-dev` Story。
 
-截至 2026-05-27 的当前状态：
+截至 2026-07-19 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -242,11 +293,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- Story 6.3 思维导图渲染。
+- Story 8.1 AC 自动机敏感词检测与写入闸门。
 
-当前下一条具体功能 Story：
+当前下一条具体 Story：
 
-- Story 6.3 思维导图渲染：复用已落地的 Spring AI、笔记内容读取、AI 会话问答和总结能力，生成适合 Markmap.js 渲染的笔记结构大纲并在前端展示。
+- Story 8.1。完成后进入 Story 8.2，再按 9.1 → 9.2 → 9.3 推进 Python Agent 升级。
 
 原因：
 
@@ -278,9 +329,23 @@ Markdown 导入状态：
 - 2026-05-17：重新核对 `backend/pom.xml`、后端 controller / service 目录与 `frontend/src/views/notes/NoteDetailView.vue`，确认当前仍未引入 Spring AI、未实现 `POST /api/user/note/{id}/ai/*`，也没有详情页 AI 面板；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已更新 `last_updated`，状态继续保持 `epic-6 = backlog`、`6-1-note-ai-chat = ready-for-dev`。
 - 2026-05-27：重新复核当前代码与 Sprint 状态，确认 `Story 6.1` 已实现 Spring AI 依赖、AI 会话表、会话历史、最近消息记忆、SSE 流式问答和详情页 AI 入口；当时剩余未完成的高优先级主线切换为 `Story 6.2` 学习总结生成，`Story 6.3` Markmap 思维导图排在总结之后。
 - 2026-05-27：用户确认当前已可通过 AI 会话直接要求模型总结当前笔记，且前后端联调测试已通过；因此 `Story 6.2` 按当前实现口径关闭为 `done`，下一条具体功能 Story 切换为 `Story 6.3` Markmap 思维导图渲染。
+- 2026-05-28：重新复核 `UserNoteAiController`、`AiNoteServiceImpl`、`frontend/src/api/ai.ts`、`frontend/src/components/notes/NoteMindmapPanel.vue` 与 `frontend/src/composables/useNoteMindmap.ts`，确认 `Story 6.3` 已按当前代码事实落地；Sprint 状态应视为 `epic-6 = done`、`6-3-mindmap-rendering = done`。
+- 2026-05-31：重新复核 `AdminStatsController`、`AdminStatsServiceImpl`、`AdminMapper.xml`、`DashboardView.vue`、`AdminStatsControllerTest` 与 `frontend/src/utils/__tests__/admin-stats.spec.ts`，确认 `Story 7.2` 已实现并进入 `review`；同日复核 `GlobalExceptionHandler`、`frontend/src/utils/request.ts`、`GlobalExceptionHandlerTest` 与 `request.spec.ts`，确认 `Story 7.3` 已实现并进入 `review`。当时无新的 `ready-for-dev` Story，下一步优先处理 `Story 7.2` 验收。
+- 2026-06-14：项目收口复核确认 `Story 7.2` 与 `Story 7.3` 均已关闭为 `done`；`Epic 7 = done`，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
+- 2026-06-17：再次复核当前工作区代码与 active 计划，确认 Epic 6 / Epic 7 完成状态、测试基建和“当前无新的 ready-for-dev Story”的结论保持不变；本轮未发现需要重新打开的 deferred work 或新的主线 Story。
 - Story 2.4 浏览量递增已随当前详情接口落地，不再阻塞后台统计。
 
-## 11. 交付节奏建议
+新增后续状态：
+
+- Epic 8：`in-progress`
+- Story 8.1：`ready-for-dev`
+- Story 8.2：`backlog`
+- Epic 9：`backlog`
+- Story 9.1：`backlog`
+- Story 9.2：`backlog`
+- Story 9.3：`backlog`
+
+## 13. 交付节奏建议
 
 如果按课程项目节奏推进，建议：
 
@@ -288,7 +353,7 @@ Markdown 导入状态：
 - 每个 Sprint 完成后保留可演示页面或接口
 - 每个 Sprint 完成后同步更新 API 合同、权限矩阵和执行计划
 
-## 12. 计划维护建议
+## 14. 计划维护建议
 
 执行过程中建议同步维护：
 

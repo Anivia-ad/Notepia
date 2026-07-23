@@ -1,0 +1,208 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="系统用例图">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="校园 Markdown 笔记共享社区系统用例图" style="text;html=1;strokeColor=none;fillColor=none;fontSize=26;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="620" y="40" width="660" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="system-boundary" value="校园 Markdown 笔记共享社区系统" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=#666666;dashed=1;fontSize=16;fontStyle=1;verticalAlign=top;spacingTop=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="110" width="1180" height="1010" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-visitor" value="游客" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="100" y="220" width="70" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-student" value="学生用户" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="100" y="590" width="70" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-admin" value="管理员" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1700" y="610" width="70" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-github" value="GitHub 授权服务" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1700" y="230" width="90" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-ai" value="大模型服务" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1700" y="910" width="80" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-browse-course" value="浏览课程列表" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="440" y="190" width="190" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-browse-notes" value="浏览笔记列表" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="690" y="190" width="190" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-search-note" value="搜索笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="940" y="190" width="190" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-note-detail" value="查看笔记详情与评论" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="190" width="210" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-register" value="注册账号" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="500" y="330" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-login" value="账号密码登录" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="330" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-github-login" value="GitHub 第三方登录" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="330" width="210" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-reset-password" value="找回密码" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="330" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-create-note" value="发布 Markdown 笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="440" y="520" width="210" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-import-md" value="导入本地 Markdown 文件" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="710" y="520" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-edit-note" value="编辑自己的笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="990" y="520" width="200" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-delete-own-note" value="删除自己的笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="520" width="200" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-comment" value="发表评论" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="470" y="650" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-profile" value="维护个人资料与账号安全" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="710" y="650" width="240" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-my-notes" value="查看我的笔记与统计" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="650" width="220" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-ai-chat" value="基于笔记进行 AI 问答" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="510" y="800" width="230" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-ai-session" value="管理 AI 会话记录" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="830" y="800" width="210" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-mindmap" value="生成笔记思维导图" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="800" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-login" value="后台登录" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="620" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-stats" value="查看后台统计看板" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="710" width="210" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-course" value="管理课程" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="910" width="170" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-note" value="管理平台笔记" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="950" width="190" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-comment" value="管理平台评论" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="1010" width="190" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-auth" value="用户身份校验" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=13;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="930" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-admin-auth" value="管理员权限校验" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=13;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="770" y="950" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-course" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-browse-course">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-notes" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-browse-notes">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-search" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-search-note">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-detail" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-note-detail">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-register" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-register">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-login" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-login">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-github" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-github-login">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-v-reset" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-visitor" target="uc-reset-password">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-github" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-github" target="uc-github-login">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-create" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-create-note">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-import" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-import-md">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-edit" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-edit-note">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-delete" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-delete-own-note">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-comment" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-comment">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-profile" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-profile">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-my-notes" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-my-notes">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-ai-chat" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-ai-chat">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-ai-session" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-ai-session">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-s-mindmap" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-student" target="uc-mindmap">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ai-chat" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-ai" target="uc-ai-chat">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ai-mindmap" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-ai" target="uc-mindmap">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-a-login" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-admin" target="uc-admin-login">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-a-stats" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-admin" target="uc-admin-stats">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-a-course" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-admin" target="uc-admin-course">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-a-note" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-admin" target="uc-admin-note">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-a-comment" value="" style="endArrow=none;html=1;rounded=0;" edge="1" parent="1" source="actor-admin" target="uc-admin-comment">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-create-auth" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-create-note" target="uc-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-edit-auth" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-edit-note" target="uc-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-comment-auth" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-comment" target="uc-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-ai-auth" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-ai-chat" target="uc-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-admin-login" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-admin-stats" target="uc-admin-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-admin-course" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-admin-course" target="uc-admin-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-admin-note" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-admin-note" target="uc-admin-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="include-admin-comment" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;rounded=0;fontSize=12;" edge="1" parent="1" source="uc-admin-comment" target="uc-admin-auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

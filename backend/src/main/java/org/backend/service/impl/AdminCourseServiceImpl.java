@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +66,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
             id
         );
         if (count > 0) {
-            throw new BusinessException("课程名称和院系的组合已存在，请使用其他名称或院系");
+            throw new BusinessException(COURSE_NAME_DEPARTMENT_EXISTS);
         }
         
         courseDTO.setUpdateTime(LocalDateTime.now());
@@ -79,7 +81,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
         // 检查是否有笔记关联该课程
         int noteCount = adminCourseMapper.countNotesByCourseId(id);
         if (noteCount > 0) {
-            throw new BusinessException("该课程下还有 " + noteCount + " 篇笔记，无法删除。请先删除相关笔记。");
+            throw new BusinessException(COURSE_HAS_NOTES_PREFIX + noteCount + COURSE_HAS_NOTES_SUFFIX);
         }
         
         adminCourseMapper.delete(id);

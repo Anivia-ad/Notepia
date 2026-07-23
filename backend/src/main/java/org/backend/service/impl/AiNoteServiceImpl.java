@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import static org.backend.constant.MessageConstant.*;
+
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -31,10 +33,10 @@ public class AiNoteServiceImpl implements AiNoteService {
     private static final int MEMORY_MESSAGE_LIMIT = 12;
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
-    private static final String STATUS_SUCCESS = "success";
+    private static final String STATUS_SUCCESS = SUCCESS;
     private static final String STATUS_FAILED = "failed";
-    private static final String DEFAULT_SESSION_TITLE = "新对话";
-    private static final String MODEL_ERROR_MESSAGE = "AI服务调用失败，请稍后重试";
+    private static final String DEFAULT_SESSION_TITLE = AI_DEFAULT_SESSION_TITLE;
+    private static final String MODEL_ERROR_MESSAGE = AI_SERVICE_FAILED;
 
     private static final String SYSTEM_PROMPT = """
             你是校园 Markdown 笔记学习助手。
@@ -65,15 +67,15 @@ public class AiNoteServiceImpl implements AiNoteService {
             """;
 
     private static final int MIN_MINDMAP_LENGTH = 4;
-    private static final String MINDMAP_FAILED_MESSAGE = "思维导图生成失败，请稍后重试";
-    private static final String MINDMAP_EMPTY_MESSAGE = "当前笔记内容不足以生成思维导图";
+    private static final String MINDMAP_FAILED_MESSAGE = AI_MINDMAP_FAILED;
+    private static final String MINDMAP_EMPTY_MESSAGE = AI_MINDMAP_EMPTY;
 
     // 思维导图 prompt 上下文截断：超过 soft limit 触发结构感知截断；hard limit 给 20% 缓冲。
     private static final int MINDMAP_NOTE_CONTENT_SOFT_LIMIT = 10000;
     private static final int MINDMAP_NOTE_CONTENT_HARD_LIMIT = 12000;
     private static final int MINDMAP_TRUNCATION_LOOKBACK = 1500;
     private static final String MINDMAP_TRUNCATION_NOTICE =
-            "\n\n（笔记过长，已截断尾部内容；请基于现有部分尽量生成完整大纲）";
+            AI_NOTE_TRUNCATED_SUFFIX;
 
     @Autowired
     private AiChatSessionMapper aiChatSessionMapper;
@@ -109,7 +111,7 @@ public class AiNoteServiceImpl implements AiNoteService {
 
         int affectedRows = aiChatSessionMapper.insert(session);
         if (affectedRows == 0 || session.getId() == null) {
-            throw new BusinessException("创建AI会话失败");
+            throw new BusinessException(AI_SESSION_CREATE_FAILED);
         }
 
         return new AiChatSessionVO(
@@ -140,12 +142,12 @@ public class AiNoteServiceImpl implements AiNoteService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteSession(Integer noteId, Integer sessionId) {
         Integer userId = requireCurrentUserId();
-        validatePositiveId(noteId, "笔记不存在");
-        validatePositiveId(sessionId, "AI会话不存在");
+        validatePositiveId(noteId, NOTE_NOT_FOUND);
+        validatePositiveId(sessionId, AI_SESSION_NOT_FOUND);
 
         int affectedRows = aiChatSessionMapper.deleteByIdForUserAndNote(sessionId, noteId, userId);
         if (affectedRows == 0) {
-            throw new BusinessException("AI会话不存在");
+            throw new BusinessException(AI_SESSION_NOT_FOUND);
         }
     }
 
@@ -193,7 +195,7 @@ public class AiNoteServiceImpl implements AiNoteService {
 
         // 首行不是「# 」开头时，补一个根节点，避免 Markmap 渲染空白
         if (!sanitized.startsWith("# ")) {
-            sanitized = "# 笔记大纲\n" + sanitized;
+            sanitized = AI_MINDMAP_ROOT_TITLE + sanitized;
         }
 
         return new MindmapResponse(sanitized);
@@ -238,7 +240,7 @@ public class AiNoteServiceImpl implements AiNoteService {
     private ServerSentEvent<String> saveAssistantDoneEvent(Integer sessionId, StringBuilder assistantAnswer) {
         String answer = assistantAnswer.toString();
         if (StrUtil.isBlank(answer)) {
-            return saveAssistantFailedEvent(sessionId, "AI服务未返回有效内容");
+            return saveAssistantFailedEvent(sessionId, AI_EMPTY_RESPONSE);
         }
 
         AiChatMessage assistantMessage =
@@ -288,7 +290,7 @@ public class AiNoteServiceImpl implements AiNoteService {
 
         int affectedRows = aiChatMessageMapper.insert(message);
         if (affectedRows == 0 || message.getId() == null) {
-            throw new BusinessException("保存AI消息失败");
+            throw new BusinessException(AI_MESSAGE_SAVE_FAILED);
         }
 
         return message;
@@ -303,7 +305,7 @@ public class AiNoteServiceImpl implements AiNoteService {
         );
 
         if (affectedRows == 0) {
-            throw new BusinessException("更新AI会话失败");
+            throw new BusinessException(AI_SESSION_UPDATE_FAILED);
         }
     }
 
@@ -356,11 +358,11 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     private String validateQuestion(AiChatRequest request) {
         if (ObjectUtil.isNull(request) || StrUtil.isBlank(request.getQuestion())) {
-            return "问题不能为空";
+            return QUESTION_REQUIRED;
         }
 
         if (StrUtil.trim(request.getQuestion()).length() > 1000) {
-            return "问题不能超过1000个字符";
+            return QUESTION_MAX_1000;
         }
 
         return "";
@@ -368,26 +370,26 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     private AiChatSession requireSession(Integer noteId, Integer sessionId) {
         Integer userId = requireCurrentUserId();
-        validatePositiveId(noteId, "笔记不存在");
-        validatePositiveId(sessionId, "AI会话不存在");
+        validatePositiveId(noteId, NOTE_NOT_FOUND);
+        validatePositiveId(sessionId, AI_SESSION_NOT_FOUND);
 
         AiChatSession session = aiChatSessionMapper.selectByIdForUser(sessionId, noteId, userId);
         if (ObjectUtil.isNull(session)) {
-            throw new BusinessException("AI会话不存在");
+            throw new BusinessException(AI_SESSION_NOT_FOUND);
         }
 
         return session;
     }
 
     private NoteDetailVO requireNote(Integer noteId) {
-        validatePositiveId(noteId, "笔记不存在");
+        validatePositiveId(noteId, NOTE_NOT_FOUND);
         NoteDetailVO note = noteMapper.selectById(noteId);
         if (ObjectUtil.isNull(note)) {
-            throw new BusinessException("笔记不存在");
+            throw new BusinessException(NOTE_NOT_FOUND);
         }
 
         if (StrUtil.isBlank(note.getContent())) {
-            throw new BusinessException("当前笔记内容为空，无法使用AI学习助手");
+            throw new BusinessException(AI_NOTE_EMPTY);
         }
 
         return note;
@@ -396,7 +398,7 @@ public class AiNoteServiceImpl implements AiNoteService {
     private Integer requireCurrentUserId() {
         Integer userId = UserContextHolder.getUserId();
         if (ObjectUtil.isNull(userId)) {
-            throw new BusinessException("未登录");
+            throw new BusinessException(USER_NOT_LOGIN);
         }
 
         return userId;

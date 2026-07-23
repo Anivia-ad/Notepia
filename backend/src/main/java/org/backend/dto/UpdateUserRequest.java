@@ -1,26 +1,28 @@
 package org.backend.dto;
 
+import static org.backend.constant.MessageConstant.*;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
 public class UpdateUserRequest {
-    @Email(message = "邮箱格式不正确")
-    @Size(max = 191, message = "邮箱长度不能超过191个字符")
+    @Email(message = EMAIL_FORMAT_ERROR)
+    @Size(max = 191, message = EMAIL_LENGTH_MAX_191)
     private String email;
 
-    @Size(max = 50, message = "昵称长度不能超过50个字符")
+    @Size(max = 50, message = NICKNAME_MAX_50)
     private String nickname;
 
-    @Size(max = 500, message = "个人简介长度不能超过500个字符")
+    @Size(max = 500, message = BIO_MAX_500)
     private String bio;
 
     private String oldPassword;
 
-    @Size(min = 6, max = 50, message = "密码长度应为6到50个字符")
+    @Size(min = 6, max = 50, message = PASSWORD_SIZE_6_50_WITH_UNIT)
     private String newPassword;
 
-    @Size(min = 6, max = 6, message = "验证码长度为6位")
+    @Size(min = 6, max = 6, message = VERIFICATION_CODE_SIZE_6)
     private String verificationCode;
 }

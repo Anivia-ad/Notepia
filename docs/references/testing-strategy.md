@@ -59,11 +59,20 @@
 
 ### 2.2 当前覆盖范围
 
-| 测试文件 | 覆盖目标 | 测试方式 |
-|---|---|---|
-| `backend/src/test/java/org/backend/BackendApplicationTests.java` | Spring 上下文加载冒烟 | `@SpringBootTest`，验证容器能起来 |
-| `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` | Story 7.3 全局异常处理（5 类异常映射 + traceId 生成） | `@WebMvcTest` + `MockMvc` 触发对应异常 |
-| `backend/src/test/java/org/backend/interceptor/JwtTokenUserInterceptorTest.java` | JWT 拦截器路径覆盖（合法 / 缺失 / 过期） | 直接构造 `MockHttpServletRequest` 调拦截器 |
+> 最近一次 `mvn test -Dtest='!BackendApplicationTests'`：37 条全绿（冒烟 `BackendApplicationTests` 依赖 MySQL/Redis，CI 启用前默认跳过）。
+
+| 测试文件 | 覆盖目标 | 测试方式 | 用例数 |
+|---|---|---|---|
+| `backend/src/test/java/org/backend/BackendApplicationTests.java` | Spring 上下文加载冒烟 | `@SpringBootTest`，验证容器能起来 | 1 |
+| `backend/src/test/java/org/backend/controller/LoginControllerTest.java` | Story 1.1 登录路径与参数校验 | standaloneSetup + GlobalExceptionHandler，覆盖登录成功 / 密码错误 / `@NotBlank` 校验 | 3 |
+| `backend/src/test/java/org/backend/interceptor/JwtTokenUserInterceptorTest.java` | Story 1.2 用户态 JWT 拦截器 | mock `JwtUtils` + `AuthTokenResolver` | 3 |
+| `backend/src/test/java/org/backend/interceptor/JwtTokenAdminInterceptorTest.java` | Story 1.3 管理员 JWT 拦截器 + 角色门槛 | 同上模式，覆盖 token 缺失 / role=1 放行 / role=0 拒 403 / 解析异常 | 4 |
+| `backend/src/test/java/org/backend/service/impl/NoteServiceImplTest.java` | Story 1.4 / 3.2 / 3.3 笔记归属校验 | mock `NoteMapper` + `CourseMapper` + `NoteCacheService`，`UserContextHolder.set(...)` 模拟登录态 | 6 |
+| `backend/src/test/java/org/backend/service/impl/CommentServiceImplTest.java` | Story 4.2 发表评论的拒绝路径 | mock `CommentMapper` + `NoteMapper` + `CacheManager` | 3 |
+| `backend/src/test/java/org/backend/controller/admin/AdminNoteControllerTest.java` | Story 5.3 管理员删除笔记 | standaloneSetup + GlobalExceptionHandler，mock `NoteService.adminDelete` | 2 |
+| `backend/src/test/java/org/backend/controller/admin/AdminCommentControllerTest.java` | Story 5.4 管理员删除评论 | 同上模式 | 2 |
+| `backend/src/test/java/org/backend/controller/admin/AdminStatsControllerTest.java` | Story 7.2 后台仪表盘四接口（overview / timeline / top-users / content-health） | standaloneSetup + GlobalExceptionHandler，mock `AdminStatsService`，覆盖成功路径、range 透传、参数非法 BusinessException、默认 limit、零值兜底 | 5 |
+| `backend/src/test/java/org/backend/exception/GlobalExceptionHandlerTest.java` | Story 7.3 全局异常映射（method not supported / type mismatch / not readable / no handler / max upload / media type / missing param / missing part / 兜底 traceId） | `standaloneSetup` + 内嵌 `TestController` 触发对应异常 | 9 |
 
 ### 2.3 如何运行
 
@@ -182,10 +191,13 @@ ApiFox 项目根
 
 ### 4.2 当前覆盖范围
 
+> 最近一次 `pnpm test:run`：30 条全绿。
+
 | 测试文件 | 覆盖目标 | 用例数 |
 |---|---|---|
 | `frontend/src/utils/__tests__/request.spec.ts` | `extractErrorMessage` 7 条分支：后端 message 优先 / ECONNABORTED / Network Error / 502 503 504 / 兜底 / 未知形态 | 7 |
 | `frontend/src/utils/__tests__/format.spec.ts` | `formatCompactNumber`（万级 / 千级 / 兜底 / 临界 / 9999 舍入到 10.0k）+ `formatDisplayDate`（null / undefined / 空串 / 自定义 fallback / 非法日期 / Date 对象 / ISO 字符串）全分支 | 13 |
+| `frontend/src/utils/__tests__/admin-stats.spec.ts` | Story 7.2 仪表盘图表入参归一化：`buildTimelineSeries` / `buildTopUserSeries` / `buildContentHealthDisplay` 三个函数的 null / 空数组、字段缺失或非数字回退 0、保留后端排序、用户名空串 fallback 到「匿名」、`activeUserRatio` 转百分比保留 1 位小数 | 10 |
 
 ### 4.3 如何运行
 
@@ -266,7 +278,7 @@ pnpm dev
 
 ### 5.3 联调路径清单
 
-按 Epic 维度组织（Epic 范围对齐 `_bmad-output/implementation-artifacts/sprint-status.yaml` 已 done 状态）：
+按 Epic 维度组织（Epic 范围对齐 active 计划、Story Order 与 Story 完成跟踪表；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已移出版本控制）：
 
 | 路径 | 验证内容 | 验收依据 |
 |---|---|---|
