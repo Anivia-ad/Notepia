@@ -2,15 +2,15 @@
 
 ## 计划状态
 
-- Story 8.1：AC 自动机敏感词检测与写入闸门 — `ready-for-dev`
+- Story 8.1：AC 自动机敏感词检测与写入闸门 — `review`
 - Story 8.2：内容合规配置重载与运行保障 — `backlog`
-- 实施顺序：8.1 → 8.2 → 9.1 Python Agent 服务基础
+- 当前动作：补齐 8.1 专项测试并完成 review → 评估 8.2 → 9.1 Python Agent 服务基础
 
 ## 功能概要
 
 为评论内容和笔记 Markdown 正文增加敏感词过滤。过滤发生在后端服务层写入数据库之前，命中敏感词时拒绝保存，并通过现有统一 `Result` 错误响应返回中文提示。
 
-Story 8.1 只实现最小可运行能力：敏感词来自 UTF-8 配置资源，不新增数据库表、后台管理页面或第三方依赖。Story 8.2 再补充原子重载、配置校验、指标、日志和运行保障。
+Story 8.1 核心实现已落地：敏感词来自 UTF-8 配置资源，使用手写 AC 自动机、canonical 归一化和拼音候选通道，不新增数据库表或后台管理页面。当前尚缺专项自动化测试。Story 8.2 主要剩余范围是运行期管理端重载入口与进一步可观测性。
 
 详细开发上下文见 [story-8.1-sensitive-word-ac-write-gate.md](./story-8.1-sensitive-word-ac-write-gate.md)。
 
@@ -21,13 +21,12 @@ Story 8.1 只实现最小可运行能力：敏感词来自 UTF-8 配置资源，
   - 请求检查时只复用已构建 matcher，不重复建树。
   - 提供 `contains(String text)` 判断文本是否命中敏感词。
 - 新增敏感词过滤服务：
-  - 内部用 `volatile SensitiveWordMatcher matcher` 保存当前 matcher 实例。
-  - 初始化时从配置或内置列表构建 matcher。
-  - 预留 `reloadSensitiveWords(List<String> newWords)`。
-  - reload 时先构建新的 `SensitiveWordMatcher`，构建完成后一次性替换 volatile 引用，避免请求线程读到半初始化状态。
+  - 内部用 `volatile ComplianceRuntime runtime` 保存 normalizer 与两套 matcher 的不可变快照。
+  - 初始化时从 UTF-8 资源构建 canonical / pinyin matcher。
+  - reload 时先完整构建新 runtime，构建完成后一次性替换 volatile 引用，失败时保留旧实例。
 - 服务层写入前增加检查：
-  - `NoteServiceImpl.create(...)`：发布笔记时检查 `content`。
-  - `NoteServiceImpl.update(...)`：更新笔记时检查 `content`。
+  - `NoteServiceImpl.create(...)`：发布笔记时检查 `title` 与 `content`。
+  - `NoteServiceImpl.update(...)`：更新笔记时检查 `title` 与 `content`。
   - `CommentServiceImpl.create(...)`：发布评论时检查 `content`。
 - 命中敏感词时抛出 `BusinessException`，错误文案使用：
   - `内容包含敏感词，请修改后再提交`

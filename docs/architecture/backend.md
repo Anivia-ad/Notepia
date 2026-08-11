@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-07-20；本轮纳入 AC 自动机内容合规、Unicode/繁简归一化、拆字映射和拼音检测的当前实现事实。
+已根据当前代码实现进度更新到 2026-08-11；本轮修正手写 AC 自动机、内容合规风险分级、Service 接口依赖和运行时重载边界的文档漂移。
 
 ## 当前后端技术栈
 
@@ -25,7 +25,7 @@
 - Flyway 数据库迁移
 - JWT 工具与登录拦截基础设施
 - 统一 `Result` 响应包装
-- `org.ahocorasick` AC 自动机、OpenCC4J 繁简转换与 Pinyin4j 拼音转换
+- 手写 Aho-Corasick 自动机、OpenCC4J 繁简转换与 Pinyin4j 拼音转换
 
 ## 当前已落地模块
 
@@ -90,7 +90,7 @@
 
 当前已存在：
 
-- `SensitiveWordMatcher`：封装 `org.ahocorasick.trie.Trie.containsMatch()`，隔离第三方 AC API
+- `SensitiveWordMatcher`：项目内手写 Trie、fail 指针和输出状态，构建后只读并支持多请求复用
 - `ComplianceTextNormalizer`：生成规范化文本与拼音文本
 - `ComplianceMatchType`：区分 `CANONICAL`、`PINYIN` 命中通道
 - `ComplianceRiskLevel`：当前区分 `HIGH`、`MEDIUM` 和 `NONE`
@@ -102,7 +102,7 @@
 
 当前 AC 自动机分为两个独立通道：
 
-- 规范化通道：Unicode NFKC → 繁体转简体 → 小写化 → 拆字/变体替换 → 移除空白、标点、符号、零宽字符 → AC 匹配
+- 规范化通道：Unicode NFKC → 繁体转简体 → 小写化 → 清理软噪声并保留强边界 → 拆字/变体最长优先替换 → AC 匹配
 - 拼音通道：规范化文本 → 无声调、无分隔符拼音 → AC 匹配
 
 `ComplianceRuntime` 在所有词表、映射和 matcher 构建成功后才替换 `volatile runtime`。如果重载过程抛出异常，旧 runtime 不会被部分覆盖。
@@ -260,11 +260,11 @@
 当前调用链为：
 
 1. `NoteServiceImpl` 或 `CommentServiceImpl` 完成登录、资源存在性、作者归属和基础字段校验。
-2. 调用内容合规服务的 `validate(content)`。
+2. 笔记创建 / 更新分别校验标题与正文，评论创建校验评论正文，统一调用 `ContentComplianceService.validate(content)`。
 3. `ComplianceTextNormalizer` 生成 canonical 与 pinyin 两个文本表示。
-4. `SensitiveWordMatcher` 分别调用两套只读 AC Trie 完成匹配。
+4. 两个 `SensitiveWordMatcher` 使用项目内手写、只读的 AC 自动机完成匹配。
 5. `CANONICAL` 命中返回 `HIGH`，`PINYIN` 命中返回 `MEDIUM`。
-6. 当前策略对两类命中均抛出 `BusinessException("内容包含敏感词，请修改后再提交")`。
+6. `CANONICAL/HIGH` 直接抛出 `BusinessException("内容包含敏感词，请修改后再提交")`；`PINYIN/MEDIUM` 当前只记录候选，不直接拒绝写入。
 7. `GlobalExceptionHandler` 将异常映射为 `code = 0`、`errorCode = BUSINESS_ERROR` 的统一 `Result`。
 
 日志只记录匹配通道和风险等级，不记录具体命中词或用户完整正文。当前 `reload()` 仅在 `@PostConstruct` 阶段调用；运行期管理端重载接口仍属于后续 Story 8.2 范围。
@@ -369,8 +369,8 @@
 - 若未来新增学生侧评论删除能力，需要继续补 Service 层作者归属校验
 - 若课程展示需要更完整答辩证据，可继续补异常场景端到端截图、后台课程 CRUD controller 测试和 AI grounding guardrails
 - 内容合规专项测试尚未补齐：需要增加 matcher、Unicode/繁简/符号/拆字/拼音归一化，以及笔记和评论拒绝写入测试
-- `NoteServiceImpl`、`CommentServiceImpl` 当前直接依赖 `ContentComplianceServiceImpl`；后续应收敛为依赖 `ContentComplianceService` 接口，便于替换实现和 Mockito mock
-- 当前 `PINYIN/MEDIUM` 与 `CANONICAL/HIGH` 都会拒绝写入；真实词库扩大前需要通过样本回归评估拼音误报率
+- 运行期管理端重载接口尚未实现；当前 `reload()` 仅在启动阶段调用，属于 Story 8.2 backlog
+- 超长 Markdown 的分块扫描与执行预算已记录为 deferred work，当前仍采用整段规范化与检测
 
 ## 当前约束与规则
 

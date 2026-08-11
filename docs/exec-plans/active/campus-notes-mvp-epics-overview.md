@@ -196,9 +196,9 @@
 - Story 9.3 Agent 工具编排与学习能力扩展
 
 当前规划状态：
-- `Epic 8 = in-progress`，`Story 8.1 = ready-for-dev`，`Story 8.2 = backlog`。
+- `Epic 8 = in-progress`，`Story 8.1 = review`，`Story 8.2 = backlog`；Story 8.1 尚缺专项自动化测试与最终 review。
 - `Epic 9 = backlog`，Story 9.1、9.2、9.3 均为 `backlog`。
-- 新规划不改变 Epic 1-7 的完成事实，本轮尚未修改任何业务代码。
+- Epic 1-7 的完成事实不变；Epic 8 已有业务代码，Epic 9 仍未进入代码实现。
 
 ## Epic 优先级建议
 1. Epic 1：认证与授权基础

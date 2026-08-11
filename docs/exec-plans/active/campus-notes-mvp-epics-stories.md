@@ -318,7 +318,10 @@
 - 前端不得直接访问 Python 服务
 - Python 不直接访问 MySQL 业务表，不复制 JWT 和角色权限逻辑
 - 内部请求包含 requestId、可信用户上下文、笔记 Markdown、最近消息窗口和允许工具列表
-- 内部接口具备服务认证、超时和 UTF-8 流式事件约定
+- 内部接口具备服务认证、超时和 UTF-8 流式事件约定；服务间认证使用独立的 `AGENT_SERVICE_TOKEN`，不转发或复用前端用户 JWT
+- 骨架初始化：`uv python install 3.12` → `uv init --bare --python 3.12` → `uv add fastapi "uvicorn[standard]" pydantic-settings httpx openai` → `uv add --dev pytest pytest-asyncio ruff`
+- 第一版范围仅为 `GET /internal/health` 与 `POST /internal/v1/agent/runs/stream`（返回模拟 SSE 事件，不接真实模型）
+- 推进顺序：健康检查 → 带 `AGENT_SERVICE_TOKEN` 的模拟流式接口 → Pydantic 模型 → 接入真实模型 → Java 侧 Agent Client → 评估引入 LangGraph/工具编排
 
 ### Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
 

@@ -49,10 +49,13 @@
 - 2026-05-27 当前验收确认：用户可在已落地的 AI 会话中直接要求模型总结当前笔记，前后端联调测试已通过；`Story 6.2` 按当前实现口径更新为已完成，下一条 AI 主线转为 `Story 6.3` 思维导图渲染。
 - 2026-06-14 当前收口确认：`Story 7.2` 后台更丰富图表与 `Story 7.3` 全局异常处理优化均已完成；`Epic 7` 更新为已完成，课程项目 MVP 开发主线已完成，当前没有新的 `ready-for-dev` Story。
 - 2026-06-17 当前复核确认：`UserNoteAiController`、`AiNoteServiceImpl`、`GlobalExceptionHandler`、`AdminStatsController`、`AdminCourseController`、`NoteAiPanel.vue`、`NoteMindmapPanel.vue` 与测试基建相关文件的完成状态未变化；当前仍无新的实现型 `ready-for-dev` Story。
+- 2026-08-11 当前代码复核确认：Story 8.1 的手写 AC 自动机、严格 UTF-8 配置加载、Unicode/繁简/拆字归一化、拼音候选通道和笔记标题 / 正文、评论正文写入闸门已落地；多轮修复已关闭除专项自动化测试外的 review finding，因此状态调整为 `待评审`。
+- 2026-08-11 当前代码复核确认：Story 8.2 的运行期管理端重载接口尚未实现；Epic 9 的 `agent-service` 只有空目录，Story 9.1-9.3 均未进入开发。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
 - `进行中`：已落基础设施或部分实现，但未完全满足验收标准
+- `待评审`：核心实现已完成，仍需补测试、审查或验收才能关闭
 - `可开发`：Story 范围和前置依赖已明确，可直接进入实现
 - `待开始`：尚未开始或未形成可验收闭环
 
@@ -75,6 +78,11 @@
 | Epic 6 | 6.2 | 学习总结生成 | 已完成 | 用户可在当前笔记的 AI 会话中直接要求总结笔记，前后端联调测试已通过；当前不强制新增独立总结接口 |
 | Epic 7 | 7.2 | 更丰富的后台图表 | 已完成 | 已扩展 `overview / timeline / top-users / content-health` 四段式工作区，补齐 `AdminStatsControllerTest` 与 `admin-stats.spec.ts`，review follow-up 已关闭 |
 | Epic 7 | 7.3 | 全局异常处理优化 | 已完成 | `GlobalExceptionHandler`、`extractErrorMessage`、`GlobalExceptionHandlerTest` 与 `request.spec.ts` 均已落地，扫尾 follow-up 已关闭 |
+| Epic 8 | 8.1 | AC 自动机敏感词检测与写入闸门 | 待评审 | 核心代码与主要 review 修复已落地；尚缺 matcher、归一化和三条写路径的专项自动化测试 |
+| Epic 8 | 8.2 | 内容合规配置重载与运行保障 | 待开始 | 已有原子 runtime 替换和失败保留旧实例的内部基础；尚无运行期管理端重载入口 |
+| Epic 9 | 9.1 | Python Agent 服务基础与内部协议 | 待开始 | 仅完成架构与 Story 规划；`agent-service` 尚未初始化可运行 FastAPI 工程 |
+| Epic 9 | 9.2 | Java-Python AI 对话迁移与 SSE 兼容 | 待开始 | 依赖 Story 9.1，当前 Java 侧仍使用 Spring AI 完成现有 AI 能力 |
+| Epic 9 | 9.3 | Agent 工具编排与学习能力扩展 | 待开始 | 依赖 Story 9.2；总结、测验、思维导图工具编排尚未迁移到 Python Agent |
 
 ## 已完成 Story
 | Epic | Story | 名称 | 当前状态 | 说明 |
@@ -91,14 +99,10 @@
 | Epic 7 | 7.4 | 拖拽式 Markdown 导入 | 已完成 | 发布页导入区域已接入拖拽事件，支持拖入 `.md` / `.markdown` 文件并用 `FileReader` 按 UTF-8 读取后回填编辑器 |
 
 ## 建议下一步
-1. `Story 4.1` 与 `Story 4.2` 已按当前代码事实完成，文档、Sprint 状态和跟踪表已同步更新。
-2. `Story 1.4` 已按当前已落地接口范围对齐为 `已完成`；若后续新增学生侧评论删除能力，需继续沿用 Service 层归属校验。
-3. `Story 7.1` 后台课程 CRUD、`Story 7.2` 后台更丰富图表、`Story 7.3` 全局异常处理优化与 `Story 7.4` 拖拽式 Markdown 导入均已按当前代码事实完成，`Epic 7` 应视为 `done`。
-4. `Story 6.3` 已按当前代码事实完成，Epic 6 现已闭环，不再保留 `ready-for-dev` Story。
-5. 当前没有新的实现型 `ready-for-dev` Story；课程项目 MVP 开发主线已完成，后续只按新增需求新建 Story。
-6. 前端目录已完成按领域拆分，文档引用已同步到 `views/auth`、`views/courses`、`views/notes`、`views/user`。
-7. GitHub 第三方登录已作为认证增强落地，但不进入当前 Sprint 主线；Google 仍是后续可选 provider。
-8. 2026-05-26 已确认前端 `pnpm build` 通过，后端通过 Maven 3.9.12 执行 `-DskipTests compile` 通过；本机 Maven wrapper 在非交互 PowerShell 下仍有启动异常。
+1. 为 Story 8.1 增加 `SensitiveWordMatcher`、`ComplianceTextNormalizer`、`NoteServiceImpl` 和 `CommentServiceImpl` 专项测试，覆盖命中拒绝、Mapper `never()` 与安全内容放行。
+2. 测试通过后运行 `bmad-code-review`，关闭 Story 8.1；再决定 Story 8.2 是否需要独立的内部管理端重载入口。
+3. Epic 8 收口前不要启动 Story 9.1；Epic 9 仍按 FastAPI 骨架 → Java Agent Client → 工具编排顺序推进。
+4. 2026-08-11 前端 `pnpm test:run` 已通过 3 个测试文件、30 条用例，`pnpm type-check` 已通过；后端 Maven wrapper 仍在启动脚本阶段失败，内容合规专项后端测试也尚未创建，因此 Story 8.1 不能关闭为 `done`。
 
 ## Story 2.1 Review Follow-ups
 

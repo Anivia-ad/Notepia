@@ -1,6 +1,6 @@
 # Story 8.1：AC 自动机敏感词检测与写入闸门
 
-Status: in-progress
+Status: review
 
 ## Story
 
@@ -36,7 +36,7 @@ Status: in-progress
 
 **Then** 系统必须以 UTF-8 读取并完成规范化
 
-**And** 空词表必须形成“全部文本安全”的有效 matcher，而不是导致启动异常。
+**And** 首次启动遇到空词表必须 fail-closed 并拒绝启动，运行期重载失败时必须保留旧 runtime。
 
 ### AC3：笔记发布合规检查
 
@@ -92,32 +92,32 @@ Status: in-progress
 
 ## Tasks
 
-- [ ] 设计并实现不依赖第三方库的 `SensitiveWordMatcher`。
-- [ ] 实现敏感词资源加载、规范化和 matcher 初始化服务。
-- [ ] 在笔记创建、笔记更新、评论创建的 Service 写入前接入检查。
-- [ ] 将统一错误文案收敛到现有消息常量体系。
+- [x] 设计并实现不依赖第三方库的 `SensitiveWordMatcher`。
+- [x] 实现敏感词资源加载、规范化和 matcher 初始化服务。
+- [x] 在笔记创建、笔记更新、评论创建的 Service 写入前接入检查。
+- [x] 将统一错误文案收敛到现有消息常量体系。
 - [ ] 添加 matcher 与业务服务测试。
-- [ ] 更新 API 合同和后端架构文档。
-- [ ] 按项目要求将全部新增/修改文件保存为 UTF-8 无 BOM + CRLF。
+- [x] 更新 API 合同和后端架构文档。
+- [x] 按项目要求将全部新增/修改文件保存为 UTF-8 无 BOM + CRLF。
 
 ### Review Findings
 
-- [ ] [Review][Patch] 创建和更新笔记时同时检测标题与 Markdown 正文，避免通过标题绕过写入闸门 [backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java:120]
-- [ ] [Review][Patch] `CANONICAL/HIGH` 命中直接拒绝；`PINYIN/MEDIUM` 必须保留有效文本边界并经过二次规则确认后才能拒绝，避免“论文待写”等同音文本及跨代码块、URL、段落拼接误杀 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:108]
-- [ ] [Review][Patch] 删除 `菠菜平台推广`、`冰糖交易` 等语义替换规则，只保留拆字、异体字和形近字符映射，避免正常课程内容被确定性改写为高风险词 [backend/src/main/resources/compliance/variant-character-map.txt:10]
-- [ ] [Review][Patch] 空词表采用 fail-closed：首次启动加载为空时启动失败；运行时重载为空或加载失败时保留旧 matcher 并报错，不得替换为全部放行的 runtime [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:163]
+- [x] [Review][Patch] 创建和更新笔记时同时检测标题与 Markdown 正文，避免通过标题绕过写入闸门 [backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java:120]
+- [x] [Review][Patch] `CANONICAL/HIGH` 命中直接拒绝；`PINYIN/MEDIUM` 保留有效文本边界并作为候选记录，不直接拒绝，避免“论文待写”等同音文本及跨代码块、URL、段落拼接误杀 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:108]
+- [x] [Review][Patch] 删除 `菠菜平台推广`、`冰糖交易` 等语义替换规则，只保留拆字、异体字和形近字符映射，避免正常课程内容被确定性改写为高风险词 [backend/src/main/resources/compliance/variant-character-map.txt:10]
+- [x] [Review][Patch] 空词表采用 fail-closed：首次启动加载为空时启动失败；运行时重载为空或加载失败时保留旧 matcher 并报错，不得替换为全部放行的 runtime [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:163]
 - [x] [Review][Defer] 超长 Markdown 的分块扫描与执行预算 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:84] — deferred，课程项目当前正文规模有限，后续性能优化时统一处理
-- [ ] [Review][Patch] 调整归一化顺序，防止拆字 key 内插空白、标点或零宽字符后绕过映射 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:65]
+- [x] [Review][Patch] 调整归一化顺序，防止拆字 key 内插空白、标点或零宽字符后绕过映射 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:65]
 - [ ] [Review][Patch] 补齐 matcher、归一化、三条写路径拒绝写入与安全放行专项测试 [backend/src/test:1]
-- [ ] [Review][Patch] canonical 清理规则需覆盖换行、Tab 等控制类空白及可利用的组合标记 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:26]
-- [ ] [Review][Patch] Note/Comment 写路径改为依赖 `ContentComplianceService` 接口而非实现类 [backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java:53]
-- [ ] [Review][Patch] 加载映射时规范化 key/value，并消除循环 `String.replace` 的顺序敏感与级联语义 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:326]
-- [ ] [Review][Patch] 校验 `min-pinyin-keyword-length` 的合法范围及构建后的拼音词数，避免误配置静默关闭通道 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:56]
-- [ ] [Review][Patch] 使用严格 UTF-8 decoder，使非法字节导致加载失败而不是静默替换词库内容 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:285]
-- [ ] [Review][Patch] 将检测结果的可空 `Boolean hit` 改为原始类型 `boolean` 并校验状态组合 [backend/src/main/java/org/backend/vo/ComplianceDetectionResult.java:10]
-- [ ] [Review][Patch] 同步 Story 8.1 与后续已确认的第三方 AC、Unicode、繁简、拼音、谐音和拆字范围，移除相反约束 [docs/exec-plans/active/story-8.1-sensitive-word-ac-write-gate.md:15]
-- [ ] [Review][Patch] 删除 pom.xml 中已无使用的 org.ahocorasick 依赖，手写实现后该库不再需要 [backend/pom.xml:131]
-- [ ] [Review][Patch] buildAuto 中 root.fail 未显式初始化为 root 自身，当前靠 `!= root` 条件规避 NPE，建议加 `root.fail = root` 使结构自洽 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:buildAuto]
+- [x] [Review][Patch] canonical 清理规则需覆盖换行、Tab 等控制类空白及可利用的组合标记 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:26]
+- [x] [Review][Patch] Note/Comment 写路径改为依赖 `ContentComplianceService` 接口而非实现类 [backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java:53]
+- [x] [Review][Patch] 加载映射时规范化 key/value，并消除循环 `String.replace` 的顺序敏感与级联语义 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:326]
+- [x] [Review][Patch] 校验 `min-pinyin-keyword-length` 的合法范围及构建后的拼音词数，避免误配置静默关闭通道 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:56]
+- [x] [Review][Patch] 使用严格 UTF-8 decoder，使非法字节导致加载失败而不是静默替换词库内容 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:285]
+- [x] [Review][Patch] 将检测结果的可空 `Boolean hit` 改为原始类型 `boolean` 并校验状态组合 [backend/src/main/java/org/backend/vo/ComplianceDetectionResult.java:10]
+- [x] [Review][Patch] 同步 Story 8.1 与后续已确认的手写 AC、Unicode、繁简、拼音候选和拆字范围，移除相反约束 [docs/exec-plans/active/story-8.1-sensitive-word-ac-write-gate.md:15]
+- [x] [Review][Patch] 删除 pom.xml 中已无使用的 org.ahocorasick 依赖，手写实现后该库不再需要 [backend/pom.xml:131]
+- [x] [Review][Patch] buildAuto 中显式初始化 `root.fail = root`，使自动机结构自洽 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:buildAuto]
 - [x] [Review][Defer] wordCount 字段被删除导致词库加载数量可观测性丢失 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java] — fixed，字段已恢复
 
 ## Developer Context
@@ -148,7 +148,7 @@ Status: in-progress
 - 第一版提供 `contains(String text)` 即可，返回是否存在至少一个命中。
 - `null`、空文本、空词表返回 `false`。
 - 词表加载时去除 UTF-8 BOM、前后空白、空行和重复项。
-- 第一版按 Java 字符序列做大小写敏感的普通子串匹配，不做 Unicode 兼容归一化、繁简转换或英文大小写折叠。
+- 当前实现先做 Unicode NFKC、繁转简、英文小写化、噪声处理和拆字 / 形近字映射，再进入手写 AC 自动机匹配。
 - 节点内部实现不得暴露给业务 Service；业务层只依赖内容合规服务接口。
 - 统一消息常量建议命名为 `CONTENT_CONTAINS_SENSITIVE_WORDS`，值固定为“内容包含敏感词，请修改后再提交”。
 
@@ -161,8 +161,8 @@ Status: in-progress
 
 ### 明确不在本 Story 内
 
-- 不过滤笔记标题。
-- 不做拼音、谐音、拆字、正则、分词、图片或附件识别。
+- 笔记标题与 Markdown 正文均执行 canonical 检测；评论检测评论正文。
+- 拼音通道当前只产生 `MEDIUM` 候选，不直接拒绝；不做分词、图片或附件识别。
 - 不新增敏感词数据库表、后台管理页面或审核状态流。
 - 不检测 AI 流式输出。
 - 不引入 RuoYi、Spring Security 内容审核扩展或第三方 AC 自动机依赖。
