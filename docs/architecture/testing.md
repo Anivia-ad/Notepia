@@ -99,6 +99,13 @@
 | 7.3 全局异常处理优化（前端段） | done | `frontend/src/utils/__tests__/request.spec.ts` — `extractErrorMessage`，覆盖：后端 message 优先 / ECONNABORTED / Network Error / 502 / 503 / 504 / 500 走兜底 / 未知形态 | 7 |
 | 7.4 拖拽式 Markdown 导入 | done | — 暂无专属测试 | — |
 
+### Epic 8：内容合规基础能力
+
+| Story | 状态 | 测试文件 | 用例数 |
+|---|---|---|---|
+| 8.1 AC 自动机敏感词检测与写入闸门 | done | `SensitiveWordMatcherTest`、`ComplianceTextNormalizerTest`、`ContentComplianceServiceImplTest`、`NoteServiceImplTest`、`CommentServiceImplTest` 覆盖 AC 匹配、Markdown 可见文本、映射 token 统一规范化和三条写路径 | 当前专项回归 |
+| 8.2 内容合规配置重载与运行保障 | done | `AdminContentComplianceControllerTest` 覆盖重载成功、失败信息脱敏、状态响应和匿名/学生/管理员访问；`ContentComplianceServiceImplTest` 覆盖成功重载、失败保留旧 runtime、非法 UTF-8、安全异常、非阻塞状态读取和原子切换 | Controller 4 + Service 8 |
+
 ### 跨 Epic 通用工具
 
 | 文件 | 测试目标 | 用例数 | 被哪些 Epic 间接依赖 |

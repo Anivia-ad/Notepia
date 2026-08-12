@@ -1,6 +1,6 @@
 # Story 8.1：AC 自动机敏感词检测与写入闸门
 
-Status: review
+Status: done
 
 ## Story
 
@@ -96,7 +96,7 @@ Status: review
 - [x] 实现敏感词资源加载、规范化和 matcher 初始化服务。
 - [x] 在笔记创建、笔记更新、评论创建的 Service 写入前接入检查。
 - [x] 将统一错误文案收敛到现有消息常量体系。
-- [ ] 添加 matcher 与业务服务测试。
+- [x] 添加 matcher 与业务服务测试。
 - [x] 更新 API 合同和后端架构文档。
 - [x] 按项目要求将全部新增/修改文件保存为 UTF-8 无 BOM + CRLF。
 
@@ -108,7 +108,7 @@ Status: review
 - [x] [Review][Patch] 空词表采用 fail-closed：首次启动加载为空时启动失败；运行时重载为空或加载失败时保留旧 matcher 并报错，不得替换为全部放行的 runtime [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:163]
 - [x] [Review][Defer] 超长 Markdown 的分块扫描与执行预算 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:84] — deferred，课程项目当前正文规模有限，后续性能优化时统一处理
 - [x] [Review][Patch] 调整归一化顺序，防止拆字 key 内插空白、标点或零宽字符后绕过映射 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:65]
-- [ ] [Review][Patch] 补齐 matcher、归一化、三条写路径拒绝写入与安全放行专项测试 [backend/src/test:1]
+- [x] [Review][Patch] 补齐 matcher、归一化、三条写路径拒绝写入与安全放行专项测试 [backend/src/test:1]
 - [x] [Review][Patch] canonical 清理规则需覆盖换行、Tab 等控制类空白及可利用的组合标记 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:26]
 - [x] [Review][Patch] Note/Comment 写路径改为依赖 `ContentComplianceService` 接口而非实现类 [backend/src/main/java/org/backend/service/impl/NoteServiceImpl.java:53]
 - [x] [Review][Patch] 加载映射时规范化 key/value，并消除循环 `String.replace` 的顺序敏感与级联语义 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:326]
@@ -119,6 +119,20 @@ Status: review
 - [x] [Review][Patch] 删除 pom.xml 中已无使用的 org.ahocorasick 依赖，手写实现后该库不再需要 [backend/pom.xml:131]
 - [x] [Review][Patch] buildAuto 中显式初始化 `root.fail = root`，使自动机结构自洽 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:buildAuto]
 - [x] [Review][Defer] wordCount 字段被删除导致词库加载数量可观测性丢失 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java] — fixed，字段已恢复
+- [x] [Review][Patch] 在替换 runtime 前校验规范化后的 `canonicalKeywords` 非空，避免仅含标点/符号的非空词表安装空 matcher 并 fail-open [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:190]
+- [x] [Review][Patch] 修正 API 合同：笔记标题实际参与检测，`PINYIN/MEDIUM` 当前仅记录候选而不拒绝写入 [docs/references/api-contracts.md:125]
+- [x] [Review][Patch] 删除或实现未使用的 `pinyin-confirmation-rules-location` 配置；当前默认资源不存在且 reload 从不读取该配置 [backend/src/main/java/org/backend/config/ContentComplianceProperties.java:33]
+- [x] [Review][Patch] 合并拆字与异体字映射时检测重复规范化 key，避免后一份配置静默覆盖既有安全规则 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:164]
+- [x] [Review][Patch] 将 `SensitiveWordMatcher.java` 转换为 UTF-8 无 BOM + CRLF，满足项目和本 Story 已勾选的文件格式要求 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:1]
+- [x] [Review][Patch] 在 canonical 检测前处理 Markdown 可见文本中的 HTML 字符实体，避免 `论&#25991;代写` 等内容渲染为敏感词却绕过写入闸门 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:65]
+- [x] [Review][Patch] 同时检测原始 Markdown 与去除链接目标、HTML 标签后的可见文本，关闭链接/标签拆分敏感词的绕过路径 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:61]
+- [x] [Review][Patch] 配置加载异常改为安全摘要，启动和 reload 均不暴露资源路径、映射 key 或底层解码消息 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:188]
+- [x] [Review][Patch] 状态读取移除与 reload 共用的实例锁，重载 I/O 阻塞时仍可读取旧 runtime 状态 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:151]
+- [x] [Review][Patch] 映射 key/value 与正文共享 NFKC、繁转简和小写化规则，避免配置被接受但永远无法命中 [backend/src/main/java/org/backend/utils/ComplianceTextNormalizer.java:94]
+- [x] [Review][Patch] 为两个新管理端点补匿名 401、学生 403、管理员 200 的实际拦截器回归 [backend/src/test/java/org/backend/controller/admin/AdminContentComplianceControllerTest.java:117]
+- [x] [Review][Patch] 补非法 UTF-8 reload 失败保留旧 runtime 且异常信息脱敏测试 [backend/src/test/java/org/backend/service/impl/ContentComplianceServiceImplTest.java:184]
+- [x] [Review][Patch] 运维说明明确默认 classpath 资源只能重新部署更新，热重载需使用外部 file: 配置和原子替换 [docs/references/content-compliance-operations.md:29]
+- [x] [Review][Patch] 统一 Epic 8 当前状态、标题检测、双通道策略、测试覆盖和 application-dev 配置事实 [docs/exec-plans/active/sensitive-word-filter-ac.md:3]
 
 ## Developer Context
 

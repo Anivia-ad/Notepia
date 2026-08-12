@@ -44,6 +44,7 @@
 | 查看后台评论治理列表 | no | no | yes | 已落地，`GET /api/admin/comment` 支持分页和按笔记标题筛选，`GET /api/admin/comment/note-titles` 提供筛选下拉选项 | 后端 `/api/admin/**` |
 | 删除任意评论 | no | no | yes | 已落地，`DELETE /api/admin/comment/{id}` 已实现，后台评论管理页已接入删除确认和真实删除 | 后端 `/api/admin/**` |
 | 查看后台统计 | no | no | yes | 已落地，`GET /api/admin/stats` 与后台仪表盘统计卡片 / 图表已接通 | 后端 `/api/admin/**` |
+| 重载内容合规配置 | no | no | yes | 已落地，`POST /api/admin/content-compliance/reload` 仅提供运行期重载命令，不提供词库管理页面 | 后端 `/api/admin/**` + Service |
 | 在后台管理课程 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
 
 ## 当前已落地的权限事实

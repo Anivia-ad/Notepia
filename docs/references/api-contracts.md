@@ -122,7 +122,7 @@
 - `title`、`content` 不能为空，`title` 最长 200 字符，`courseId` 必须为正数。
 - 发布笔记不接收前端传入的作者 ID；后端从 `UserContextHolder` 读取当前登录用户 ID。
 - 发布前通过 `CourseMapper.countById()` 校验课程存在，课程不存在时返回 `Result.error("课程不存在")`。
-- 发布笔记在课程存在性校验通过后、调用 `NoteMapper.insert()` 前，通过内容合规服务检测 Markdown 正文；当前不检测标题。
+- 发布笔记在课程存在性校验通过后、调用 `NoteMapper.insert()` 前，通过内容合规服务检测标题和 Markdown 正文。
 - 发布成功写入 `note.title`、`note.content`、`note.user_id`、`note.course_id`、`view_count = 0`、`create_time`、`update_time`。
 - 发布成功响应为 `Result.success(data)`，`data` 使用 `NoteCreateResponse`，当前包含新建笔记 `id`。
 - 前端 `/note/publish` 页面已通过 `createNote()` 接入 `POST /api/user/note`，发布成功后跳转到 `/notes/{id}`。
@@ -130,7 +130,7 @@
 - 编辑笔记请求体使用 `NoteUpdateRequest`，字段为 `title`、`content`、`courseId`。
 - 编辑保存仅更新 `note.title`、`note.content`、`note.course_id`、`note.update_time`，不修改 `note.user_id`、`note.view_count` 或 `note.create_time`。
 - 编辑保存前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属，并通过 `CourseMapper.countById()` 校验课程存在。
-- 编辑保存会在作者归属与课程存在性校验通过后、调用 `NoteMapper.update()` 前检测新的 Markdown 正文；命中时原笔记保持不变。
+- 编辑保存会在作者归属与课程存在性校验通过后、调用 `NoteMapper.update()` 前检测新的标题和 Markdown 正文；命中时原笔记保持不变。
 - 前端 `/notes/:id/edit` 页面已通过 `getNoteEditDetail()` 接入 `GET /api/user/note/{id}/edit` 编辑回显，通过 `updateNote()` 接入 `PUT /api/user/note/{id}`，保存成功后跳转回 `/notes/{id}`。
 - 删除笔记成功返回 `Result.success()`，当前不返回额外 `data`。
 - 删除笔记前通过 `selectUserIdById(id)` 校验笔记存在和当前用户作者归属；匿名请求由 `JwtTokenUserInterceptor` 返回 `401`，非作者请求由 Service 层返回无权限业务失败。
@@ -164,14 +164,14 @@
 - `PUT /api/user/note/{id}`
 - `POST /api/user/comments`
 
-检测发生在 Service 层数据库写入之前，前端校验不能替代该边界。当前检测范围为笔记 Markdown 正文和评论内容，不包含笔记标题。
+检测发生在 Service 层数据库写入之前，前端校验不能替代该边界。当前检测范围为笔记标题、Markdown 正文和评论内容。
 
 当前文本会生成两个匹配通道：
 
-- `CANONICAL`：执行 Unicode NFKC、繁体转简体、英文小写化、配置型拆字/形近字替换，并移除空白、标点、符号和零宽格式字符后，通过 AC 自动机匹配。
+- `CANONICAL`：先解码 HTML 字符实体，再执行 Unicode NFKC、繁体转简体、英文小写化、配置型拆字/形近字替换；软噪声会被移除，换行、Tab、句号、问号和分号等保留为强边界，最后通过 AC 自动机匹配。
 - `PINYIN`：将规范化文本转换为无声调、无分隔符拼音后，通过独立的 AC 自动机匹配，用于覆盖同音或混合拼音变体。
 
-当前策略中，`CANONICAL/HIGH` 与 `PINYIN/MEDIUM` 只要命中都会拒绝写入。失败统一返回业务错误，不暴露具体命中词、词表内容或用户完整正文：
+当前策略中，仅 `CANONICAL/HIGH` 命中会拒绝写入；`PINYIN/MEDIUM` 只记录内部候选，不直接阻断提交。失败统一返回业务错误，不暴露具体命中词、词表内容或用户完整正文：
 
 ```json
 {
@@ -182,7 +182,7 @@
 }
 ```
 
-内容合规拒绝发生在 Mapper 写入前，因此不会创建或更新笔记/评论；Spring Cache 的写操作失效注解仍保持成功返回后执行。当前核心代码已接入，专项 matcher、归一化和 Service 拒绝路径自动化测试尚待补齐。
+内容合规拒绝发生在 Mapper 写入前，因此不会创建或更新笔记/评论；Spring Cache 的写操作失效注解仍保持成功返回后执行。专项 matcher、Markdown 可见文本归一化、严格 UTF-8、Service 拒绝路径、运行期重载和管理员保护测试均已落地。
 
 ### 认证测试 / 登录态验证
 
@@ -213,6 +213,8 @@
 | `GET` | `/api/admin/comment` | 已实现 | 通过 `AdminCommentController.list()` 返回后台评论治理列表，支持 `page`、`pageSize`、`noteTitle` 查询参数 |
 | `GET` | `/api/admin/comment/note-titles` | 已实现 | 通过 `AdminCommentController.listNoteTitles()` 返回有评论的笔记标题选项，供后台评论筛选下拉框使用 |
 | `DELETE` | `/api/admin/comment/{id}` | 已实现 | 通过 `AdminCommentController.delete()` 删除任意评论，复用 `/api/admin/**` 管理员保护 |
+| `GET` | `/api/admin/content-compliance/status` | 已实现 | 返回当前内容合规 runtime 的版本、加载时间、原始词条 / canonical / 拼音候选计数，以及重载成功次数、失败次数和最近失败时间；不返回敏感词、字符映射内容或失败配置路径 |
+| `POST` | `/api/admin/content-compliance/reload` | 已实现 | 通过 `AdminContentComplianceController.reload()` 重新读取 UTF-8 内容合规配置；新 runtime 完整构建后才替换旧引用，失败返回统一业务提示且保留当前可用 runtime |
 
 ## 当前鉴权实现现状
 

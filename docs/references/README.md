@@ -14,6 +14,7 @@ This directory stores lookup material for APIs, permissions, testing, database r
 | Frontend page design | [frontend-page-design-list.md](./frontend-page-design-list.md) | Plan frontend design drafts by route and UI state. |
 | Testing strategy | [testing-strategy.md](./testing-strategy.md) | Check test tools, conventions, ApiFox flow, and verification commands. |
 | Testing report | [testing-report.md](./testing-report.md) | Find demo evidence and test coverage by Epic/Story. |
+| Content compliance operations | [content-compliance-operations.md](./content-compliance-operations.md) | Operate runtime reloads, diagnose failures, and verify safe fallback behavior. |
 | Demo checklist | [demo-checklist.md](./demo-checklist.md) | Prepare course-project demonstration steps. |
 | Glossary | [glossary.md](./glossary.md) | Confirm shared product and technical terms. |
 | Utility/component reference | [utils-and-components.md](./utils-and-components.md) | Check frontend utilities and shared component usage. |

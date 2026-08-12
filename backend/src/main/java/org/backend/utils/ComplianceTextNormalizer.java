@@ -2,6 +2,7 @@ package org.backend.utils;
 
 import cn.hutool.extra.pinyin.engine.pinyin4j.Pinyin4jEngine;
 import com.github.houbb.opencc4j.util.ZhConverterUtil;
+import org.springframework.web.util.HtmlUtils;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -33,6 +34,24 @@ public final class ComplianceTextNormalizer {
     private static final Pattern IGNORABLE_CHARACTERS =
             Pattern.compile("[\\p{Z}\\p{P}\\p{S}\\p{Cf}]");
 
+    private static final Pattern MARKDOWN_LINK_DESTINATION =
+            Pattern.compile("(?<!\\!)\\]\\([^\\r\\n)]*\\)");
+
+    private static final Pattern MARKDOWN_IMAGE_DESTINATION =
+            Pattern.compile("!\\[([^]\\r\\n]*)]\\([^\\r\\n)]*\\)");
+
+    private static final Pattern MARKDOWN_REFERENCE_IMAGE =
+            Pattern.compile("!\\[([^]\\r\\n]*)]\\[[^]\\r\\n]*]");
+
+    private static final Pattern MARKDOWN_REFERENCE_LINK =
+            Pattern.compile("(?<!\\!)\\]\\[[^]\\r\\n]*]");
+
+    private static final Pattern HTML_COMMENT =
+            Pattern.compile("(?s)<!--.*?-->");
+
+    private static final Pattern HTML_TAG =
+            Pattern.compile("</?[A-Za-z][^>]*>");
+
 
     private final Pinyin4jEngine pinyinEngine = new Pinyin4jEngine();
 
@@ -62,24 +81,69 @@ public final class ComplianceTextNormalizer {
             return "";
         }
 
+        String decodedContent = HtmlUtils.htmlUnescape(content);
+
+        String rawCanonical = canonicalizeDecoded(decodedContent);
+        String visibleContent = extractMarkdownVisibleText(decodedContent);
+        String visibleCanonical = canonicalizeDecoded(visibleContent);
+
+        if (visibleCanonical.equals(rawCanonical)
+                || visibleCanonical.isEmpty()) {
+            return rawCanonical;
+        }
+
+        return rawCanonical
+                + STRONG_BOUNDARY
+                + visibleCanonical;
+    }
+
+    /**
+     * 将映射配置的 key/value 规范化到与正文相同的字符空间。
+     */
+    public static String canonicalizeRuleToken(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+
+        String normalized = normalizeUnicode(raw);
+        return IGNORABLE_CHARACTERS
+                .matcher(normalized)
+                .replaceAll("");
+    }
+
+    private String canonicalizeDecoded(String content) {
+        String normalized = normalizeUnicode(content);
+
+        normalized = removeNoisePreservingBoundaries(normalized);
+
+        return applyReplacementRules(normalized);
+    }
+
+    private static String normalizeUnicode(String content) {
         String normalized = Normalizer.normalize(
                 content,
                 Normalizer.Form.NFKC
         );
 
         normalized = ZhConverterUtil.toSimple(normalized);
-        normalized = normalized.toLowerCase(Locale.ROOT);
+        return normalized.toLowerCase(Locale.ROOT);
+    }
 
-        /*
-         * 先清理干扰字符并保留强边界，
-         * 再执行拆字和形近字规则。
-         *
-         * 这样“木 仓”“木-仓”清理后仍可还原为“枪”。
-         */
-        normalized =
-                removeNoisePreservingBoundaries(normalized);
-
-        return applyReplacementRules(normalized);
+    private String extractMarkdownVisibleText(String content) {
+        String visible = MARKDOWN_REFERENCE_IMAGE
+                .matcher(content)
+                .replaceAll("$1");
+        visible = MARKDOWN_REFERENCE_LINK
+                .matcher(visible)
+                .replaceAll("]");
+        visible = MARKDOWN_IMAGE_DESTINATION
+                .matcher(visible)
+                .replaceAll("$1");
+        visible = MARKDOWN_LINK_DESTINATION
+                .matcher(visible)
+                .replaceAll("]");
+        visible = HTML_COMMENT.matcher(visible).replaceAll("");
+        return HTML_TAG.matcher(visible).replaceAll("");
     }
 
     /**

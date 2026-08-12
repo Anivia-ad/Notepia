@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码、提交记录、active 执行计划和 deferred work 复核到 2026-08-11。Epic 1-7 的课程项目 MVP 主线已完成；Epic 8 内容合规的核心实现已落地并经过多轮修复，当前处于 `review`，剩余阻塞项是 matcher、归一化和三条写路径的专项自动化测试；Epic 9 Python Agent 仍为 `backlog`，`agent-service` 尚无可运行代码。当前没有 `ready-for-dev` Story，下一步应先完成 Story 8.1 测试与 review 收口。
+`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-08-12。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Epic 9 Python Agent 仍为 `backlog`，`agent-service` 尚无可运行代码。
 
 ## 知识地图
 
@@ -43,6 +43,7 @@
 - 看新机器如何用 mise 安装并启动项目：`docs/references/mise-setup.md`
 - 看测试基建当前事实（按 Epic/Story 分类的覆盖清单）：`docs/architecture/testing.md`
 - 看测试编写规范、ApiFox 流程、联调清单：`docs/references/testing-strategy.md`
+- 看内容合规重载和故障恢复：`docs/references/content-compliance-operations.md`
 - 看按 Story 的演示证据清单（截图 / API 用例 / 单测引用）：`docs/references/testing-report.md`
 - 看前端页面与页面状态设计清单：`docs/references/frontend-page-design-list.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
@@ -71,7 +72,7 @@
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
-- 后端已实现手写 `SensitiveWordMatcher`、内容归一化、严格 UTF-8 配置加载和笔记发布 / 编辑、评论发布写入闸门；Story 8.1 当前为 `review`，专项自动化测试尚未补齐
+- 后端已实现手写 `SensitiveWordMatcher`、Markdown 可见文本归一化、严格 UTF-8 配置加载和笔记发布 / 编辑、评论发布写入闸门；Epic 8 专项自动化测试与独立 review 已完成
 - Epic 9 仅完成 Java 主后端 + Python Agent 服务的架构与 Story 规划；`agent-service` 当前只有空目录，尚未初始化 FastAPI 工程或内部接口
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口

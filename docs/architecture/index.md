@@ -10,7 +10,7 @@
 本文件是架构文档的导航索引，具体事实写在链接的子文档中。
 
 ## 最后更新
-`/docs` 架构文档已于 2026-08-11 按当前代码重新复核；除既有认证、缓存、AI、后台与异常处理能力外，现已纳入手写 AC 自动机内容合规、严格 UTF-8 配置加载、原子 runtime 替换和写入前 Service 闸门。课程项目 MVP 主线已完成；Story 8.1 当前为 `review`，Epic 9 Python Agent 仍为 `backlog`。
+`/docs` 架构文档已于 2026-08-12 按当前代码重新复核；除既有认证、缓存、AI、后台与异常处理能力外，现已纳入手写 AC 自动机内容合规、严格 UTF-8 配置加载、原子 runtime 替换和写入前 Service 闸门。Epic 1-8 已完成，Epic 9 Python Agent 仍为 `backlog`。
 
 ## 推荐阅读顺序
 1. [system-overview.md](./system-overview.md)
