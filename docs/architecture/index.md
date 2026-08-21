@@ -18,7 +18,8 @@
 3. [frontend.md](./frontend.md)
 4. [auth-and-rbac.md](./auth-and-rbac.md)
 5. [data-model.md](./data-model.md)
-6. [testing.md](./testing.md)
+6. [agent-service.md](./agent-service.md) — Epic 9 Python Agent 服务架构（backlog）
+7. [testing.md](./testing.md)
 
 ## 本目录承载内容
 - 系统边界与当前仓库形态
@@ -26,6 +27,7 @@
 - 前端现状与目标集成限制
 - 认证与 RBAC 不变量
 - 数据模型目标与当前代码现实的差距
+- Agent Service 架构设计与 Harness Engineering 约束（Epic 9）
 - 测试基建当前事实与按 Epic/Story 的覆盖清单
 
 ## 护栏

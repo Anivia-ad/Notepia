@@ -323,6 +323,14 @@
 - 第一版范围仅为 `GET /internal/health` 与 `POST /internal/v1/agent/runs/stream`（返回模拟 SSE 事件，不接真实模型）
 - 推进顺序：健康检查 → 带 `AGENT_SERVICE_TOKEN` 的模拟流式接口 → Pydantic 模型 → 接入真实模型 → Java 侧 Agent Client → 评估引入 LangGraph/工具编排
 
+Harness Engineering 约束（结构维持秩序）：
+
+- **强类型校验**：所有请求/响应模型必须用 Pydantic v2 定义，设置 `Field(..., min_length=1)` / `conlist(min_length=1)` 等约束；模型输出格式错误时在 Python 边界就拦截（HTTP 422），不让错误传播到 Java
+- **健康检查**：Java 侧定期调用 `/internal/health`，连续失败时标记服务不可用并快速降级到 Spring AI，避免用户等到超时才发现 Python 挂了
+- **超时兜底**：Python 调模型时设置 `timeout=30s`（或配置项），Java 调 Python 时用 `WebClient.timeout(60s)` 二次兜底；超时直接返回 `event: error`，不阻塞线程
+- **请求级 traceId**：每个请求带独立 `requestId`（UUID），Python 日志、Java 日志、审计表都记录此 ID，方便跨服务排查问题
+- **无状态设计**：Python 进程不维护任何跨请求状态；会话历史、用户上下文全由 Java 传入，Python 用完即弃
+
 ### Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
 
 目标：由 Spring Boot 调用 Python Agent 完成笔记问答，同时保持现有前端和数据持久化行为兼容。
@@ -335,6 +343,14 @@
 - 使用配置开关选择 Spring AI 或 Python Agent 实现
 - 已开始输出 token 后不得自动切换实现，避免重复回答和重复落库
 
+Harness Engineering 约束：
+
+- **笔记内容截断在 Java 侧完成**：复用 `AiNoteServiceImpl.truncateMarkdownForPrompt()` 的结构感知截断逻辑（段落边界 + 代码块闭合），在组装内部协议请求体前统一截断 `note.content`，Python 只接收已截断的内容；截断后在末尾补 `AI_NOTE_TRUNCATED_SUFFIX` 显式标记
+- **会话记忆窗口配置化**：当前 `MEMORY_MESSAGE_LIMIT=12` 改为配置项（`application.yml` 或环境变量），Java 传给 Python 时只带最近 N 条消息，避免上下文膨胀
+- **熔断与降级**：引入 Resilience4j CircuitBreaker，连续 N 次调 Python 失败后自动熔断并切回 Spring AI，快速返回"AI 服务暂时不可用"，避免雪崩
+- **取消信号传播**：当 SSE Flux 被 cancel（前端断开）时，Java 主动关闭 Python HTTP 连接或发取消信号，避免 Python 继续消耗 token
+- **Java 管状态，Python 无状态**：`ai_chat_session` / `ai_chat_message` 表持久化继续留在 Java 侧，Python 只负责"接收上下文 + 当前问题 → 返回推理结果"
+
 ### Story 9.3 Agent 工具编排与学习能力扩展
 
 目标：在 Python Agent 中加入受控学习工具，并复用 Java 的业务权限和内容合规能力。
@@ -346,6 +362,13 @@
 - 用户问题在转发 Agent 前可复用 Epic 8 的合规服务
 - 非流式最终结果可执行合规检查；流式输出治理作为独立后续设计，不在本 Story 中伪装为已解决
 - 工具调用具备超时、最大轮次和审计字段
+
+Harness Engineering 约束：
+
+- **白名单强制约束**：Python Agent 只接受请求体 `allowedTools` 列表内的工具名，模型调用白名单外的工具直接拒绝并返回 `event: error`，不给模型"试探"权限边界的机会
+- **幂等 + 审计**：涉及写操作的工具（如"保存学习笔记"）必须带 `requestId` 去重，Java 侧落库前检查是否重复调用；所有工具调用记录 `userId`、`toolName`、`args`、`timestamp`、`status` 到审计表
+- **超时 + 最大轮次硬限**：配置 `MAX_TOOL_ROUNDS=5`（环境变量或 `application.yml`）和单次工具 `timeout=10s`，Python 侧用 asyncio timeout 兜底，避免模型陷入工具调用死循环
+- **Prompt 配置外置 + 版本化**：把 system prompt 从代码提取到 `application.yml` 或独立的 `prompts.yml`，Java 和 Python 共享同一份；Prompt 改动纳入 Git 并打 tag（如 `prompt-v2-tool-grounding`），内部协议请求体带 `promptVersion` 字段，审计表记录使用的 prompt 版本
 
 ## 13. 推荐实施顺序
 
