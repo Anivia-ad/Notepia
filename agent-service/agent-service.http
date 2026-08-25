@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:8001
+@agentToken = dev-token
+
+### 健康检查
+GET {{baseUrl}}/internal/health
+
+
+
+### 模拟请求
+POST {{baseUrl}}/internal/v1/agent/runs/stream
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "requestId": "550e8400-e29b-41d4-a716-446655440000",
+  "user": {
+    "userId": 1,
+    "role": 0
+  },
+  "note": {
+    "noteId": 10,
+    "title": "数据结构",
+    "courseName": "算法基础",
+    "content": "# 栈和队列"
+  },
+  "conversationHistory": [],
+  "currentQuestion": "栈是什么？",
+  "allowedTools": ["summarize"],
+  "promptVersion": "v1"
+}
