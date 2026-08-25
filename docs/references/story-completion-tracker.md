@@ -52,6 +52,7 @@
 - 2026-08-11 当前代码复核确认：Story 8.1 的手写 AC 自动机、严格 UTF-8 配置加载、Unicode/繁简/拆字归一化、拼音候选通道和笔记标题 / 正文、评论正文写入闸门已落地；多轮修复已关闭除专项自动化测试外的 review finding，因此状态调整为 `待评审`。
 - 2026-08-11 当前代码复核确认：Story 8.2 的运行期管理端重载接口尚未实现；Epic 9 的 `agent-service` 只有空目录，Story 9.1-9.3 均未进入开发。
 - 2026-08-12 Story 8.2 已补齐管理员重载与状态接口、原子切换、观测字段、安全日志、确定性并发测试和运维说明，状态进入待评审；Epic 9 状态不变。
+- 2026-08-25 当前代码复核确认：Story 9.1 已新增可运行的 `agent-service` FastAPI 骨架，包含 `/internal/health`、Bearer Token 服务认证、Pydantic 请求模型、UUID 校验、模拟 SSE 流式接口、`agent-service.http` 和 pytest 自动化测试；测试环境仍需最终复跑，因此状态调整为 `待评审`，Story 9.2、9.3 继续保持 `待开始`。
 
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
@@ -81,7 +82,7 @@
 | Epic 7 | 7.3 | 全局异常处理优化 | 已完成 | `GlobalExceptionHandler`、`extractErrorMessage`、`GlobalExceptionHandlerTest` 与 `request.spec.ts` 均已落地，扫尾 follow-up 已关闭 |
 | Epic 8 | 8.1 | AC 自动机敏感词检测与写入闸门 | 已完成 | 手写 AC、严格 UTF-8、Markdown 可见文本、统一映射归一化、标题 / 正文 / 评论闸门及专项测试已完成，独立 review follow-up 已关闭 |
 | Epic 8 | 8.2 | 内容合规配置重载与运行保障 | 已完成 | 管理员重载与状态接口、原子替换、失败保留旧实例、非阻塞状态、安全日志、鉴权/并发/非法 UTF-8 测试和运维说明已完成 |
-| Epic 9 | 9.1 | Python Agent 服务基础与内部协议 | 待开始 | 仅完成架构与 Story 规划；`agent-service` 尚未初始化可运行 FastAPI 工程 |
+| Epic 9 | 9.1 | Python Agent 服务基础与内部协议 | 待评审 | 已实现 FastAPI/Pydantic 服务、健康检查、AGENT_SERVICE_TOKEN 认证、UUID/请求字段校验、模拟 SSE、REST Client 示例和 pytest 自动化测试；待最终测试复跑与评审 |
 | Epic 9 | 9.2 | Java-Python AI 对话迁移与 SSE 兼容 | 待开始 | 依赖 Story 9.1，当前 Java 侧仍使用 Spring AI 完成现有 AI 能力 |
 | Epic 9 | 9.3 | Agent 工具编排与学习能力扩展 | 待开始 | 依赖 Story 9.2；总结、测验、思维导图工具编排尚未迁移到 Python Agent |
 
@@ -100,7 +101,7 @@
 | Epic 7 | 7.4 | 拖拽式 Markdown 导入 | 已完成 | 发布页导入区域已接入拖拽事件，支持拖入 `.md` / `.markdown` 文件并用 `FileReader` 按 UTF-8 读取后回填编辑器 |
 
 ## 建议下一步
-1. 下一条实现型 Story 为 Story 9.1；Epic 9 仍按 FastAPI 骨架 → Java Agent Client → 工具编排顺序推进。
+1. Story 9.1 当前待评审；后续按 FastAPI 骨架 → Java Agent Client → 工具编排顺序推进 Story 9.2、9.3。
 2. 2026-08-12 Epic 8 独立代码审查后的内容合规专项回归共 33 条通过；Maven Wrapper 脚本仍存在独立启动问题，本次通过本机 Maven 3.9.12 执行测试。
 
 ## Story 2.1 Review Follow-ups

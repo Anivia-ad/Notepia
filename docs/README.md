@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-08-12。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Epic 9 Python Agent 仍为 `backlog`，`agent-service` 尚无可运行代码。
+`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-08-25。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验和模拟 SSE 接口，并补充自动化测试，当前待评审。
 
 ## 知识地图
 
@@ -73,7 +73,7 @@
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
 - 后端已实现手写 `SensitiveWordMatcher`、Markdown 可见文本归一化、严格 UTF-8 配置加载和笔记发布 / 编辑、评论发布写入闸门；Epic 8 专项自动化测试与独立 review 已完成
-- Epic 9 仅完成 Java 主后端 + Python Agent 服务的架构与 Story 规划；`agent-service` 当前只有空目录，尚未初始化 FastAPI 工程或内部接口
+- Epic 9 的 Story 9.1 已初始化独立 `agent-service`：提供 `GET /internal/health`、带 `AGENT_SERVICE_TOKEN` 的 `POST /internal/v1/agent/runs/stream`、Pydantic 请求模型和本地 REST Client / pytest 验证入口；Story 9.2、9.3 尚未开始
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新
