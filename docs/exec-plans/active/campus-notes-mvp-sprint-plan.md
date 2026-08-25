@@ -205,7 +205,7 @@
 
 ## 12. 当前推荐起始 Sprint
 
-当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 已进入 Python Agent 基础服务待评审阶段，Story 9.2、9.3 尚未开始。
+当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 Python Agent 基础服务已完成，下一条为 Story 9.2。
 
 截至 2026-08-11 的当前状态：
 
@@ -341,7 +341,7 @@ Markdown 导入状态：
 - Story 8.1：`done`
 - Story 8.2：`done`
 - Epic 9：`in-progress`
-- Story 9.1：`review`
+- Story 9.1：`done`
 - Story 9.2：`backlog`
 - Story 9.3：`backlog`
 

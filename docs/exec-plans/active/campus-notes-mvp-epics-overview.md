@@ -206,8 +206,8 @@ Harness Engineering 原则应用：
 
 当前规划状态：
 - `Epic 8 = done`，`Story 8.1 = done`，`Story 8.2 = done`；实现、专项测试、独立 review 和 follow-up 均已收口。
-- `Story 9.1 = review`，已完成 FastAPI/Pydantic 服务骨架、服务认证、健康检查、模拟 SSE 和自动化测试；Story 9.2、9.3 仍为 `backlog`。
-- Epic 1-8 的完成事实已确认；Epic 9 已进入 Story 9.1 的初版实现和评审阶段。
+- `Story 9.1 = done`，已完成 FastAPI/Pydantic 服务骨架、服务认证、健康检查、模拟 SSE、自动化测试和 Ruff 检查；Story 9.2、9.3 仍为 `backlog`。
+- Epic 1-8 的完成事实已确认；Epic 9 已完成 Story 9.1 基础服务阶段。
 
 ## Epic 优先级建议
 1. Epic 1：认证与授权基础

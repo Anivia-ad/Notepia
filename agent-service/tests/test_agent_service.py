@@ -1,7 +1,3 @@
-import os
-
-os.environ.setdefault("AGENT_SERVICE_TOKEN", "dev-token")
-
 from fastapi.testclient import TestClient
 
 from app.main import app

@@ -7,10 +7,12 @@ from app.model import AgentRunRequest
 router = APIRouter(prefix="/internal/v1/agent", tags=["Agent Service"])
 
 
-@router.post("/runs/stream")
+@router.post(
+    "/runs/stream",
+    dependencies=[Depends(verify_agent_token)],
+)
 async def stream_agent_run(
     request: AgentRunRequest,
-    _=Depends(verify_agent_token),
 ) -> StreamingResponse:
     async def events():
         yield "event: chunk\ndata: 模拟回答：已收到当前笔记内容。\n\n"

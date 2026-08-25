@@ -22,6 +22,11 @@ entities.json
 CONOUT$
 /.agent/
 
+# Python runtime caches
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+
 # JVM crash artifacts
 hs_err_pid*.log
 replay_pid*.log

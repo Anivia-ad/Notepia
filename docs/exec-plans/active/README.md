@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已复核到 2026-08-25。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 review follow-up 均已收口。Story 9.1 已完成 `agent-service` 初版骨架和自动化测试，当前为待评审；Story 9.2、9.3 仍为 backlog。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
+`/docs` active 执行计划已复核到 2026-08-25。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 review follow-up 均已收口。Story 9.1 已完成 `agent-service` 初版骨架、自动化测试和 Ruff 检查；Story 9.2、9.3 仍为 backlog。`_bmad-output/implementation-artifacts/sprint-status.yaml` 自 commit `df2ef33` 起已从版本控制移除，状态以 active 计划文件为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -30,11 +30,11 @@
 - [story-8.1-sensitive-word-ac-write-gate.md](./story-8.1-sensitive-word-ac-write-gate.md)（已完成 Story，包含独立代码审查与 follow-up 收口）
 
 当前推荐下一个动作：
-- 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级，当前 Story 9.1 已进入待评审。
+- 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级，下一条实现型 Story 为 Story 9.2。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续新增后台能力时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
-- Story 9.1 Python Agent 服务基础与内部协议：待评审自动化测试和最终验收。
+- 暂无。
 
 当前进行中 Story：
 - 暂无。
