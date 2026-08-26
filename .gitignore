@@ -21,6 +21,7 @@ entities.json
 # Windows console device alias accidentally written as a file
 CONOUT$
 /.agent/
+/.omp/
 
 # Python runtime caches
 **/__pycache__/

@@ -1,7 +1,5 @@
 package org.backend.service.impl;
 
-import static org.backend.constant.MessageConstant.*;
-
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -13,6 +11,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.AiChatMessageMapper;
 import org.backend.mapper.AiChatSessionMapper;
 import org.backend.mapper.NoteMapper;
+import org.backend.service.AiMindmapService;
 import org.backend.service.AiNoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
@@ -26,6 +25,8 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static org.backend.constant.MessageConstant.*;
 
 @Slf4j
 @Service
@@ -46,37 +47,6 @@ public class AiNoteServiceImpl implements AiNoteService {
             回答应简洁、准确，并优先使用中文。
             """;
 
-    private static final String MINDMAP_SYSTEM_PROMPT = """
-            你是 Markdown 笔记结构化助手，专门把笔记内容转换为 Markmap.js 可直接渲染的层级 Markdown 大纲。
-            严格遵守以下输出契约：
-            1. 只输出层级 Markdown 大纲，不要解释、不要前后缀、不要代码块包裹（不要使用 `` 包围）。
-            2. 第一行必须是「# 」开头的根节点，使用笔记主题作为根标题。
-            3. 二级及以下节点使用「## 」「### 」等标准标题层级，最多 4 层。
-            4. 不允许编造笔记中不存在的信息；如果某段内容不足以拆分，则保留为单一节点。
-            5. 不要输出表格、HTML、图片或链接，纯标题层级即可。
-            """;
-
-    private static final String MINDMAP_USER_PROMPT_TEMPLATE = """
-            请基于下面的笔记内容生成思维导图大纲。
-            
-            笔记标题：%s
-            所属课程：%s
-            
-            笔记 Markdown 正文：
-            %s
-            """;
-
-    private static final int MIN_MINDMAP_LENGTH = 4;
-    private static final String MINDMAP_FAILED_MESSAGE = AI_MINDMAP_FAILED;
-    private static final String MINDMAP_EMPTY_MESSAGE = AI_MINDMAP_EMPTY;
-
-    // 思维导图 prompt 上下文截断：超过 soft limit 触发结构感知截断；hard limit 给 20% 缓冲。
-    private static final int MINDMAP_NOTE_CONTENT_SOFT_LIMIT = 10000;
-    private static final int MINDMAP_NOTE_CONTENT_HARD_LIMIT = 12000;
-    private static final int MINDMAP_TRUNCATION_LOOKBACK = 1500;
-    private static final String MINDMAP_TRUNCATION_NOTICE =
-            AI_NOTE_TRUNCATED_SUFFIX;
-
     @Autowired
     private AiChatSessionMapper aiChatSessionMapper;
 
@@ -87,9 +57,11 @@ public class AiNoteServiceImpl implements AiNoteService {
     private NoteMapper noteMapper;
 
     private final ChatClient chatClient;
+    private final AiMindmapService aiMindmapService;
 
-    public AiNoteServiceImpl(ChatClient.Builder chatClientBuilder) {
+    public AiNoteServiceImpl(ChatClient.Builder chatClientBuilder, AiMindmapService aiMindmapService) {
         this.chatClient = chatClientBuilder.build();
+        this.aiMindmapService = aiMindmapService;
     }
 
     @Override
@@ -159,46 +131,7 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     @Override
     public MindmapResponse generateMindmap(Integer noteId) {
-        requireCurrentUserId();
-        NoteDetailVO note = requireNote(noteId);
-
-        String content = note.getContent() == null ? "" : note.getContent();
-        String suffix = "";
-        if (content.length() > MINDMAP_NOTE_CONTENT_SOFT_LIMIT) {
-            content = truncateMarkdownForPrompt(content);
-            suffix = MINDMAP_TRUNCATION_NOTICE;
-        }
-
-        String userPrompt = MINDMAP_USER_PROMPT_TEMPLATE.formatted(
-                note.getTitle(),
-                note.getCourseName(),
-                content
-        ) + suffix;
-
-        String rawOutput;
-
-        try {
-            rawOutput = chatClient.prompt()
-                    .system(MINDMAP_SYSTEM_PROMPT)
-                    .user(userPrompt)
-                    .call()
-                    .content();
-        } catch (Exception e) {
-            log.warn("生成思维导图失败：noteId={}", noteId, e);
-            throw new BusinessException(MINDMAP_FAILED_MESSAGE, e);
-        }
-
-        String sanitized = sanitizeMindmapMarkdown(rawOutput);
-        if (StrUtil.isBlank(sanitized) || sanitized.length() < MIN_MINDMAP_LENGTH) {
-            throw new BusinessException(MINDMAP_EMPTY_MESSAGE);
-        }
-
-        // 首行不是「# 」开头时，补一个根节点，避免 Markmap 渲染空白
-        if (!sanitized.startsWith("# ")) {
-            sanitized = AI_MINDMAP_ROOT_TITLE + sanitized;
-        }
-
-        return new MindmapResponse(sanitized);
+        return aiMindmapService.generateMindmap(noteId);
     }
 
     private Flux<ServerSentEvent<String>> doChat(Integer noteId, Integer sessionId, AiChatRequest request) {
@@ -428,72 +361,4 @@ public class AiNoteServiceImpl implements AiNoteService {
         return JSONUtil.toJsonStr(value);
     }
 
-    /**
-     * Markdown 结构感知截断：先按 hard limit 兜底，再向前找最近的段落 / 行边界，
-     * 最后补一道闭合 ``` 护栏，避免把模型 prompt 卡在未闭合的代码块里。
-     */
-    private String truncateMarkdownForPrompt(String content) {
-        int hardCut = Math.min(content.length(), MINDMAP_NOTE_CONTENT_HARD_LIMIT);
-        String capped = content.substring(0, hardCut);
-        int searchStart = Math.max(0, hardCut - MINDMAP_TRUNCATION_LOOKBACK);
-
-        // 1. 优先在 lookback 窗口里找最后一个空行（段落边界）
-        int paragraphBreak = capped.lastIndexOf("\n\n", hardCut);
-        int cutAt = paragraphBreak >= searchStart ? paragraphBreak : -1;
-
-        // 2. 找不到段落边界则退到最后一个换行
-        if (cutAt < 0) {
-            int lineBreak = capped.lastIndexOf('\n', hardCut);
-            cutAt = lineBreak >= searchStart ? lineBreak : hardCut;
-        }
-
-        String truncated = capped.substring(0, cutAt);
-
-        // 3. 围栏对称性兜底：如果 ``` 数量为奇数，补一个闭合
-        if (countOccurrences(truncated, "```") % 2 != 0) {
-            truncated = truncated + "\n```";
-        }
-
-        return truncated;
-    }
-
-    private int countOccurrences(String haystack, String needle) {
-        int count = 0;
-        int idx = 0;
-        while ((idx = haystack.indexOf(needle, idx)) != -1) {
-            count++;
-            idx += needle.length();
-        }
-        return count;
-    }
-
-    /**
-     * 收紧模型输出：剥掉 ``` 围栏、首尾空白；
-     * 不在此处补根节点，调用方先做空检查再决定是否前置根。
-     */
-    private String sanitizeMindmapMarkdown(String raw) {
-        if (StrUtil.isBlank(raw)) {
-            return "";
-        }
-
-        String trimmed = raw.trim();
-
-        // 1. 剥掉 ```markdown ... ``` / ``` ... ``` 围栏
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            if (firstNewline > 0) {
-                // 多行围栏：跳过首行的 ```lang
-                trimmed = trimmed.substring(firstNewline + 1);
-            } else {
-                // 单行围栏：直接剥掉前 3 个反引号
-                trimmed = trimmed.substring(3);
-            }
-            if (trimmed.endsWith("```")) {
-                trimmed = trimmed.substring(0, trimmed.length() - 3);
-            }
-            trimmed = trimmed.trim();
-        }
-
-        return trimmed;
-    }
 }
