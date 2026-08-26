@@ -18,16 +18,6 @@
 - [campus-notes-mvp-epics-overview.md](./campus-notes-mvp-epics-overview.md)
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
-- [story-3.3-note-delete-own.md](./story-3.3-note-delete-own.md)（最近完成的 Story，负责删除自己的笔记和删除归属校验）
-- [story-4.1-comment-list.md](./story-4.1-comment-list.md)（最近完成的 Story，负责打通笔记详情页评论列表与评论发布主链路）
-- [story-5.1-admin-routes-layout.md](./story-5.1-admin-routes-layout.md)（最近完成的 Story，负责后台路由空间、布局骨架、后台登录和前端管理员守卫）
-- [story-5.2-admin-stats-cards.md](./story-5.2-admin-stats-cards.md)（最近完成的 Story，负责后台统计接口、仪表盘统计卡片和基础图表）
-- [story-6.1-note-ai-chat.md](./story-6.1-note-ai-chat.md)（最近完成的 Story，负责基于当前笔记内容的 AI 对话接口与详情页入口）
-- [story-6.3-note-mindmap.md](./story-6.3-note-mindmap.md)（已完成的 Story，负责基于当前笔记内容生成并渲染 Markmap 思维导图）
-- [story-7.3-global-exception-handling.md](./story-7.3-global-exception-handling.md)（已完成的 Story，负责全局异常处理优化、前端错误消息提取和 2026-05-31 扫尾 follow-up）
-- [story-7.2-admin-rich-charts.md](./story-7.2-admin-rich-charts.md)（已完成的 Story，负责把后台仪表盘扩展为四段式工作区，新增内容增长趋势 / Top 活跃用户 / 内容健康度三组图表，并视觉对齐 RuoYi-Vue-Plus）
-- [sensitive-word-filter-ac.md](./sensitive-word-filter-ac.md)（Epic 8 内容合规实施计划）
-- [story-8.1-sensitive-word-ac-write-gate.md](./story-8.1-sensitive-word-ac-write-gate.md)（已完成 Story，包含独立代码审查与 follow-up 收口）
 
 当前推荐下一个动作：
 - 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级，下一条实现型 Story 为 Story 9.2。

@@ -115,7 +115,7 @@ Status: done
 - [x] [Review][Patch] 校验 `min-pinyin-keyword-length` 的合法范围及构建后的拼音词数，避免误配置静默关闭通道 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:56]
 - [x] [Review][Patch] 使用严格 UTF-8 decoder，使非法字节导致加载失败而不是静默替换词库内容 [backend/src/main/java/org/backend/service/impl/ContentComplianceServiceImpl.java:285]
 - [x] [Review][Patch] 将检测结果的可空 `Boolean hit` 改为原始类型 `boolean` 并校验状态组合 [backend/src/main/java/org/backend/vo/ComplianceDetectionResult.java:10]
-- [x] [Review][Patch] 同步 Story 8.1 与后续已确认的手写 AC、Unicode、繁简、拼音候选和拆字范围，移除相反约束 [docs/exec-plans/active/story-8.1-sensitive-word-ac-write-gate.md:15]
+- [x] [Review][Patch] 同步 Story 8.1 与后续已确认的手写 AC、Unicode、繁简、拼音候选和拆字范围，移除相反约束 [docs/exec-plans/completed/story-8.1-sensitive-word-ac-write-gate.md:15]
 - [x] [Review][Patch] 删除 pom.xml 中已无使用的 org.ahocorasick 依赖，手写实现后该库不再需要 [backend/pom.xml:131]
 - [x] [Review][Patch] buildAuto 中显式初始化 `root.fail = root`，使自动机结构自洽 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java:buildAuto]
 - [x] [Review][Defer] wordCount 字段被删除导致词库加载数量可观测性丢失 [backend/src/main/java/org/backend/utils/SensitiveWordMatcher.java] — fixed，字段已恢复
@@ -132,7 +132,7 @@ Status: done
 - [x] [Review][Patch] 为两个新管理端点补匿名 401、学生 403、管理员 200 的实际拦截器回归 [backend/src/test/java/org/backend/controller/admin/AdminContentComplianceControllerTest.java:117]
 - [x] [Review][Patch] 补非法 UTF-8 reload 失败保留旧 runtime 且异常信息脱敏测试 [backend/src/test/java/org/backend/service/impl/ContentComplianceServiceImplTest.java:184]
 - [x] [Review][Patch] 运维说明明确默认 classpath 资源只能重新部署更新，热重载需使用外部 file: 配置和原子替换 [docs/references/content-compliance-operations.md:29]
-- [x] [Review][Patch] 统一 Epic 8 当前状态、标题检测、双通道策略、测试覆盖和 application-dev 配置事实 [docs/exec-plans/active/sensitive-word-filter-ac.md:3]
+- [x] [Review][Patch] 统一 Epic 8 当前状态、标题检测、双通道策略、测试覆盖和 application-dev 配置事实 [docs/exec-plans/completed/sensitive-word-filter-ac.md:3]
 
 ## Developer Context
 

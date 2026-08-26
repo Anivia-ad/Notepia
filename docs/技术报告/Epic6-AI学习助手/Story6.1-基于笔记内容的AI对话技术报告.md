@@ -203,5 +203,5 @@ sequenceDiagram
 - `frontend/src/components/notes/NoteAiMessageList.vue`
 - `frontend/src/composables/useNoteAiChat.ts`
 - `frontend/src/api/ai.ts`
-- `docs/exec-plans/active/story-6.1-note-ai-chat.md`
+- `docs/exec-plans/completed/story-6.1-note-ai-chat.md`
 - `docs/references/api-contracts.md`
