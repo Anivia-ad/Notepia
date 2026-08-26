@@ -4,7 +4,7 @@
 
 学生想让 AI 帮自己总结当前笔记时，不需要进入新页面，也不需要点专门的「总结」按钮。在 AI 学习助手浮窗里直接打字「请帮我总结这篇笔记的要点」或类似措辞，发送后即可拿到一段聚焦当前笔记的中文总结。整个交互复用 Story 6.1 已经落地的会话面板、流式问答和登录约束；总结结果就是会话里的一条 `assistant` 消息，会和后续追问一起留在历史里。
 
-> 该 Story 当前的验收口径来自 `docs/exec-plans/active/story-6.1-note-ai-chat.md` 的「当前对齐结论」与 `docs/exec-plans/active/README.md` 2026-05-27 条目：用户确认「在同一 AI 会话中直接要求总结当前笔记」即满足学习总结生成需求；本 Story 因此关闭为 `done`，且不再单独建一个总结接口或独立总结视图。
+> 该 Story 当前的验收口径来自 `docs/exec-plans/completed/story-6.1-note-ai-chat.md` 的「当前对齐结论」与 `docs/exec-plans/active/README.md` 2026-05-27 条目：用户确认「在同一 AI 会话中直接要求总结当前笔记」即满足学习总结生成需求；本 Story 因此关闭为 `done`，且不再单独建一个总结接口或独立总结视图。
 
 ## 后端结构
 
@@ -134,7 +134,7 @@ sequenceDiagram
 
 ## 关键依据
 
-- `docs/exec-plans/active/story-6.1-note-ai-chat.md`（同 Story 内附带说明 6.2 的关闭口径）
+- `docs/exec-plans/completed/story-6.1-note-ai-chat.md`（同 Story 内附带说明 6.2 的关闭口径）
 - `docs/exec-plans/active/README.md` 2026-05-27 关于 6.2 = done 的对齐条目
 - `docs/exec-plans/active/campus-notes-mvp-epics-overview.md` Epic 6 「Story 6.2 学习总结生成已按当前实现口径完成」一节
 - `backend/src/main/java/org/backend/service/impl/AiNoteServiceImpl.java`（`SYSTEM_PROMPT` / `buildUserPrompt` / `doChat`）

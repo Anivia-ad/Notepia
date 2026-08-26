@@ -364,6 +364,6 @@ Epic 6 把 AI 学习助手收敛在「单篇笔记」上下文里：会话与消
 - `frontend/src/composables/useNoteAiChat.ts`、`useNoteMindmap.ts`
 - `frontend/src/api/ai.ts`
 - `frontend/src/utils/request.ts`（`extractErrorMessage` / `silentError` / `timeout`）
-- `docs/exec-plans/active/story-6.1-note-ai-chat.md`、`docs/exec-plans/completed/story-6.3-note-mindmap.md`
+- `docs/exec-plans/completed/story-6.1-note-ai-chat.md`、`docs/exec-plans/completed/story-6.3-note-mindmap.md`
 - `docs/exec-plans/active/README.md`（2026-05-27 / 2026-05-28 关于 6.2 与 6.3 的对齐条目）
 - `docs/product-specs/ai-chat.md`、`docs/references/api-contracts.md`

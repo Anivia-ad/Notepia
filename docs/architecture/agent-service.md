@@ -294,4 +294,4 @@ cd backend
 - Epic 9 Story 细节：`docs/exec-plans/active/campus-notes-mvp-epics-stories.md`
 - Epic 9 总览：`docs/exec-plans/active/campus-notes-mvp-epics-overview.md`
 - 现有 AI 能力：`docs/architecture/backend.md` AI 章节
-- 内容合规集成：`docs/exec-plans/active/story-8.1-sensitive-word-ac-write-gate.md`
+- 内容合规集成：`docs/exec-plans/completed/story-8.1-sensitive-word-ac-write-gate.md`
