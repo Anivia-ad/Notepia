@@ -11,6 +11,7 @@ import org.backend.service.ContentComplianceService;
 import org.backend.utils.ComplianceTextNormalizer;
 import org.backend.utils.SensitiveWordMatcher;
 import org.backend.vo.ComplianceDetectionResult;
+import org.backend.vo.ContentComplianceRuntimeStatusVO;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +21,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.backend.constant.MessageConstant.CONTENT_CONTAINS_SENSITIVE_WORDS;
 
@@ -42,6 +45,11 @@ public class ContentComplianceServiceImpl
      */
     private volatile ComplianceRuntime runtime =
             ComplianceRuntime.empty();
+
+    private final AtomicLong reloadFailureCount =
+            new AtomicLong();
+
+    private volatile LocalDateTime lastReloadFailureAt;
 
     /**
      * Spring 完成 @Value 注入后加载配置。
@@ -136,6 +144,21 @@ public class ContentComplianceServiceImpl
         );
     }
 
+    @Override
+    public ContentComplianceRuntimeStatusVO getRuntimeStatus() {
+        ComplianceRuntime currentRuntime = runtime;
+        return new ContentComplianceRuntimeStatusVO(
+                currentRuntime.version(),
+                currentRuntime.loadedAt(),
+                currentRuntime.rawKeywordCount(),
+                currentRuntime.canonicalKeywordCount(),
+                currentRuntime.pinyinKeywordCount(),
+                currentRuntime.reloadSuccessCount(),
+                reloadFailureCount.get(),
+                lastReloadFailureAt
+        );
+    }
+
     /**
      * 重新加载词库和映射配置。
      * <p>
@@ -143,7 +166,22 @@ public class ContentComplianceServiceImpl
      * 后续 Story 8.2 可以由管理员重载接口调用，
      * 但不能直接对公网开放。
      */
+    @Override
     public synchronized void reload() {
+        try {
+            reloadRuntime();
+        } catch (RuntimeException exception) {
+            reloadFailureCount.incrementAndGet();
+            lastReloadFailureAt = LocalDateTime.now();
+            log.warn(
+                    "内容合规配置重载失败：exceptionType={}",
+                    exception.getClass().getSimpleName()
+            );
+            throw exception;
+        }
+    }
+
+    private void reloadRuntime() {
         List<String> rawSensitiveWords =
                 loadLines(
                         properties.getSensitiveWordsLocation()
@@ -151,23 +189,22 @@ public class ContentComplianceServiceImpl
 
         if (rawSensitiveWords.isEmpty()) {
             throw new IllegalStateException(
-                    "内容合规敏感词表为空，拒绝启动。"
-                            + "请检查 "
-                            + properties.getSensitiveWordsLocation()
-                                    .getDescription()
+                    "内容合规敏感词表为空，拒绝发布空匹配器"
             );
         }
 
         Map<String, String> replacementMap =
                 new LinkedHashMap<>();
 
-        replacementMap.putAll(
+        mergeReplacementMap(
+                replacementMap,
                 loadReplacementMap(
                         properties.getSplitCharacterMapLocation()
                 )
         );
 
-        replacementMap.putAll(
+        mergeReplacementMap(
+                replacementMap,
                 loadReplacementMap(
                         properties.getVariantCharacterMapLocation()
                 )
@@ -211,6 +248,12 @@ public class ContentComplianceServiceImpl
             }
         }
 
+        if (canonicalKeywords.isEmpty()) {
+            throw new IllegalStateException(
+                    "内容合规敏感词表规范化后为空，拒绝发布空匹配器"
+            );
+        }
+
         if (pinyinKeywords.isEmpty()) {
             log.warn(
                     "内容合规拼音词表为空，"
@@ -228,7 +271,13 @@ public class ContentComplianceServiceImpl
                         ),
                         new SensitiveWordMatcher(
                                 pinyinKeywords
-                        )
+                        ),
+                        runtime.version() + 1,
+                        LocalDateTime.now(),
+                        rawSensitiveWords.size(),
+                        canonicalKeywords.size(),
+                        pinyinKeywords.size(),
+                        runtime.reloadSuccessCount() + 1
                 );
 
         runtime = newRuntime;
@@ -276,16 +325,21 @@ public class ContentComplianceServiceImpl
                                      strictDecoder
                              )
                      )) {
-            return reader.lines()
-                    .map(this::normalizeResourceLine)
-                    .filter(line -> !line.isEmpty())
-                    .filter(line -> !line.startsWith("#"))
-                    .toList();
+            List<String> lines = new ArrayList<>();
+            String rawLine;
+
+            while ((rawLine = reader.readLine()) != null) {
+                String line = normalizeResourceLine(rawLine);
+                if (!line.isEmpty()
+                        && !line.startsWith("#")) {
+                    lines.add(line);
+                }
+            }
+
+            return List.copyOf(lines);
         } catch (IOException exception) {
             throw new IllegalStateException(
-                    "加载内容合规配置失败："
-                            + resource.getDescription(),
-                    exception
+                    "加载内容合规配置失败"
             );
         }
     }
@@ -307,9 +361,7 @@ public class ContentComplianceServiceImpl
 
             if (parts.length != 2) {
                 throw new IllegalStateException(
-                        "内容合规映射格式错误："
-                                + resource.getDescription()
-                                + "，格式必须为 key=value"
+                        "内容合规映射格式错误，格式必须为 key=value"
                 );
             }
 
@@ -319,15 +371,44 @@ public class ContentComplianceServiceImpl
             if (source.isEmpty()
                     || target.isEmpty()) {
                 throw new IllegalStateException(
-                        "内容合规映射不能为空："
-                                + resource.getDescription()
+                        "内容合规映射不能为空"
                 );
             }
 
-            replacements.put(source, target);
+            String existing = replacements.putIfAbsent(
+                    source,
+                    target
+            );
+
+            if (existing != null
+                    && !existing.equals(target)) {
+                throw new IllegalStateException(
+                        "内容合规映射存在冲突"
+                );
+            }
         }
 
         return replacements;
+    }
+
+    private void mergeReplacementMap(
+            Map<String, String> target,
+            Map<String, String> incoming
+    ) {
+        for (Map.Entry<String, String> entry
+                : incoming.entrySet()) {
+            String existing = target.putIfAbsent(
+                    entry.getKey(),
+                    entry.getValue()
+            );
+
+            if (existing != null
+                    && !existing.equals(entry.getValue())) {
+                throw new IllegalStateException(
+                        "内容合规映射存在冲突"
+                );
+            }
+        }
     }
 
     /**
@@ -335,11 +416,7 @@ public class ContentComplianceServiceImpl
      * 使配置中的 "木 仓" 与文本中的 "木仓" 一致匹配。
      */
     private String normalizeMapToken(String raw) {
-        return raw.strip()
-                .replaceAll(
-                        "[\\p{Z}\\p{P}\\p{S}\\p{Cf}]",
-                        ""
-                );
+        return ComplianceTextNormalizer.canonicalizeRuleToken(raw);
     }
 
     /**
@@ -370,7 +447,13 @@ public class ContentComplianceServiceImpl
     private record ComplianceRuntime(
             ComplianceTextNormalizer normalizer,
             SensitiveWordMatcher canonicalMatcher,
-            SensitiveWordMatcher pinyinMatcher
+            SensitiveWordMatcher pinyinMatcher,
+            long version,
+            LocalDateTime loadedAt,
+            int rawKeywordCount,
+            int canonicalKeywordCount,
+            int pinyinKeywordCount,
+            long reloadSuccessCount
     ) {
 
         /**
@@ -385,7 +468,13 @@ public class ContentComplianceServiceImpl
             return new ComplianceRuntime(
                     normalizer,
                     SensitiveWordMatcher.empty(),
-                    SensitiveWordMatcher.empty()
+                    SensitiveWordMatcher.empty(),
+                    0,
+                    null,
+                    0,
+                    0,
+                    0,
+                    0
             );
         }
     }

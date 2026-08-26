@@ -4,7 +4,7 @@
 
 - 项目：校园 Markdown 笔记社区与 AI 学习助手
 - 数据来源：`docs/exec-plans/active/campus-notes-mvp-epics-stories.md`、`docs/exec-plans/active/campus-notes-mvp-epics-overview.md`、`docs/references/story-completion-tracker.md`
-- 状态口径：截至 2026-06-17 的 active 计划复核结果，课程项目 MVP 开发主线已完成，当前无新的 `ready-for-dev` Story。
+- 状态口径：截至 2026-08-25 的 active 计划与代码复核结果。Epic 1-8 已完成；Story 9.1 已完成，Story 9.2-9.3 仍为 `待开始`。
 
 | Epic | Epic 目标 | Story | Story 名称 | Story 目标 / 范围 | 关键验收 / 产出 | 当前状态 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -34,4 +34,9 @@
 | Epic 7：P1 增强能力 | 在主业务闭环稳定后补齐后台课程维护、图表增强、错误处理和导入体验。 | 7.2 | 更丰富的后台图表 | 扩展后台趋势、活跃用户和内容健康度图表。 | `timeline`、`top-users`、`content-health` 统计接口可用；后台仪表盘形成四段式工作区。 | 已完成 |
 | Epic 7：P1 增强能力 | 在主业务闭环稳定后补齐后台课程维护、图表增强、错误处理和导入体验。 | 7.3 | 全局异常处理优化 | 统一后端异常映射和前端错误反馈。 | `GlobalExceptionHandler` 统一常见异常；前端复用 `extractErrorMessage(error)`；兜底异常带短 traceId。 | 已完成 |
 | Epic 7：P1 增强能力 | 在主业务闭环稳定后补齐后台课程维护、图表增强、错误处理和导入体验。 | 7.4 | 拖拽式 Markdown 导入 | 优化发布页 Markdown 导入交互。 | 发布页支持拖入 `.md` / `.markdown` 文件；仍复用前端 `FileReader -> 编辑器回填 -> 发布` 流程。 | 已完成 |
+| Epic 8：内容合规基础能力 | 在笔记和评论写入数据库前建立后端内容合规闸门。 | 8.1 | AC 自动机敏感词检测与写入闸门 | 使用手写 AC 自动机检测配置型敏感词，并在 Service 写入前拒绝高风险内容。 | 手写 matcher、严格 UTF-8、Markdown 可见文本、统一映射归一化、标题 / 正文 / 评论闸门和专项测试已完成。 | 已完成 |
+| Epic 8：内容合规基础能力 | 在笔记和评论写入数据库前建立后端内容合规闸门。 | 8.2 | 内容合规配置重载与运行保障 | 提供安全的运行期重载、配置校验与可观测性。 | 管理员重载与状态接口、原子替换、失败保留旧实例、非阻塞状态、安全日志、鉴权/并发/非法 UTF-8 测试和运维说明已完成。 | 已完成 |
+| Epic 9：Python Agent 升级能力 | 在保留 Java 鉴权、业务数据和前端协议边界的前提下引入 Python Agent 服务。 | 9.1 | Python Agent 服务基础与内部协议 | 初始化 FastAPI/Pydantic 服务、服务认证、健康检查和模拟 SSE 协议。 | 已实现 `GET /internal/health`、带 `AGENT_SERVICE_TOKEN` 的 `POST /internal/v1/agent/runs/stream`、请求模型、UUID 校验、REST Client 示例、pytest 测试和 Ruff 检查。 | 已完成 |
+| Epic 9：Python Agent 升级能力 | 在保留 Java 鉴权、业务数据和前端协议边界的前提下引入 Python Agent 服务。 | 9.2 | Java-Python AI 对话迁移与 SSE 兼容 | 由 Java 调用 Python Agent，同时保持现有鉴权、会话持久化和 SSE 契约。 | 依赖 Story 9.1；当前 AI 对话仍由 Spring AI 在 Java 后端中编排。 | 待开始 |
+| Epic 9：Python Agent 升级能力 | 在保留 Java 鉴权、业务数据和前端协议边界的前提下引入 Python Agent 服务。 | 9.3 | Agent 工具编排与学习能力扩展 | 增加总结、测验和思维导图白名单工具，业务数据工具继续由 Java 校验和执行。 | 依赖 Story 9.2；尚未实现 Python Agent 工具编排。 | 待开始 |
 

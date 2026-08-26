@@ -205,9 +205,9 @@
 
 ## 12. 当前推荐起始 Sprint
 
-当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；后续增量开发进入 Sprint 6，`Story 8.1` 为唯一 `ready-for-dev` Story。
+当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 Python Agent 基础服务已完成，下一条为 Story 9.2。
 
-截至 2026-07-19 的当前状态：
+截至 2026-08-11 的当前状态：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -289,15 +289,15 @@ Markdown 导入状态：
 
 当前待验收 Story：
 
-- 暂无。
+- 暂无；Story 8.1 与 Story 8.2 已完成独立 review 收口。
 
 当前 ready-for-dev Story：
 
-- Story 8.1 AC 自动机敏感词检测与写入闸门。
+- 暂无。
 
-当前下一条具体 Story：
+当前下一动作：
 
-- Story 8.1。完成后进入 Story 8.2，再按 9.1 → 9.2 → 9.3 推进 Python Agent 升级。
+- Epic 8 已完成；后续按 Story 9.1 → 9.2 → 9.3 推进 Python Agent 升级。
 
 原因：
 
@@ -337,11 +337,11 @@ Markdown 导入状态：
 
 新增后续状态：
 
-- Epic 8：`in-progress`
-- Story 8.1：`ready-for-dev`
-- Story 8.2：`backlog`
-- Epic 9：`backlog`
-- Story 9.1：`backlog`
+- Epic 8：`done`
+- Story 8.1：`done`
+- Story 8.2：`done`
+- Epic 9：`in-progress`
+- Story 9.1：`done`
 - Story 9.2：`backlog`
 - Story 9.3：`backlog`
 

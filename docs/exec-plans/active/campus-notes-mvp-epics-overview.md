@@ -195,10 +195,19 @@
 - Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
 - Story 9.3 Agent 工具编排与学习能力扩展
 
+Harness Engineering 原则应用：
+本 Epic 遵循"结构维持秩序"原则，通过以下结构约束应对分布式 AI 服务的不可靠性：
+- **Pydantic 强类型校验**：在 Python 边界拦截格式错误，避免传播到 Java
+- **白名单 + 幂等设计**：工具调用受控，重复调用可去重
+- **截断 + 显式边界**：笔记内容在 Java 侧统一截断，避免上下文膨胀
+- **无状态 Agent**：Python 不维护跨请求状态，会话持久化留在 Java
+- **熔断 + 降级**：Python 服务失败时自动切回 Spring AI
+- **Prompt 外置 + 版本化**：配置文件管理 prompt，Git 记录变更历史
+
 当前规划状态：
-- `Epic 8 = in-progress`，`Story 8.1 = ready-for-dev`，`Story 8.2 = backlog`。
-- `Epic 9 = backlog`，Story 9.1、9.2、9.3 均为 `backlog`。
-- 新规划不改变 Epic 1-7 的完成事实，本轮尚未修改任何业务代码。
+- `Epic 8 = done`，`Story 8.1 = done`，`Story 8.2 = done`；实现、专项测试、独立 review 和 follow-up 均已收口。
+- `Story 9.1 = done`，已完成 FastAPI/Pydantic 服务骨架、服务认证、健康检查、模拟 SSE、自动化测试和 Ruff 检查；Story 9.2、9.3 仍为 `backlog`。
+- Epic 1-8 的完成事实已确认；Epic 9 已完成 Story 9.1 基础服务阶段。
 
 ## Epic 优先级建议
 1. Epic 1：认证与授权基础

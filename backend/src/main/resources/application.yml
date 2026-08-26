@@ -119,7 +119,6 @@ notepia:
     sensitive-words-location: ${SENSITIVE_WORDS_LOCATION:classpath:compliance/sensitive-words.txt}
     split-character-map-location: ${SPLIT_CHARACTER_MAP_LOCATION:classpath:compliance/split-character-map.txt}
     variant-character-map-location: ${VARIANT_CHARACTER_MAP_LOCATION:classpath:compliance/variant-character-map.txt}
-    pinyin-confirmation-rules-location: ${PINYIN_CONFIRMATION_RULES_LOCATION:classpath:compliance/pinyin-confirmation-rules.txt}
     min-pinyin-keyword-length: ${MIN_PINYIN_KEYWORD_LENGTH:5}
     chunk-size: ${COMPLIANCE_CHUNK_SIZE:8192}
     scan-timeout: ${COMPLIANCE_SCAN_TIMEOUT:500ms}

@@ -30,10 +30,6 @@ public class ContentComplianceProperties {
     private Resource variantCharacterMapLocation =
             new ClassPathResource("compliance/variant-character-map.txt");
 
-    @NotNull
-    private Resource pinyinConfirmationRulesLocation =
-            new ClassPathResource("compliance/pinyin-confirmation-rules.txt");
-
     @Min(3)
     @Max(64)
     private int minPinyinKeywordLength = 5;
