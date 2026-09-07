@@ -8,7 +8,7 @@ import java.util.*;
  * 构建分两个阶段：
  * 1. 将所有关键词插入 Trie，末尾节点标记 isOutput = true。
  * 2. BFS 逐层计算 fail 指针（最长真后缀对应节点），
- *    并将后缀链上的输出状态向当前节点传播。
+ * 并将后缀链上的输出状态向当前节点传播。
  * <p>
  * 实例构建完成后只读，可被多个请求线程复用。
  */
@@ -21,9 +21,9 @@ public final class SensitiveWordMatcher {
      * <p>
      * children：字符到子节点的映射，构成 Trie 的转移边。
      * fail：失败指针，指向当前路径字符串的最长真后缀所在节点；
-     *       匹配失败时沿 fail 链回退，等价于 KMP 的 next 数组。
+     * 匹配失败时沿 fail 链回退，等价于 KMP 的 next 数组。
      * isOutput：当前节点是否为某个关键词的终态；
-     *           通过后缀链传播，也包含以当前位置结尾的更短关键词。
+     * 通过后缀链传播，也包含以当前位置结尾的更短关键词。
      */
     private static final class TrieNode {
         final Map<Character, TrieNode> children = new HashMap<>();
@@ -37,9 +37,9 @@ public final class SensitiveWordMatcher {
 
     public SensitiveWordMatcher(Collection<String> rawKeywords) {
         Set<String> keywords = normalizeKeywords(rawKeywords);
-        this.empty     = keywords.isEmpty();
+        this.empty = keywords.isEmpty();
         this.wordCount = keywords.size();
-        this.root      = buildAuto(keywords);
+        this.root = buildAuto(keywords);
     }
 
     /**
@@ -125,7 +125,7 @@ public final class SensitiveWordMatcher {
         while (!queue.isEmpty()) {
             TrieNode node = queue.poll();
             for (Map.Entry<Character, TrieNode> entry : node.children.entrySet()) {
-                char     c     = entry.getKey();
+                char c = entry.getKey();
                 TrieNode child = entry.getValue();
 
                 // 从 node.fail 出发，沿 fail 链找可以用 c 延伸的最长真后缀节点
