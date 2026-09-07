@@ -18,6 +18,7 @@
 3. [markdown-import.md](./markdown-import.md)
 4. [ai-chat.md](./ai-chat.md)
 5. [admin-console.md](./admin-console.md)
+6. [story-9.2-agent-migration-prd.md](./story-9.2-agent-migration-prd.md)
 
 ## 范围原则
 - 优先完成最小可运行、可演示闭环。

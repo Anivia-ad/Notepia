@@ -19,7 +19,8 @@
 4. [auth-and-rbac.md](./auth-and-rbac.md)
 5. [data-model.md](./data-model.md)
 6. [agent-service.md](./agent-service.md) — Epic 9 Python Agent 服务架构与内部边界（Story 9.1 已完成）
-7. [testing.md](./testing.md)
+7. [story-9.2-agent-migration-technical-design.md](./story-9.2-agent-migration-technical-design.md) — Story 9.2 技术选型、任务拆解与逐步验收
+8. [testing.md](./testing.md)
 
 ## 本目录承载内容
 - 系统边界与当前仓库形态
