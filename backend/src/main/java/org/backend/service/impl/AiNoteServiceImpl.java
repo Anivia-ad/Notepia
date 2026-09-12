@@ -13,6 +13,11 @@ import org.backend.mapper.AiChatSessionMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.AiMindmapService;
 import org.backend.service.AiNoteService;
+import org.backend.service.AgentClient;
+import org.backend.service.AgentClientException;
+import org.backend.service.AgentEvent;
+import org.backend.service.AgentRequestFactory;
+import org.backend.config.AgentServiceProperties;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
 import org.springframework.ai.chat.client.ChatClient;
@@ -25,13 +30,13 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.backend.constant.MessageConstant.*;
 
 @Slf4j
 @Service
 public class AiNoteServiceImpl implements AiNoteService {
-    private static final int MEMORY_MESSAGE_LIMIT = 12;
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
     private static final String STATUS_SUCCESS = SUCCESS;
@@ -55,6 +60,15 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     @Autowired
     private NoteMapper noteMapper;
+
+    @Autowired(required = false)
+    private AgentClient agentClient;
+
+    @Autowired(required = false)
+    private AgentRequestFactory agentRequestFactory;
+
+    @Autowired(required = false)
+    private AgentServiceProperties agentProperties;
 
     private final ChatClient chatClient;
     private final AiMindmapService aiMindmapService;
@@ -143,8 +157,9 @@ public class AiNoteServiceImpl implements AiNoteService {
         }
 
         String question = StrUtil.trim(request.getQuestion());
+        int memoryLimit = agentProperties == null ? 12 : agentProperties.getMemoryMessageLimit();
         List<AiChatMessageVO> memoryMessages =
-                aiChatMessageMapper.selectRecentSuccessful(session.getId(), MEMORY_MESSAGE_LIMIT);
+                aiChatMessageMapper.selectRecentSuccessful(session.getId(), memoryLimit);
 
         AiChatMessage userMessage = saveMessage(
                 session.getId(),
@@ -156,18 +171,93 @@ public class AiNoteServiceImpl implements AiNoteService {
         updateSessionAfterMessage(session, buildTitleIfNeeded(session, question), userMessage.getCreateTime());
         String prompt = buildUserPrompt(note, memoryMessages, question);
         StringBuilder assistantAnswer = new StringBuilder();
+        boolean useAgent = agentProperties != null && agentProperties.isEnabled()
+                && agentClient != null && agentRequestFactory != null;
+        if (useAgent) {
+            return streamWithAgent(note, session, memoryMessages, question, assistantAnswer, prompt);
+        }
+        return streamWithSpringAi(session.getId(), prompt, assistantAnswer);
+    }
 
+    private Flux<ServerSentEvent<String>> streamWithAgent(NoteDetailVO note,
+                                                           AiChatSession session,
+                                                           List<AiChatMessageVO> memoryMessages,
+                                                           String question,
+                                                           StringBuilder assistantAnswer,
+                                                           String fallbackPrompt) {
+        org.backend.dto.AgentRunRequest request = agentRequestFactory.create(
+                note, memoryMessages, question, requireCurrentUserId());
+        AtomicBoolean locked = new AtomicBoolean(false);
+        AtomicBoolean fallbackUsed = new AtomicBoolean(false);
+        AtomicBoolean terminalPersisted = new AtomicBoolean(false);
+        log.info("AI agent request started: requestId={}, noteId={}, sessionId={}",
+                request.requestId(), note.getId(), session.getId());
+
+        Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
+                .concatMap(event -> {
+                    if (event.type() == AgentEvent.Type.CHUNK) {
+                        String chunk = event.data() == null ? "" : event.data();
+                        if (!chunk.trim().isEmpty()) locked.set(true);
+                        assistantAnswer.append(chunk);
+                        return Flux.just(chunkEvent(chunk));
+                    }
+                    if (event.type() == AgentEvent.Type.ERROR) {
+                        return Flux.<ServerSentEvent<String>>error(new AgentClientException(
+                                AgentClientException.Category.BUSINESS,
+                                event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
+                    }
+                    if (event.requestId() != null && !request.requestId().equals(event.requestId())) {
+                        return Flux.<ServerSentEvent<String>>error(new AgentClientException(
+                                AgentClientException.Category.PROTOCOL, "agent done requestId mismatch"));
+                    }
+                    if (assistantAnswer.toString().isBlank()) {
+                        return Flux.just(saveAssistantFailedEvent(session.getId(), AI_EMPTY_RESPONSE));
+                    }
+                    terminalPersisted.set(true);
+                    return Flux.just(saveAssistantDoneEvent(session.getId(), assistantAnswer));
+                })
+                .onErrorResume(error -> {
+                    if (error instanceof AgentClientException ace
+                            && ace.getCategory() == AgentClientException.Category.CANCELLED) {
+                        return Flux.empty();
+                    }
+                    boolean infrastructureFailure = !(error instanceof AgentClientException ace)
+                            || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE;
+                    if (!locked.get() && infrastructureFailure && agentProperties.isFallbackEnabled()
+                            && fallbackUsed.compareAndSet(false, true)) {
+                        log.warn("AI agent fallback to Spring AI: requestId={}, reason={}", request.requestId(),
+                                safeError(error));
+                        assistantAnswer.setLength(0);
+                        return streamWithSpringAi(session.getId(), fallbackPrompt, assistantAnswer);
+                    }
+                    if (terminalPersisted.get()) {
+                        return Flux.just(errorEvent(MODEL_ERROR_MESSAGE));
+                    }
+                    return Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE));
+                });
+        return agentFlux;
+    }
+
+    private Flux<ServerSentEvent<String>> streamWithSpringAi(Integer sessionId,
+                                                               String prompt,
+                                                               StringBuilder assistantAnswer) {
         return chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(prompt)
                 .stream()
                 .content()
                 .map(chunk -> {
-                    assistantAnswer.append(chunk);
-                    return chunkEvent(chunk);
+                    if (chunk != null) assistantAnswer.append(chunk);
+                    return chunkEvent(chunk == null ? "" : chunk);
                 })
-                .concatWith(Mono.fromSupplier(() -> saveAssistantDoneEvent(session.getId(), assistantAnswer)))
-                .onErrorResume(ex -> Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE)));
+                .concatWith(Mono.fromSupplier(() -> saveAssistantDoneEvent(sessionId, assistantAnswer)))
+                .onErrorResume(ex -> Flux.just(saveAssistantFailedEvent(
+                        sessionId, assistantAnswer.toString().isBlank() ? MODEL_ERROR_MESSAGE : assistantAnswer.toString())));
+    }
+
+    private String safeError(Throwable error) {
+        if (error instanceof AgentClientException ace) return ace.getCategory().name();
+        return error == null ? "unknown" : error.getClass().getSimpleName();
     }
 
     private ServerSentEvent<String> saveAssistantDoneEvent(Integer sessionId, StringBuilder assistantAnswer) {

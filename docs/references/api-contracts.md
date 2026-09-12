@@ -325,6 +325,7 @@ AI 接口补充说明：
 - 问题为空、问题超过 1000 字符或模型调用失败时返回 `error` 事件；模型失败会保存一条 `status = failed` 的 assistant 历史消息，不会作为后续模型记忆。
 - 后端通过 `NoteMapper.selectById()` 读取笔记内容，不调用详情服务，因此 AI 读取笔记不会递增浏览量。
 - 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 12 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
+- Story 9.2 起可通过 `agent.service.enabled` 选择内部 Python Agent；该选择不改变本节公开路径、请求体或 SSE 事件。Java 仍在助手消息落库后生成 `done.messageId`，首个非空 chunk 发出后不得切换实现。
 - 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
 - 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。
 - 思维导图接口在模型异常、模型返回空结果或笔记内容不足时返回业务失败，由前端 `el-alert` 在面板内提示，不弹全局 toast；后端会剥掉模型可能输出的 ``` 围栏，并在首行不为 `# ` 时自动补一个根节点。

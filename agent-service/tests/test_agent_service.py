@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-
 client = TestClient(app)
 
 REQUEST = {
@@ -61,6 +60,7 @@ def test_stream_returns_mock_sse_events() -> None:
     assert "event: chunk" in response.text
     assert "event: done" in response.text
     assert REQUEST["requestId"] in response.text
+    assert 'data: "模拟回答：已收到当前笔记内容。"' in response.text
 
 
 def test_stream_rejects_invalid_request_id() -> None:
@@ -92,6 +92,36 @@ def test_stream_rejects_empty_note_content() -> None:
     request = {
         **REQUEST,
         "note": {**REQUEST["note"], "content": ""},
+    }
+
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        headers={"Authorization": "Bearer dev-token"},
+        json=request,
+    )
+
+    assert response.status_code == 422
+
+
+def test_stream_rejects_blank_question() -> None:
+    request = {**REQUEST, "currentQuestion": "   "}
+
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        headers={"Authorization": "Bearer dev-token"},
+        json=request,
+    )
+
+    assert response.status_code == 422
+
+
+def test_stream_rejects_history_over_protocol_limit() -> None:
+    request = {
+        **REQUEST,
+        "conversationHistory": [
+            {"role": "user", "content": f"question-{index}"}
+            for index in range(13)
+        ],
     }
 
     response = client.post(

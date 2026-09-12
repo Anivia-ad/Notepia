@@ -106,6 +106,15 @@
 | 8.1 AC 自动机敏感词检测与写入闸门 | done | `SensitiveWordMatcherTest`、`ComplianceTextNormalizerTest`、`ContentComplianceServiceImplTest`、`NoteServiceImplTest`、`CommentServiceImplTest` 覆盖 AC 匹配、Markdown 可见文本、映射 token 统一规范化和三条写路径 | 当前专项回归 |
 | 8.2 内容合规配置重载与运行保障 | done | `AdminContentComplianceControllerTest` 覆盖重载成功、失败信息脱敏、状态响应和匿名/学生/管理员访问；`ContentComplianceServiceImplTest` 覆盖成功重载、失败保留旧 runtime、非法 UTF-8、安全异常、非阻塞状态读取和原子切换 | Controller 4 + Service 8 |
 
+### Epic 9：Python Agent 升级能力
+
+| Story | 状态 | 测试文件 | 用例数 |
+|---|---|---|---:|
+| 9.1 Python Agent 服务基础与内部协议 | done | `agent-service/tests/test_agent_service.py` | 10 |
+| 9.2 Java-Python AI 对话迁移与 SSE 兼容 | review | `AgentRequestFactoryTest`、`AgentClientImplTest`、`AgentSseParserTest`、`AiNoteServiceImplAgentTest`、`agent-service/tests/test_agent_service.py` | Java 16 + Python 10 |
+
+Story 9.2 覆盖请求协议与真实 role、历史/Markdown 限制、跨网络分片 SSE、非法事件、Agent 成功、首 token 前 fallback、首 token 后失败、空答案、取消传播、Python 认证/422 和对外事件兼容。完整 Maven 回归与 Python pytest/Ruff 均已通过；真实登录问答联调因本地无可用测试账号暂缺。
+
 ### 跨 Epic 通用工具
 
 | 文件 | 测试目标 | 用例数 | 被哪些 Epic 间接依赖 |

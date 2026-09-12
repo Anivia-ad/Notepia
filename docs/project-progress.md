@@ -1,6 +1,6 @@
 # 项目进度追踪
 
-> 最后更新：2026-09-07  
+> 最后更新：2026-09-12
 > 当前阶段：课程项目 MVP 已完成，正在推进 Epic 9 Python Agent 升级。
 
 ## 一眼看懂
@@ -12,7 +12,7 @@
 | Epic 9 | 进行中，Story 9.1 已完成 |
 | 当前重点 | Story 9.2 Java-Python AI 对话迁移与 SSE 兼容 |
 | 当前待验收 Story | 无 |
-| 当前工作区 | 有 20 个未提交路径，主要是前端 TSX 迁移和新版 PRD |
+| 当前工作区 | Story 9.2 Java-Python AI 对话迁移实现与测试变更 |
 
 ## Epic 总览
 
@@ -33,13 +33,13 @@
 | Story | 状态 | 已有成果 | 剩余工作 |
 | --- | --- | --- | --- |
 | 9.1 Python Agent 服务基础与内部协议 | 已完成 | FastAPI、Pydantic、服务认证、健康检查、模拟 SSE、自动化测试 | 修复本机 Python 虚拟环境后复跑测试 |
-| 9.2 Java-Python AI 对话迁移与 SSE 兼容 | 准备中 | Java 已有 `AgentRunRequest` 和 `AgentRequestFactory` | Agent HTTP Client、配置开关、SSE 映射、超时、取消、降级和测试 |
+| 9.2 Java-Python AI 对话迁移与 SSE 兼容 | 已实现，评审收口 | Agent Client、配置开关、SSE 映射、首 token fallback、熔断、取消、自动化测试和本地 SSE 联调 | 真实登录问答联调、Resilience4j 替换和生产模型接入留待后续 |
 | 9.3 Agent 工具编排与学习能力扩展 | 待开始 | 已有候选工具和安全边界设计 | 冻结最小工具集，实现白名单、轮次限制、审计和幂等 |
 
 ## 当前代码现实
 
 - 前端只调用 Spring Boot，尚未直接接触 Python Agent。
-- Java 侧 AI 对话仍由 `AiNoteServiceImpl` 直接调用 Spring AI。
+- Java 侧 `AiNoteServiceImpl` 已支持按配置优先调用 Python Agent，并保留 Spring AI 回退。
 - Python Agent 当前只返回模拟 SSE，没有接入真实模型或工具。
 - Java 继续负责 JWT、笔记读取、会话归属、消息持久化和前端 SSE 契约。
 - Python Agent 必须保持无状态，不访问业务数据库，也不解析前端 JWT。
@@ -64,18 +64,15 @@
 | `pnpm test:run` | 通过 | 3 个测试文件，30 个测试通过 |
 | `pnpm type-check` | 通过 | 当前 TSX 改动类型检查通过 |
 | `pnpm build` | 通过 | 构建成功，仍有既有的大 chunk 警告 |
-| Agent pytest / Ruff | 未复跑 | `.venv` 指向已不存在的 Python 运行时 |
-| 后端 Maven 测试 | 未复跑 | Maven Wrapper 当前无法启动，系统未安装 Maven |
+| Agent pytest / Ruff | 通过 | `uv run --group dev pytest -q`：10 passed；`uv run --group dev ruff check .` 通过 |
+| 后端 Maven 测试 | 通过 | `backend/.\mvnw.cmd -q test` 通过；Story 9.2 专项测试单独通过 |
 
 ## 接下来做什么
 
 1. 审查并独立提交当前前端 TSX 与 PRD 改动。
-2. 修复 Agent Python 虚拟环境，复跑 `pytest` 和 `ruff check .`。
-3. 为 Story 9.2 建立独立执行计划和验收清单。
-4. 实现 Java Agent Client，并保持现有前端 API 与 `chunk`、`done`、`error` 事件不变。
-5. 增加实现选择开关、超时、取消传播和首 token 前安全降级。
-6. 补齐 Python 成功、401、422、超时、断连以及 Java SSE 映射回归测试。
-7. Story 9.2 验收后，再冻结 Story 9.3 的最小工具集合。
+2. 补充真实登录问答联调证据（受本地测试账号限制）。
+3. 评估是否在后续稳定性 Story 中将轻量内存熔断器替换为 Resilience4j。
+4. Story 9.2 评审收口后，再冻结 Story 9.3 的最小工具集合。
 
 ## 更新规则
 

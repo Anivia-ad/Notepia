@@ -295,3 +295,10 @@ cd backend
 - Epic 9 总览：`docs/exec-plans/active/campus-notes-mvp-epics-overview.md`
 - 现有 AI 能力：`docs/architecture/backend.md` AI 章节
 - 内容合规集成：`docs/exec-plans/completed/story-8.1-sensitive-word-ac-write-gate.md`
+
+## 7. Story 9.2 当前实现事实
+
+- Java 通过 `AgentClient`/`AgentClientImpl` 使用 WebClient 调用 `/internal/v1/agent/runs/stream`，携带独立 `AGENT_SERVICE_TOKEN`，并在 Java 侧解析跨网络分片 SSE。
+- `agent.service.enabled` 默认关闭；启用后由 `AiNoteServiceImpl` 负责首个非空 token 状态机，首 token 前最多降级一次到 Spring AI，首 token 后禁止切换。
+- Agent 请求的用户角色来自 `UserContextHolder`，笔记正文在 Java 侧截断，记忆窗口由 `agent.service.memory-message-limit` 配置且上限为 12。
+- 对外 `chunk`/`done`/`error` 事件、消息落库和会话归属仍由 Java 负责；Python 服务保持无状态且不访问业务数据库。

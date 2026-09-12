@@ -65,6 +65,13 @@ class AgentRunRequest(BaseModel):
             raise ValueError("requestId must be a valid UUID string") from exception
         return v
 
+    @field_validator("current_question")
+    @classmethod
+    def validate_question(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("currentQuestion must not be blank")
+        return v
+
     model_config = {"populate_by_name": True}
 
 
