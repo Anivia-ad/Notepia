@@ -1,4 +1,3 @@
-import uuid
 from typing import Annotated
 
 from pydantic import BaseModel, Field, field_validator
@@ -14,10 +13,7 @@ class UserContext(BaseModel):
 
 
 class NoteContext(BaseModel):
-    note_id: int = Field(..., alias="noteId")
-    title: NonEmptyText
-    course_name: str = Field(..., alias="courseName")
-    content: NonEmptyText
+    content: Annotated[str, Field(..., min_length=1)]
 
     model_config = {"populate_by_name": True}
 
@@ -28,13 +24,13 @@ class ConversationMessage(BaseModel):
 
 
 class AgentRunRequest(BaseModel):
-    request_id: str = Field(..., alias="requestId")
+    session_id: int = Field(..., alias="sessionId")
     user: UserContext
     note: NoteContext
     conversation_history: list[ConversationMessage] = Field(
         default_factory=list,
         alias="conversationHistory",
-        max_length=12,
+        max_length=10,
     )
 
     current_question: str = Field(
@@ -43,27 +39,6 @@ class AgentRunRequest(BaseModel):
         min_length=1,
         max_length=1000,
     )
-
-    allowed_tools: list[str] = Field(
-        ...,
-        alias="allowedTools",
-        min_length=1,
-    )
-
-    prompt_version: str = Field(
-        ...,
-        alias="promptVersion",
-        min_length=1,
-    )
-
-    @field_validator("request_id")
-    @classmethod
-    def validate_request_id(cls, v: str) -> str:
-        try:
-            uuid.UUID(v)
-        except ValueError as exception:
-            raise ValueError("requestId must be a valid UUID string") from exception
-        return v
 
     @field_validator("current_question")
     @classmethod
