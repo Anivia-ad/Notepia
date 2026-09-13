@@ -38,7 +38,7 @@ class AiNoteServiceImplAgentTest {
     private final NoteMapper noteMapper = mock(NoteMapper.class);
     private final AgentClient agentClient = mock(AgentClient.class);
     private final AgentServiceProperties properties = new AgentServiceProperties();
-    private final AgentRequestFactory requestFactory = new AgentRequestFactory(properties);
+    private final AgentRequestFactory requestFactory = new AgentRequestFactory();
     private AiNoteServiceImpl service;
 
     @BeforeEach
@@ -60,7 +60,7 @@ class AiNoteServiceImplAgentTest {
         when(sessionMapper.selectByIdForUser(9, 3, 7)).thenReturn(session);
         when(noteMapper.selectById(3)).thenReturn(
                 new NoteDetailVO(3, "title", "# note", 4, "course", 7, "user", 0, null, null));
-        when(messageMapper.selectRecentSuccessful(9, 12)).thenReturn(List.of());
+        when(messageMapper.selectRecentSuccessful(9, 10)).thenReturn(List.of());
         when(sessionMapper.updateAfterMessage(any(), any(), any(), any())).thenReturn(1);
         AtomicInteger ids = new AtomicInteger(100);
         when(messageMapper.insert(any())).thenAnswer(invocation -> {
@@ -77,10 +77,8 @@ class AiNoteServiceImplAgentTest {
 
     @Test
     void agentSuccessMapsChunksAndPersistsOnceBeforeDone() {
-        when(agentClient.stream(any())).thenAnswer(invocation -> {
-            String requestId = invocation.<org.backend.dto.AgentRunRequest>getArgument(0).requestId();
-            return Flux.just(AgentEvent.chunk("first"), AgentEvent.chunk("second"), AgentEvent.done(requestId));
-        });
+        when(agentClient.stream(any())).thenReturn(
+                Flux.just(AgentEvent.chunk("first"), AgentEvent.chunk("second"), AgentEvent.done()));
 
         List<ServerSentEvent<String>> events = chat().collectList().block();
 
@@ -124,11 +122,9 @@ class AiNoteServiceImplAgentTest {
     @Test
     void doneWithoutAnswerReturnsErrorAndDoesNotPersistSuccess() {
         properties.setFallbackEnabled(false);
-        when(agentClient.stream(any())).thenAnswer(invocation -> Flux.just(AgentEvent.done(
-                invocation.<org.backend.dto.AgentRunRequest>getArgument(0).requestId())));
+        when(agentClient.stream(any())).thenReturn(Flux.just(AgentEvent.done()));
 
         List<ServerSentEvent<String>> events = chat().collectList().block();
-
         assertNotNull(events);
         assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
         verify(messageMapper, times(2)).insert(any());

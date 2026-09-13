@@ -4,12 +4,5 @@ agent:
     enabled: ${AGENT_SERVICE_ENABLED:false}
     url: ${AGENT_SERVICE_URL:http://localhost:8001}
     token: ${AGENT_SERVICE_TOKEN:}
-    connect-timeout: ${AGENT_SERVICE_CONNECT_TIMEOUT:3s}
-    response-timeout: ${AGENT_SERVICE_RESPONSE_TIMEOUT:60s}
+    response-timeout: ${AGENT_SERVICE_TIMEOUT:60s}
     fallback-enabled: ${AGENT_SERVICE_FALLBACK_ENABLED:true}
-    memory-message-limit: ${AGENT_MEMORY_MESSAGE_LIMIT:12}
-    prompt-version: ${AI_PROMPT_VERSION:v2-grounding}
-    circuit-breaker:
-      failure-threshold: ${AGENT_CB_FAILURE_THRESHOLD:5}
-      wait-duration: ${AGENT_CB_WAIT_DURATION:30s}
-      half-open-max-calls: ${AGENT_CB_HALF_OPEN_MAX_CALLS:1}

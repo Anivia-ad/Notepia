@@ -5,18 +5,11 @@ from app.main import app
 client = TestClient(app)
 
 REQUEST = {
-    "requestId": "550e8400-e29b-41d4-a716-446655440000",
+    "sessionId": 9,
     "user": {"userId": 1, "role": 0},
-    "note": {
-        "noteId": 10,
-        "title": "数据结构",
-        "courseName": "算法基础",
-        "content": "# 栈和队列",
-    },
+    "note": {"content": "# 栈和队列"},
     "conversationHistory": [],
     "currentQuestion": "栈是什么？",
-    "allowedTools": ["summarize"],
-    "promptVersion": "v1",
 }
 
 
@@ -59,12 +52,12 @@ def test_stream_returns_mock_sse_events() -> None:
     assert response.headers["content-type"].startswith("text/event-stream")
     assert "event: chunk" in response.text
     assert "event: done" in response.text
-    assert REQUEST["requestId"] in response.text
+    assert "data: {}" in response.text
     assert 'data: "模拟回答：已收到当前笔记内容。"' in response.text
 
 
-def test_stream_rejects_invalid_request_id() -> None:
-    request = {**REQUEST, "requestId": "not-a-uuid"}
+def test_stream_rejects_missing_session_id() -> None:
+    request = {key: value for key, value in REQUEST.items() if key != "sessionId"}
 
     response = client.post(
         "/internal/v1/agent/runs/stream",
@@ -73,19 +66,7 @@ def test_stream_rejects_invalid_request_id() -> None:
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["body", "requestId"]
-
-
-def test_stream_rejects_empty_allowed_tools() -> None:
-    request = {**REQUEST, "allowedTools": []}
-
-    response = client.post(
-        "/internal/v1/agent/runs/stream",
-        headers={"Authorization": "Bearer dev-token"},
-        json=request,
-    )
-
-    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "sessionId"]
 
 
 def test_stream_rejects_empty_note_content() -> None:
@@ -120,7 +101,7 @@ def test_stream_rejects_history_over_protocol_limit() -> None:
         **REQUEST,
         "conversationHistory": [
             {"role": "user", "content": f"question-{index}"}
-            for index in range(13)
+            for index in range(11)
         ],
     }
 

@@ -19,12 +19,12 @@ async def stream_agent_run(
 ) -> StreamingResponse:
     async def events():
         try:
-            logger.info("agent requestId=%s started", request.request_id)
+            logger.info("agent sessionId=%s started", request.session_id)
             yield 'event: chunk\ndata: "模拟回答：已收到当前笔记内容。"\n\n'
             yield 'event: chunk\ndata: "当前服务处于模拟模式。"\n\n'
-            yield (f'event: done\ndata: {{"requestId":"{request.request_id}"}}\n\n')
+            yield 'event: done\ndata: {}\n\n'
         finally:
-            logger.info("agent requestId=%s stream closed", request.request_id)
+            logger.info("agent sessionId=%s stream closed", request.session_id)
 
     return StreamingResponse(
         events(),

@@ -13,18 +13,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class AgentSseParserTest {
 
     @Test
-    void parsesEventsSplitAcrossArbitraryCrLfBoundaries() {
+    void parsesEventsSplitAcrossArbitraryBoundaries() {
         AgentClientImpl.SseParser parser = new AgentClientImpl.SseParser(new ObjectMapper());
         List<AgentEvent> events = new ArrayList<>();
 
         events.addAll(parser.feed("event: chu"));
-        events.addAll(parser.feed("nk\r"));
-        events.addAll(parser.feed("\ndata: \"你"));
-        events.addAll(parser.feed("好\"\r\n\r"));
-        events.addAll(parser.feed("\nevent: done\ndata: {\"requestId\":\"id-1\"}\n\n"));
+        events.addAll(parser.feed("nk\ndata: \"你好\"\n\n"));
+        events.addAll(parser.feed("event: done\ndata: {}\n\n"));
         parser.finish().blockLast();
 
-        assertEquals(List.of(AgentEvent.chunk("你好"), AgentEvent.done("id-1")), events);
+        assertEquals(List.of(AgentEvent.chunk("你好"), AgentEvent.done()), events);
     }
 
     @Test
@@ -44,7 +42,7 @@ class AgentSseParserTest {
         assertProtocolError("event: chunk\ndata: {bad}\n\n");
 
         AgentClientImpl.SseParser parser = new AgentClientImpl.SseParser(new ObjectMapper());
-        parser.feed("event: done\ndata: {\"requestId\":\"id-1\"}\n\n");
+        parser.feed("event: done\ndata: {}\n\n");
         assertThrows(AgentClientException.class,
                 () -> parser.feed("event: chunk\ndata: \"late\"\n\n"));
     }

@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AiChatRequest;
 import org.backend.entity.AiChatMessage;
 import org.backend.entity.AiChatSession;
@@ -11,13 +12,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.AiChatMessageMapper;
 import org.backend.mapper.AiChatSessionMapper;
 import org.backend.mapper.NoteMapper;
-import org.backend.service.AiMindmapService;
-import org.backend.service.AiNoteService;
-import org.backend.service.AgentClient;
-import org.backend.service.AgentClientException;
-import org.backend.service.AgentEvent;
-import org.backend.service.AgentRequestFactory;
-import org.backend.config.AgentServiceProperties;
+import org.backend.service.*;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
 import org.springframework.ai.chat.client.ChatClient;
@@ -155,11 +150,10 @@ public class AiNoteServiceImpl implements AiNoteService {
         if (StrUtil.isNotBlank(validationMessage)) {
             return Flux.just(errorEvent(validationMessage));
         }
-
         String question = StrUtil.trim(request.getQuestion());
-        int memoryLimit = agentProperties == null ? 12 : agentProperties.getMemoryMessageLimit();
+
         List<AiChatMessageVO> memoryMessages =
-                aiChatMessageMapper.selectRecentSuccessful(session.getId(), memoryLimit);
+                aiChatMessageMapper.selectRecentSuccessful(session.getId(), 10);
 
         AiChatMessage userMessage = saveMessage(
                 session.getId(),
@@ -180,18 +174,17 @@ public class AiNoteServiceImpl implements AiNoteService {
     }
 
     private Flux<ServerSentEvent<String>> streamWithAgent(NoteDetailVO note,
-                                                           AiChatSession session,
-                                                           List<AiChatMessageVO> memoryMessages,
-                                                           String question,
-                                                           StringBuilder assistantAnswer,
-                                                           String fallbackPrompt) {
+                                                          AiChatSession session,
+                                                          List<AiChatMessageVO> memoryMessages,
+                                                          String question,
+                                                          StringBuilder assistantAnswer,
+                                                          String fallbackPrompt) {
         org.backend.dto.AgentRunRequest request = agentRequestFactory.create(
-                note, memoryMessages, question, requireCurrentUserId());
+                note, memoryMessages, question, requireCurrentUserId(), session.getId());
         AtomicBoolean locked = new AtomicBoolean(false);
         AtomicBoolean fallbackUsed = new AtomicBoolean(false);
         AtomicBoolean terminalPersisted = new AtomicBoolean(false);
-        log.info("AI agent request started: requestId={}, noteId={}, sessionId={}",
-                request.requestId(), note.getId(), session.getId());
+        log.info("AI agent request started: sessionId={}, noteId={}", session.getId(), note.getId());
 
         Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
                 .concatMap(event -> {
@@ -203,12 +196,8 @@ public class AiNoteServiceImpl implements AiNoteService {
                     }
                     if (event.type() == AgentEvent.Type.ERROR) {
                         return Flux.<ServerSentEvent<String>>error(new AgentClientException(
-                                AgentClientException.Category.BUSINESS,
+                                AgentClientException.Category.PROTOCOL,
                                 event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
-                    }
-                    if (event.requestId() != null && !request.requestId().equals(event.requestId())) {
-                        return Flux.<ServerSentEvent<String>>error(new AgentClientException(
-                                AgentClientException.Category.PROTOCOL, "agent done requestId mismatch"));
                     }
                     if (assistantAnswer.toString().isBlank()) {
                         return Flux.just(saveAssistantFailedEvent(session.getId(), AI_EMPTY_RESPONSE));
@@ -217,15 +206,11 @@ public class AiNoteServiceImpl implements AiNoteService {
                     return Flux.just(saveAssistantDoneEvent(session.getId(), assistantAnswer));
                 })
                 .onErrorResume(error -> {
-                    if (error instanceof AgentClientException ace
-                            && ace.getCategory() == AgentClientException.Category.CANCELLED) {
-                        return Flux.empty();
-                    }
                     boolean infrastructureFailure = !(error instanceof AgentClientException ace)
                             || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE;
                     if (!locked.get() && infrastructureFailure && agentProperties.isFallbackEnabled()
                             && fallbackUsed.compareAndSet(false, true)) {
-                        log.warn("AI agent fallback to Spring AI: requestId={}, reason={}", request.requestId(),
+                        log.warn("AI agent fallback to Spring AI: sessionId={}, reason={}", session.getId(),
                                 safeError(error));
                         assistantAnswer.setLength(0);
                         return streamWithSpringAi(session.getId(), fallbackPrompt, assistantAnswer);
@@ -239,8 +224,8 @@ public class AiNoteServiceImpl implements AiNoteService {
     }
 
     private Flux<ServerSentEvent<String>> streamWithSpringAi(Integer sessionId,
-                                                               String prompt,
-                                                               StringBuilder assistantAnswer) {
+                                                             String prompt,
+                                                             StringBuilder assistantAnswer) {
         return chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(prompt)

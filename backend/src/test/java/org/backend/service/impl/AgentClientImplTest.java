@@ -27,7 +27,7 @@ class AgentClientImplTest {
     @Test
     void mapsAuthenticatedHttpSseResponse() {
         server = HttpServer.create().port(0).handle((request, response) -> response.sendString(
-                Flux.just("event: chunk\ndata: \"one\"\n\n", "event: done\ndata: {\"requestId\":\"req\"}\n\n"))
+                Flux.just("event: chunk\ndata: \"one\"\n\nevent: done\ndata: {}\n\n"))
         ).bindNow();
         AgentServiceProperties properties = properties(server.port());
         AgentClientImpl client = new AgentClientImpl(WebClient.builder(), properties, new ObjectMapper());
@@ -35,7 +35,7 @@ class AgentClientImplTest {
         List<AgentEvent> events = client.stream(request()).collectList().block();
 
         assertNotNull(events);
-        assertEquals(List.of(AgentEvent.chunk("one"), AgentEvent.done("req")), events);
+        assertEquals(List.of(AgentEvent.chunk("one"), AgentEvent.done()), events);
     }
 
     @Test
@@ -58,8 +58,7 @@ class AgentClientImplTest {
     }
 
     private AgentRunRequest request() {
-        return new AgentRunRequest("req", new AgentRunRequest.UserContext(1, 0),
-                new AgentRunRequest.NoteContext(1, "title", "course", "content"),
-                List.of(), "question", List.of("summarize"), "v2");
+        return new AgentRunRequest(9L, new AgentRunRequest.UserContext(1, 0),
+                new AgentRunRequest.NoteContext("content"), List.of(), "question");
     }
 }

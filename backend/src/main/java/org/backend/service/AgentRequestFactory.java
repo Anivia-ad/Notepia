@@ -5,10 +5,8 @@ import org.backend.vo.AiChatMessageVO;
 import org.backend.vo.NoteDetailVO;
 import org.backend.utils.UserContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Builds the internal request sent to the Python agent service.
@@ -19,56 +17,40 @@ public class AgentRequestFactory {
     private static final int NOTE_CONTENT_SOFT_LIMIT = 10000;
     private static final int NOTE_CONTENT_HARD_LIMIT = 12000;
     private static final int TRUNCATION_LOOKBACK = 2000;
-    private final org.backend.config.AgentServiceProperties properties;
-
-    public AgentRequestFactory() {
-        this.properties = null;
-    }
-
-    @Autowired
-    public AgentRequestFactory(org.backend.config.AgentServiceProperties properties) {
-        this.properties = properties;
-    }
+    private static final int MEMORY_MESSAGE_LIMIT = 10;
 
     public AgentRunRequest create(
             NoteDetailVO note,
             List<AiChatMessageVO> memoryMessages,
             String question,
-            Integer userId
+            Integer userId,
+            Integer sessionId
     ) {
-        List<AgentRunRequest.ConversationMessage> history =
-                memoryMessages == null
-                        ? List.of()
-                        : memoryMessages.stream()
-                        .map(message -> new AgentRunRequest.ConversationMessage(
-                                message.getRole(),
-                                message.getContent()
-                        ))
-                        .toList();
+        List<AgentRunRequest.ConversationMessage> history = memoryMessages == null
+                ? List.of()
+                : memoryMessages.stream()
+                .map(message -> new AgentRunRequest.ConversationMessage(
+                        message.getRole(),
+                        message.getContent()
+                ))
+                .toList();
 
-        Integer role = UserContextHolder.getRole();
+        if (history.size() > MEMORY_MESSAGE_LIMIT) {
+            history = history.subList(history.size() - MEMORY_MESSAGE_LIMIT, history.size());
+        }
+
         String content = note.getContent();
         if (content != null && content.length() > NOTE_CONTENT_SOFT_LIMIT) {
             content = truncateMarkdownForPrompt(content) + org.backend.constant.MessageConstant.AI_NOTE_TRUNCATED_SUFFIX;
         }
-        int memoryLimit = properties == null ? 12 : properties.getMemoryMessageLimit();
-        if (history.size() > memoryLimit) {
-            history = history.subList(Math.max(0, history.size() - memoryLimit), history.size());
-        }
+
+        Integer role = UserContextHolder.getRole();
         return new AgentRunRequest(
-                UUID.randomUUID().toString(),
+                sessionId.longValue(),
                 new AgentRunRequest.UserContext(userId, role == null ? 0 : role),
-                new AgentRunRequest.NoteContext(
-                        note.getId(),
-                        note.getTitle(),
-                        note.getCourseName(),
-                        content
-                ),
+                new AgentRunRequest.NoteContext(content),
                 history,
-                question,
-                List.of("summarize"),
-                properties == null || properties.getPromptVersion() == null
-                        ? "v2-grounding" : properties.getPromptVersion()
+                question
         );
     }
 

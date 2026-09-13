@@ -18,7 +18,6 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.beans.factory.annotation.Autowired;
 import io.netty.channel.ChannelOption;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.SignalType;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -30,7 +29,6 @@ public class AgentClientImpl implements AgentClient {
     private final WebClient webClient;
     private final AgentServiceProperties properties;
     private final ObjectMapper objectMapper;
-    private final AgentCircuitBreaker circuitBreaker;
 
     @Autowired
     public AgentClientImpl(AgentServiceProperties properties) {
@@ -38,9 +36,8 @@ public class AgentClientImpl implements AgentClient {
     }
 
     AgentClientImpl(WebClient.Builder builder, AgentServiceProperties properties, ObjectMapper objectMapper) {
-        int connectTimeoutMillis = (int) Math.max(1, properties.getConnectTimeout().toMillis());
         HttpClient httpClient = HttpClient.create()
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectTimeoutMillis)
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)
                 .responseTimeout(properties.getResponseTimeout());
         this.webClient = builder
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
@@ -48,15 +45,11 @@ public class AgentClientImpl implements AgentClient {
                 .build();
         this.properties = properties;
         this.objectMapper = objectMapper;
-        this.circuitBreaker = new AgentCircuitBreaker(properties);
     }
+
 
     @Override
     public Flux<AgentEvent> stream(AgentRunRequest request) {
-        if (!circuitBreaker.tryAcquire()) {
-            return Flux.error(new AgentClientException(AgentClientException.Category.INFRASTRUCTURE,
-                    "agent circuit breaker is open"));
-        }
         String token = properties.getToken();
         Flux<AgentEvent> response = webClient.post()
                 .uri("/internal/v1/agent/runs/stream")
@@ -93,19 +86,7 @@ public class AgentClientImpl implements AgentClient {
             response = response.timeout(timeout, Flux.error(new AgentClientException(
                     AgentClientException.Category.INFRASTRUCTURE, "agent response timed out")));
         }
-        return response
-                .doOnComplete(circuitBreaker::recordSuccess)
-                .doOnError(error -> {
-                    if (!(error instanceof AgentClientException ace)
-                            || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE) {
-                        circuitBreaker.recordFailure();
-                    }
-                })
-                .doFinally(signal -> {
-                    if (signal == SignalType.CANCEL) {
-                        circuitBreaker.releasePermit();
-                    }
-                });
+        return response;
     }
 
     private String decode(DataBuffer dataBuffer) {
@@ -207,13 +188,27 @@ public class AgentClientImpl implements AgentClient {
                 case "chunk" -> AgentEvent.chunk(parseText(data));
                 case "error" -> AgentEvent.error(parseText(data));
                 case "done" -> {
+                    validateDone(data);
                     doneSeen = true;
-                    yield AgentEvent.done(parseRequestId(data));
+                    yield AgentEvent.done();
                 }
                 default -> throw new AgentClientException(AgentClientException.Category.PROTOCOL,
                         "unknown agent SSE event");
             };
         }
+
+        private void validateDone(String data) {
+            try {
+                JsonNode node = mapper.readTree(data);
+                if (node == null || !node.isObject()) {
+                    throw new IllegalArgumentException();
+                }
+            } catch (Exception exception) {
+                throw new AgentClientException(AgentClientException.Category.PROTOCOL,
+                        "invalid agent done event", exception);
+            }
+        }
+
 
         private String parseText(String data) {
             try {
@@ -228,52 +223,6 @@ public class AgentClientImpl implements AgentClient {
             }
         }
 
-        private String parseRequestId(String data) {
-            try {
-                JsonNode node = mapper.readTree(data);
-                if (node == null || !node.isObject() || node.path("requestId").asText().isBlank()) {
-                    throw new IllegalArgumentException();
-                }
-                return node.path("requestId").asText();
-            } catch (Exception e) {
-                throw new AgentClientException(AgentClientException.Category.PROTOCOL,
-                        "invalid agent done event", e);
-            }
-        }
     }
 
-    static final class AgentCircuitBreaker {
-        private final AgentServiceProperties properties;
-        private int failures;
-        private long openedAt;
-        private int halfOpenCalls;
-
-        AgentCircuitBreaker(AgentServiceProperties properties) { this.properties = properties; }
-
-        synchronized boolean tryAcquire() {
-            if (openedAt == 0) return true;
-            long wait = properties.getCircuitBreaker().getWaitDuration().toMillis();
-            if (System.currentTimeMillis() - openedAt < wait) return false;
-            int max = Math.max(1, properties.getCircuitBreaker().getHalfOpenMaxCalls());
-            if (halfOpenCalls >= max) return false;
-            halfOpenCalls++;
-            return true;
-        }
-
-        synchronized void recordSuccess() {
-            failures = 0;
-            openedAt = 0;
-            halfOpenCalls = 0;
-        }
-
-        synchronized void recordFailure() {
-            if (halfOpenCalls > 0) halfOpenCalls--;
-            failures++;
-            if (failures >= Math.max(1, properties.getCircuitBreaker().getFailureThreshold())) openedAt = System.currentTimeMillis();
-        }
-
-        synchronized void releasePermit() {
-            if (halfOpenCalls > 0) halfOpenCalls--;
-        }
-    }
 }

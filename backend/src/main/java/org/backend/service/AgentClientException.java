@@ -1,7 +1,7 @@
 package org.backend.service;
 
 public class AgentClientException extends RuntimeException {
-    public enum Category { AUTHENTICATION, PROTOCOL, INFRASTRUCTURE, BUSINESS, CANCELLED }
+    public enum Category { AUTHENTICATION, PROTOCOL, INFRASTRUCTURE }
 
     private final Category category;
 

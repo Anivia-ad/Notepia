@@ -6,13 +6,11 @@ import java.util.List;
 
 
 public record AgentRunRequest(
-        String requestId,
+        Long sessionId,
         UserContext user,
         NoteContext note,
         List<ConversationMessage> conversationHistory,
-        String currentQuestion,
-        List<String> allowedTools,
-        String promptVersion
+        String currentQuestion
 ) {
     public record UserContext(
             @JsonProperty("userId")
@@ -21,14 +19,7 @@ public record AgentRunRequest(
     ) {
     }
 
-    public record NoteContext(
-            @JsonProperty("noteId")
-            Integer noteId,
-            String title,
-            @JsonProperty("courseName")
-            String courseName,
-            String content
-    ) {
+    public record NoteContext(String content) {
     }
 
     public record ConversationMessage(
