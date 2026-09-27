@@ -184,7 +184,8 @@ public class AiNoteServiceImpl implements AiNoteService {
         AtomicBoolean locked = new AtomicBoolean(false);
         AtomicBoolean fallbackUsed = new AtomicBoolean(false);
         AtomicBoolean terminalPersisted = new AtomicBoolean(false);
-        log.info("AI agent request started: sessionId={}, noteId={}", session.getId(), note.getId());
+        log.info("AI agent request started: requestId={}, sessionId={}, noteId={}",
+                request.requestId(), session.getId(), note.getId());
 
         Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
                 .concatMap(event -> {
@@ -210,7 +211,8 @@ public class AiNoteServiceImpl implements AiNoteService {
                             || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE;
                     if (!locked.get() && infrastructureFailure && agentProperties.isFallbackEnabled()
                             && fallbackUsed.compareAndSet(false, true)) {
-                        log.warn("AI agent fallback to Spring AI: sessionId={}, reason={}", session.getId(),
+                        log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
+                                request.requestId(), session.getId(),
                                 safeError(error));
                         assistantAnswer.setLength(0);
                         return streamWithSpringAi(session.getId(), fallbackPrompt, assistantAnswer);

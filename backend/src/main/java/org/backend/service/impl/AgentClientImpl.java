@@ -2,27 +2,27 @@ package org.backend.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.netty.channel.ChannelOption;
 import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AgentRunRequest;
 import org.backend.service.AgentClient;
 import org.backend.service.AgentClientException;
 import org.backend.service.AgentEvent;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferUtils;
-import reactor.netty.http.client.HttpClient;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
-import org.springframework.beans.factory.annotation.Autowired;
-import io.netty.channel.ChannelOption;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
+import reactor.netty.http.client.HttpClient;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.nio.charset.StandardCharsets;
 
 @Service
 public class AgentClientImpl implements AgentClient {
@@ -173,7 +173,7 @@ public class AgentClientImpl implements AgentClient {
                 if (line.startsWith("event:")) frameEvent = line.substring(6).trim();
                 else if (line.startsWith("data:")) frameData.add(line.substring(5).stripLeading());
                 else throw new AgentClientException(AgentClientException.Category.PROTOCOL,
-                        "malformed agent SSE line");
+                            "malformed agent SSE line");
             }
             if (frameEvent == null || frameData.isEmpty()) {
                 throw new AgentClientException(AgentClientException.Category.PROTOCOL,

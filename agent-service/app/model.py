@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -13,6 +14,9 @@ class UserContext(BaseModel):
 
 
 class NoteContext(BaseModel):
+    note_id: int = Field(..., alias="noteId")
+    title: str
+    course_name: str = Field(..., alias="courseName")
     content: Annotated[str, Field(..., min_length=1)]
 
     model_config = {"populate_by_name": True}
@@ -24,6 +28,7 @@ class ConversationMessage(BaseModel):
 
 
 class AgentRunRequest(BaseModel):
+    request_id: UUID = Field(..., alias="requestId")
     session_id: int = Field(..., alias="sessionId")
     user: UserContext
     note: NoteContext
@@ -39,6 +44,8 @@ class AgentRunRequest(BaseModel):
         min_length=1,
         max_length=1000,
     )
+    allowed_tools: list[str] = Field(..., alias="allowedTools")
+    prompt_version: str = Field(..., alias="promptVersion", min_length=1)
 
     @field_validator("current_question")
     @classmethod

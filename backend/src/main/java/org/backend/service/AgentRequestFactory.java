@@ -8,6 +8,7 @@ import org.backend.utils.UserContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Builds the internal request sent to the Python agent service.
@@ -17,6 +18,7 @@ public class AgentRequestFactory {
 
     private static final int NOTE_CONTENT_SOFT_LIMIT = 10000;
     private static final int MEMORY_MESSAGE_LIMIT = 10;
+    private static final String PROMPT_VERSION = "v2-grounding";
 
     public AgentRunRequest create(
             NoteDetailVO note,
@@ -46,11 +48,15 @@ public class AgentRequestFactory {
 
         Integer role = UserContextHolder.getRole();
         return new AgentRunRequest(
+                UUID.randomUUID(),
                 sessionId.longValue(),
                 new AgentRunRequest.UserContext(userId, role == null ? 0 : role),
-                new AgentRunRequest.NoteContext(content),
+                new AgentRunRequest.NoteContext(
+                        note.getId(), note.getTitle(), note.getCourseName(), content),
                 history,
-                question
+                question,
+                List.of(),
+                PROMPT_VERSION
         );
     }
 
