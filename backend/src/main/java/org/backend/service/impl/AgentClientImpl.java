@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class AgentClientImpl implements AgentClient {
@@ -55,6 +56,7 @@ public class AgentClientImpl implements AgentClient {
     @Override
     public Flux<AgentEvent> stream(AgentRunRequest request) {
         String token = properties.getToken();
+        AtomicReference<SseParser> parserReference = new AtomicReference<>();
         Flux<AgentEvent> response = webClient.post()
                 .uri("/internal/v1/agent/runs/stream")
                 .header(HttpHeaders.AUTHORIZATION, token == null || token.isBlank() ? "" : "Bearer " + token)
@@ -80,14 +82,23 @@ public class AgentClientImpl implements AgentClient {
                                 "agent service returned unexpected status"));
                     }
                     SseParser parser = new SseParser(objectMapper);
+                    parserReference.set(parser);
                     return exchange.bodyToFlux(DataBuffer.class)
                             .concatMapIterable(dataBuffer -> parser.feed(readBytes(dataBuffer)))
-                            .concatWith(Flux.defer(parser::finish));
+                            .concatWith(Flux.defer(parser::finish))
+                            .onErrorMap(parser::classifyStreamFailure);
                 });
         Duration timeout = properties.getResponseTimeout();
         if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
-            response = response.timeout(timeout, Flux.error(new AgentClientException(
-                    AgentClientException.Category.INFRASTRUCTURE, "agent response timed out")));
+            response = response.timeout(timeout, Flux.defer(() -> {
+                SseParser parser = parserReference.get();
+                if (parser != null && parser.hasSeenDone()) {
+                    return Flux.error(new AgentClientException(AgentClientException.Category.PROTOCOL,
+                            "agent response timed out after done"));
+                }
+                return Flux.error(new AgentClientException(
+                        AgentClientException.Category.INFRASTRUCTURE, "agent response timed out"));
+            }));
         }
         return response;
     }
@@ -107,7 +118,7 @@ public class AgentClientImpl implements AgentClient {
         private final StringBuilder buffer = new StringBuilder();
         private final CharsetDecoder utf8Decoder = StandardCharsets.UTF_8.newDecoder();
         private ByteBuffer undecodedBytes = ByteBuffer.allocate(0);
-        private boolean doneSeen;
+        private volatile boolean doneSeen;
         private boolean pendingCarriageReturn;
 
         SseParser(ObjectMapper mapper) {
@@ -161,7 +172,7 @@ public class AgentClientImpl implements AgentClient {
                         "agent SSE contains invalid UTF-8");
             }
             decoded.flip();
-            List<AgentEvent> finalEvents = feed(decoded.toString());
+            List<AgentEvent> finalEvents = new ArrayList<>(feed(decoded.toString()));
             if (pendingCarriageReturn) {
                 buffer.append('\n');
                 pendingCarriageReturn = false;
@@ -174,7 +185,22 @@ public class AgentClientImpl implements AgentClient {
                 throw new AgentClientException(AgentClientException.Category.PROTOCOL,
                         "agent SSE stream ended before done event");
             }
+            finalEvents.add(AgentEvent.done());
             return Flux.fromIterable(finalEvents);
+        }
+
+        boolean hasSeenDone() {
+            return doneSeen;
+        }
+
+        Throwable classifyStreamFailure(Throwable error) {
+            if (!doneSeen) return error;
+            if (error instanceof AgentClientException exception
+                    && exception.getCategory() == AgentClientException.Category.PROTOCOL) {
+                return error;
+            }
+            return new AgentClientException(AgentClientException.Category.PROTOCOL,
+                    "agent SSE stream failed after done", error);
         }
 
         private void appendNormalized(String fragment) {
@@ -228,7 +254,7 @@ public class AgentClientImpl implements AgentClient {
                 case "done" -> {
                     validateDone(data);
                     doneSeen = true;
-                    yield AgentEvent.done();
+                    yield null;
                 }
                 default -> throw new AgentClientException(AgentClientException.Category.PROTOCOL,
                         "unknown agent SSE event");

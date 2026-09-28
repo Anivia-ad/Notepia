@@ -160,6 +160,35 @@ class AiNoteServiceImplAgentTest {
     }
 
     @Test
+    void successfulDoneSuppressesAnyLaterUpstreamError() {
+        when(agentClient.stream(any())).thenReturn(Flux.concat(
+                Flux.just(AgentEvent.chunk("answer"), AgentEvent.done()),
+                Flux.error(new IllegalStateException("late upstream failure"))));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("chunk", "done"), events.stream().map(ServerSentEvent::event).toList());
+        verifyNoInteractions(chatClient);
+        verify(messageMapper, times(2)).insert(any());
+    }
+
+    @Test
+    void emptyDoneSuppressesLaterErrorAndDoesNotFallback() {
+        when(agentClient.stream(any())).thenReturn(Flux.concat(
+                Flux.just(AgentEvent.done()),
+                Flux.error(new AgentClientException(
+                        AgentClientException.Category.INFRASTRUCTURE, "late upstream failure"))));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
+        verifyNoInteractions(chatClient);
+        verify(messageMapper, times(2)).insert(any());
+    }
+
+    @Test
     void authenticationFailureDoesNotFallback() {
         when(agentClient.stream(any())).thenReturn(Flux.error(new AgentClientException(
                 AgentClientException.Category.AUTHENTICATION, "unauthorized")));

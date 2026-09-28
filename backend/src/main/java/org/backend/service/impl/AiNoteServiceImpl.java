@@ -187,12 +187,14 @@ public class AiNoteServiceImpl implements AiNoteService {
                 note, memoryMessages, question, requireCurrentUserId(), session.getId());
         AtomicBoolean locked = new AtomicBoolean(false);
         AtomicBoolean fallbackUsed = new AtomicBoolean(false);
-        AtomicBoolean terminalPersisted = new AtomicBoolean(false);
+        AtomicBoolean agentDoneSeen = new AtomicBoolean(false);
+        AtomicBoolean terminalEmitted = new AtomicBoolean(false);
         log.info("AI agent request started: requestId={}, sessionId={}, noteId={}",
                 request.requestId(), session.getId(), note.getId());
 
         Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
                 .concatMap(event -> {
+                    if (terminalEmitted.get()) return Flux.empty();
                     if (event.type() == AgentEvent.Type.CHUNK) {
                         String chunk = event.data() == null ? "" : event.data();
                         if (!chunk.trim().isEmpty()) locked.set(true);
@@ -204,27 +206,30 @@ public class AiNoteServiceImpl implements AiNoteService {
                                 AgentClientException.Category.PROVIDER,
                                 event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
                     }
+                    agentDoneSeen.set(true);
                     if (assistantAnswer.toString().isBlank()) {
-                        return Flux.just(saveAssistantFailedEvent(session.getId(), AI_EMPTY_RESPONSE));
+                        ServerSentEvent<String> errorEvent = saveAssistantFailedEvent(
+                                session.getId(), AI_EMPTY_RESPONSE);
+                        terminalEmitted.set(true);
+                        return Flux.just(errorEvent);
                     }
                     ServerSentEvent<String> doneEvent = saveAssistantDoneEvent(session.getId(), assistantAnswer);
-                    terminalPersisted.set(true);
+                    terminalEmitted.set(true);
                     return Flux.just(doneEvent);
                 })
                 .onErrorResume(error -> {
+                    if (terminalEmitted.get()) return Flux.empty();
                     boolean fallbackEligible = !(error instanceof AgentClientException ace)
                             || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE
                             || ace.getCategory() == AgentClientException.Category.PROVIDER;
-                    if (!locked.get() && fallbackEligible && agentProperties.isFallbackEnabled()
+                    if (!agentDoneSeen.get() && !locked.get() && fallbackEligible
+                            && agentProperties.isFallbackEnabled()
                             && fallbackUsed.compareAndSet(false, true)) {
                         log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
                                 request.requestId(), session.getId(),
                                 safeError(error));
                         assistantAnswer.setLength(0);
                         return streamWithSpringAi(session.getId(), fallbackPrompt, assistantAnswer);
-                    }
-                    if (terminalPersisted.get()) {
-                        return Flux.just(errorEvent(MODEL_ERROR_MESSAGE));
                     }
                     return Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE));
                 });

@@ -21,7 +21,7 @@ class AgentSseParserTest {
         events.addAll(parser.feed("event: chu"));
         events.addAll(parser.feed("nk\ndata: \"你好\"\n\n"));
         events.addAll(parser.feed("event: done\ndata: {}\n\n"));
-        parser.finish().blockLast();
+        events.addAll(parser.finish().collectList().block());
 
         assertEquals(List.of(AgentEvent.chunk("你好"), AgentEvent.done()), events);
     }
@@ -61,6 +61,29 @@ class AgentSseParserTest {
         parser.feed("event: done\ndata: {}\n\n");
         assertThrows(AgentClientException.class,
                 () -> parser.feed("event: chunk\ndata: \"late\"\n\n"));
+    }
+
+    @Test
+    void doesNotEmitDoneBeforeCleanEndOfStream() {
+        AgentClientImpl.SseParser parser = new AgentClientImpl.SseParser(new ObjectMapper());
+
+        assertTrue(parser.feed("event: done\ndata: {}\n\n").isEmpty());
+        AgentClientException exception = assertThrows(AgentClientException.class,
+                () -> parser.feed("event: chunk\ndata: \"late\"\n\n"));
+
+        assertEquals(AgentClientException.Category.PROTOCOL, exception.getCategory());
+    }
+
+    @Test
+    void classifiesTransportFailureAfterDoneAsProtocolError() {
+        AgentClientImpl.SseParser parser = new AgentClientImpl.SseParser(new ObjectMapper());
+        parser.feed("event: done\ndata: {}\n\n");
+
+        Throwable classified = parser.classifyStreamFailure(new IllegalStateException("incomplete response"));
+
+        assertInstanceOf(AgentClientException.class, classified);
+        assertEquals(AgentClientException.Category.PROTOCOL,
+                ((AgentClientException) classified).getCategory());
     }
 
     @Test
