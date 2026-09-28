@@ -2,11 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.client import close_openai_client, init_openai_client
 from app.config import settings
-from app.client import init_openai_client, close_openai_client
 from app.routers.agent import router as agent_router
 from app.routers.health import router as health_router
-
 
 
 @asynccontextmanager

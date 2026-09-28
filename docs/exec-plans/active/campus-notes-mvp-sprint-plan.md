@@ -205,7 +205,7 @@
 
 ## 12. 当前推荐起始 Sprint
 
-当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 Python Agent 基础服务已完成，下一条为 Story 9.2。
+当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 与 Story 9.2 已完成，下一条为 Story 9.3。
 
 截至 2026-08-11 的当前状态：
 
@@ -297,7 +297,7 @@ Markdown 导入状态：
 
 当前下一动作：
 
-- Epic 8 已完成；后续按 Story 9.1 → 9.2 → 9.3 推进 Python Agent 升级。
+- Epic 8 已完成；Story 9.1 与 9.2 已完成，后续推进 Story 9.3 Python Agent 工具编排与学习能力扩展。
 
 原因：
 
@@ -342,8 +342,10 @@ Markdown 导入状态：
 - Story 8.2：`done`
 - Epic 9：`in-progress`
 - Story 9.1：`done`
-- Story 9.2：`backlog`
+- Story 9.2：`done`
 - Story 9.3：`backlog`
+
+2026-09-28 验收记录：Story 9.2 的 Python 测试 12 项、Ruff、Java 专项测试 9 项和后端回归 77 项均通过；浏览器与 Python 服务运行联调观察到 SSE `chunk` / `done` 事件，assistant 消息状态为 success。下一条实现型 Story 为 9.3。
 
 ## 13. 交付节奏建议
 

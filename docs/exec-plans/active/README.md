@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已复核到 2026-09-12。Epic 1-8 已完成；Story 9.1 已完成 `agent-service` 初版骨架、自动化测试和 Ruff 检查；Story 9.2 已完成实现与自动化验证，当前进入 review；Story 9.3 仍为 backlog。`_bmad-output/implementation-artifacts/sprint-status.yaml` 为本地 BMad 状态快照，状态以代码、测试和本页为准。
+`/docs` active 执行计划已复核到 2026-09-28。Epic 1-8 已完成；Story 9.1、9.2 已完成，Story 9.2 的 Python 测试、Ruff、Java 专项测试、后端回归和 SSE 运行联调均已通过；Story 9.3 仍为 backlog。`_bmad-output/implementation-artifacts/sprint-status.yaml` 为本地 BMad 状态快照，状态以代码、测试和本页为准。
 
 ## 当前状态
 当前已存在执行计划：
@@ -20,7 +20,7 @@
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 
 当前推荐下一个动作：
-- 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级，当前收口 Story 9.2 review，下一条实现型 Story 为 Story 9.3。
+- 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级；Story 9.2 已验收完成，下一条实现型 Story 为 Story 9.3。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续新增后台能力时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -92,6 +92,7 @@
 - 2026-08-11：根据 `4d66ef0` 至 `d927a3b` 的内容合规实现与修复提交复核代码：手写 AC 自动机、root fail 初始化、标题 / 正文 / 评论写入闸门、严格 UTF-8 加载、原子 runtime 替换、映射规范化和拼音候选降级均已落地；由于仓库仍缺少内容合规专项测试，`Story 8.1` 从过期的 `ready-for-dev` 修正为 `review`，`Story 8.2` 与 Epic 9 保持 `backlog`。
 - 2026-08-25：根据当前 `agent-service` 代码复核，Story 9.1 已落地 FastAPI/Pydantic 服务、`/internal/health`、Bearer Token 认证、UUID 和请求字段校验、模拟 SSE 流式接口及 `tests/test_agent_service.py`；由于本地 pytest 环境仍需完成最终复跑，状态调整为 `待评审`，Story 9.2、9.3 保持 `backlog`。
 - 2026-09-12：Story 9.2 按 T1～T7 三个可验证切片完成 Java Agent Client、SSE 映射、首 token fallback、取消/熔断、协议与编排测试；Python pytest 10 条、Ruff、Java 专项测试和后端完整回归通过。FastAPI 健康检查与模拟 SSE 联调通过，真实登录问答因本地无可用账号暂缺，状态进入 review。
+- 2026-09-28：Story 9.2 验收收口。最新 Python `uv run pytest` 12 项通过、`uv run ruff check .` 通过；Java `AgentClientImplTest` 2 项、`AiNoteServiceImplAgentTest` 7 项通过，后端 `mvnw.cmd test` 77 项通过。运行联调证据显示 Python stream 接口返回 200、浏览器收到 `text/event-stream` 的 `chunk` / `done` 事件，assistant 消息成功落库；状态改为 `done`，下一条实现型 Story 为 9.3。
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。

@@ -1,13 +1,13 @@
 import json
 import logging
 
-from openai import APIError
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
+from openai import APIError
 
 from app.auth import verify_agent_token
-from app.config import settings
 from app.client import get_openai_client
+from app.config import settings
 from app.model import AgentRunRequest
 
 router = APIRouter(prefix="/internal/v1/agent", tags=["Agent Service"])
@@ -23,7 +23,7 @@ async def stream_agent_run(
 ) -> StreamingResponse:
     """
     执行真实 LLM 推理的流式端点。
-    使用 OpenAI SDK 连接讯飞星火 API，复用 Java 后端配置。
+    使用 OpenAI 兼容 SDK 调用 DeepSeek API，并保持 Java 侧 SSE 协议兼容。
     """
 
     async def events():
@@ -83,9 +83,9 @@ async def stream_agent_run(
             yield "event: done\ndata: {}\n\n"
 
         except APIError as e:
-            logger.error(
-                "agent requestId=%s sessionId=%s API error: %s",
-                request.request_id, request.session_id, e, exc_info=True
+            logger.exception(
+                "agent requestId=%s sessionId=%s API error",
+                request.request_id, request.session_id
             )
             error_message = f"LLM provider error: {e.message}"
             yield f'event: error\ndata: {json.dumps(error_message, ensure_ascii=False)}\n\n'
@@ -100,10 +100,10 @@ async def stream_agent_run(
             yield f'event: error\ndata: {json.dumps(error_message, ensure_ascii=False)}\n\n'
             yield "event: done\ndata: {}\n\n"
 
-        except Exception as e:
-            logger.error(
-                "agent requestId=%s sessionId=%s unexpected error: %s",
-                request.request_id, request.session_id, e, exc_info=True
+        except Exception:
+            logger.exception(
+                "agent requestId=%s sessionId=%s unexpected error",
+                request.request_id, request.session_id
             )
             error_message = "Internal server error"
             yield f'event: error\ndata: {json.dumps(error_message, ensure_ascii=False)}\n\n'
