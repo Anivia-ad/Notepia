@@ -29,6 +29,7 @@
 4. AI 会话表和消息表结构变更。
 5. 流式模型输出的完整实时内容合规审核方案。
 6. 笔记截断算法重写；本 Story 只复用和验证既有截断实现。
+7. 跨请求熔断状态、半开探测和健康检查路由；熔断归 Story 9.3。
 
 ## 3. 当前基线
 
@@ -60,7 +61,7 @@ Content-Type: text/event-stream
 4. Pydantic 请求字段校验和 UUID 校验。
 5. `chunk`、`done` 模拟 SSE 事件。
 
-当前缺口是 Java Agent Client、Java 内部事件模型、SSE 解析映射、配置开关、超时、取消、熔断和安全降级。
+当前缺口是 Java Agent Client、Java 内部事件模型、SSE 解析映射、配置开关、超时、取消和安全降级。跨请求熔断不属于 Story 9.2。
 
 ## 4. 总体架构
 
@@ -96,7 +97,7 @@ Java 必须负责：
 6. 最近成功消息窗口控制。
 7. `ai_chat_message` 和 `ai_chat_session` 持久化。
 8. Python 内部事件解析、验证和对外事件映射。
-9. 超时、取消、熔断和首 token 前降级。
+9. 单次请求超时、取消和首 token 前降级。
 
 Python Agent 必须负责：
 
@@ -140,11 +141,11 @@ Python Agent 不得负责：
 
 本 Story 不引入 LangGraph 或新的 Agent 编排框架。
 
-### 5.3 熔断：Resilience4j CircuitBreaker
+### 5.3 单次请求超时与错误分类
 
-使用 Resilience4j 的 CircuitBreaker，仅包围 Python Agent 的调用，不包围用户消息落库和会话更新逻辑。
+Story 9.2 对每次 Python Agent 请求设置连接和响应超时，不维护跨请求失败计数或熔断状态。首 token 前的连接失败、5xx、provider error 和超时按 `fallback-enabled` 降级或快速失败；401/403、422 和畸形 SSE 快速失败。首 token 后不切换实现，客户端取消不触发降级。跨请求熔断、half-open 和健康探测路由归 Story 9.3。
 
-建议配置：
+Story 9.2 仅保留以下配置：
 
 ```yaml
 agent:
@@ -157,21 +158,16 @@ agent:
     fallback-enabled: true
     memory-message-limit: 12
     prompt-version: v2-grounding
-    circuit-breaker:
-      failure-threshold: 5
-      wait-duration: 30s
-      half-open-max-calls: 1
-    health-check-interval: 30s
 ```
 
-字段名称可按项目现有配置绑定风格调整，但语义必须保持一致。`enabled=false` 必须是安全默认值。
+`enabled=false` 必须是安全默认值。Story 9.3 再定义熔断阈值、恢复等待时间、半开探测并发数和健康检查路由配置。
 
-失败分类：
+当前 Story 的失败分类：
 
-1. 连接拒绝、连接重置、5xx 和超时：可计入基础设施失败统计。
-2. 401、422：视为认证或协议配置错误，记录并快速失败，不进行无界重试。
-3. Python 业务 `error`：根据是否已输出首个 token处理，不默认计入基础设施熔断。
-4. 客户端取消：不计入熔断失败。
+1. 连接拒绝、连接重置、5xx 和超时：首 token 前可按配置降级。
+2. 401/403、422、未知事件、非法 JSON 和畸形 SSE：作为认证/协议配置错误快速失败。
+3. Python provider `error`：保留为 provider 错误类别；首 token 前可按配置降级，首 token 后不切换。
+4. 客户端取消：取消 Python 流，不触发降级。
 
 ### 5.4 测试技术
 
@@ -261,12 +257,13 @@ NOT_STARTED
   └─ Python 连接成功 / 空 chunk / 空白 chunk / HTTP 200 ─► WAITING_FIRST_TOKEN
 WAITING_FIRST_TOKEN
   ├─ trim(chunk.data) 长度 > 0 ─► STREAMING_LOCKED
-  ├─ 连接失败 / 超时 / 协议错误 ─► FALLBACK_OR_FAILED
+  ├─ 连接失败 / 5xx / 超时 / provider error ─► FALLBACK_OR_FAILED
+  ├─ 401/403 / 422 / 协议错误 / 畸形 SSE ─► FAILED
   └─ done 且累计答案为空 ─► FAILED
 STREAMING_LOCKED
   ├─ 非空 chunk ─► STREAMING_LOCKED
   ├─ 合法 done ─► PERSISTING
-  └─ 断连 / 超时 / 协议错误 ─► FAILED_NO_FALLBACK
+  └─ 断连 / 超时 / provider error / 协议错误 ─► FAILED_NO_FALLBACK
 PERSISTING
   ├─ 助手保存和会话更新成功 ─► DONE
   └─ 持久化失败 ─► ERROR
@@ -286,13 +283,13 @@ SPRING_AI_STREAMING
 3. 首个 token 前最多降级一次。
 4. 降级后的 Spring AI 失败不再尝试其他实现。
 5. 首个 token 后任何失败都不能启动 Spring AI。
-6. 用户取消不触发降级、不计入熔断、不落库未完成回答。
+6. 用户取消不触发降级、不落库未完成回答。
 
 ## 7. 消息持久化策略
 
 1. Java 完成用户、笔记、会话和问题校验后，只保存一次用户消息。
 2. Agent 和 Spring AI 均复用同一条用户消息，不在 fallback 时重新保存。
-3. 成功完成后保存一条 `status=success` 的助手消息，并更新会话计数和时间。
+3. 成功完成后在同一事务中保存一条 `status=success` 的助手消息并更新会话计数和时间；两项都成功后才发送对外 `done`。
 4. Python 首个 token 后失败时保存一条 `status=failed` 的助手消息，内容使用已累计的部分回答或统一错误内容，具体采用项目现有错误策略。
 5. Agent 首个 token 前失败且不降级时保存一条失败助手消息。
 6. 空答案不生成成功助手消息。
@@ -426,16 +423,16 @@ backend/src/main/java/org/backend/controller/UserNoteAiController.java
 
 前置：T3。后置：T5。
 
-### T5：接入熔断、健康检查与运行观测
+### T5：错误分类与运行观测
 
 责任范围：
 
-1. 引入与 Spring Boot 版本兼容的最小 Resilience4j 依赖。
-2. 为 Agent Client 配置 CircuitBreaker。
-3. 区分基础设施失败、协议错误、业务 error 和客户端取消。
-4. 按配置实现熔断打开后的快速失败或首 token 前降级。
+1. 区分基础设施失败、认证/协议错误、Python provider error 和客户端取消。
+2. 连接失败、5xx、超时及可降级 provider error 在首 token 前按配置安全降级。
+3. 认证错误、请求协议错误和畸形 SSE 快速失败，不以 fallback 掩盖配置问题。
+4. 首 token 后失败不切换实现；客户端取消不降级。
 5. 记录 requestId、实现类型、首 token 状态、结束原因和降级原因。
-6. 可选接入 `/internal/health` 定期检查，但健康检查不能绕过实际请求状态机。
+6. 跨请求熔断和健康检查路由归 Story 9.3，不加入本 Story 的依赖和状态机。
 
 主要文件：
 
@@ -449,13 +446,11 @@ backend/README.md
 
 局部验收：
 
-1. 连续连接失败达到阈值后进入熔断。
-2. 熔断打开后不再请求 Python。
-3. `fallback-enabled=true` 时可在首 token 前使用 Spring AI。
-4. `fallback-enabled=false` 时快速返回错误。
-5. 客户端取消不改变熔断失败计数。
-6. 非 AI 接口不受熔断器影响。
-7. Java 和 Python 日志都包含 requestId，且不输出 JWT、token 和完整笔记正文。
+1. 首 token 前的连接失败、5xx、超时和 provider error 按 `fallback-enabled` 降级或快速失败。
+2. 401/403、422 和畸形 SSE 快速失败。
+3. 首 token 后失败不启动 Spring AI。
+4. 客户端取消不触发 fallback。
+5. Java 和 Python 日志都包含 requestId，且不输出 JWT、token 和完整笔记正文。
 
 前置：T4。后置：T6。
 
@@ -494,8 +489,7 @@ agent-service/tests/test_agent_service.py
 | Python done 空答案 | 不保存成功助手消息 |
 | Agent 流格式错误 | error，不重复落库 |
 | Spring AI fallback 再失败 | 不二次降级，保存失败状态 |
-| 客户端取消 | 取消底层请求，不降级，不计熔断 |
-| 熔断打开 | 不请求 Python，按配置失败或降级 |
+| 客户端取消 | 取消底层请求，不降级 |
 | 超长笔记 | Java 截断并带标记 |
 | 历史窗口 | 只传最近成功消息，最多 12 条 |
 | 未登录 / 越权会话 | Java 优先拒绝，不请求 Python |
@@ -516,7 +510,7 @@ agent-service/tests/test_agent_service.py
 1. 启动 Python Agent 和 Spring Boot。
 2. 使用现有前端 AI 面板或 ApiFox 完成正常问答。
 3. 验证 Spring AI、Python Agent 和 fallback 三条路径。
-4. 模拟 401、422、断连、超时和熔断。
+4. 模拟 401、422、provider error、断连和超时。
 5. 验证消息表、会话状态和前端 SSE 事件。
 6. 形成可复核的命令、日志、响应和数据库证据。
 
@@ -529,7 +523,7 @@ agent-service/tests/test_agent_service.py
 5. Python 首 token 前失败，验证 fallback。
 6. Python 首 token 后断连，验证禁止 fallback。
 7. 客户端主动断开，验证底层取消。
-8. 连续失败，验证熔断和恢复。
+8. 确认各类失败按 Story 9.2 的单次请求规则处理；跨请求熔断和恢复留给 Story 9.3。
 9. 超长 Markdown 和 12 条历史消息，验证上下文限制。
 10. 检查非 AI 课程、笔记和评论路径不受影响。
 
@@ -578,7 +572,7 @@ Story 9.3 工具实现
 2. WebClient 与 MVC 混用导致上下文问题：Client 通过局部测试隔离，Controller 保持现有返回类型。
 3. fallback 重复落库：统一由 Java 编排层落库，用户消息只保存一次，助手终态只能提交一次。
 4. 首 token 边界竞态：只有已发送且 `trim()` 后非空的 chunk 才能锁定状态；状态锁定后不可逆。
-5. 熔断误计数：取消、用户输入错误和协议配置错误与基础设施故障分开分类。
+5. 错误类别混淆：取消、用户输入错误、协议配置错误和 provider error 分开处理；熔断失败统计归 Story 9.3。
 6. Python 配置错误：关闭 Agent 时完全不依赖 Python URL 和 token；保留 `enabled=false` 作为立即回滚开关。
 7. 上下文过大：Java 统一截断笔记和历史，Python 不自行扩展上下文。
 
@@ -622,7 +616,7 @@ Story 9.2 只有同时满足以下条件才可标记完成：
 3. 前端公开 AI 契约无需改动。
 4. Java 继续控制鉴权、上下文、合规和持久化。
 5. 首 token 前可按配置降级，首 token 后绝不切换。
-6. 超时、取消、熔断、401、422、断连和畸形事件都有确定结果。
+6. 超时、取消、provider error、401、422、断连和畸形事件都有确定结果；熔断由 Story 9.3 验收。
 7. 成功和失败消息不会重复落库，失败消息不会进入记忆。
 8. 自动化测试和真实联调均通过。
 9. 非 AI 主流程无回归。

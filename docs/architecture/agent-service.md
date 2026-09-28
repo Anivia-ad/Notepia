@@ -200,12 +200,14 @@ return webClient.post()
 
 ### 3.6 失败会反复出现 → 熔断 + 降级
 
+跨请求熔断和健康检查路由属于 Story 9.3。Story 9.2 只实现单次请求超时、错误分类，以及首 token 前按配置安全降级。
+
 **问题**：Python 服务挂了、模型 API 限流，不能每次都让用户等到超时。
 
 **约束**：
 - 引入 Resilience4j CircuitBreaker：连续 N 次失败后自动熔断
 - 熔断状态快速返回"AI 服务暂时不可用"，避免雪崩
-- 配置开关选择 Spring AI 或 Python Agent（Story 9.2），Python 挂了就降级
+- 配置开关选择 Spring AI 或 Python Agent（Story 9.2）；跨请求熔断打开后的快速失败或降级在 Story 9.3 实现
 - Java 定期调 `/internal/health`，连续失败时标记服务不可用
 
 **Java 侧示例：**
@@ -257,7 +259,7 @@ agent:
 ### 4.2 Java 侧（新增部分）
 
 - **HTTP 客户端**：WebClient（Spring WebFlux，支持 SSE）
-- **熔断器**：Resilience4j CircuitBreaker
+- **熔断器**：Resilience4j CircuitBreaker（Story 9.3）
 - **配置管理**：`application.yml` 新增 `agent.service.url` / `agent.service.token`
 - **降级开关**：`agent.service.enabled=true/false`
 
@@ -299,6 +301,9 @@ cd backend
 ## 7. Story 9.2 当前实现事实
 
 - Java 通过 `AgentClient`/`AgentClientImpl` 使用 WebClient 调用 `/internal/v1/agent/runs/stream`，携带独立 `AGENT_SERVICE_TOKEN`，并在 Java 侧解析跨网络分片 SSE。
+- SSE 正文使用跨 `DataBuffer` 的增量 UTF-8 解码；畸形协议快速失败，合法 Python provider `error` 在首 token 前可按配置 fallback。
 - `agent.service.enabled` 默认关闭；启用后由 `AiNoteServiceImpl` 负责首个非空 token 状态机，首 token 前最多降级一次到 Spring AI，首 token 后禁止切换。
+- Agent 请求和 Spring AI fallback 共用 `MarkdownPromptTruncator`；成功助手消息与会话更新时间在独立事务服务中提交，提交完成后才发送 `done`。
 - Agent 请求的用户角色来自 `UserContextHolder`，笔记正文在 Java 侧截断，记忆窗口由 `agent.service.memory-message-limit` 配置且上限为 12。
 - 对外 `chunk`/`done`/`error` 事件、消息落库和会话归属仍由 Java 负责；Python 服务保持无状态且不访问业务数据库。
+- Story 9.2 不保留跨请求熔断状态；熔断统计和健康检查路由留给 Story 9.3。

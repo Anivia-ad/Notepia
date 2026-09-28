@@ -13,6 +13,7 @@ import org.backend.mapper.AiChatMessageMapper;
 import org.backend.mapper.AiChatSessionMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.*;
+import org.backend.utils.MarkdownPromptTruncator;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
 import org.springframework.ai.chat.client.ChatClient;
@@ -64,6 +65,9 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     @Autowired(required = false)
     private AgentServiceProperties agentProperties;
+
+    @Autowired
+    private AiChatPersistenceService aiChatPersistenceService;
 
     private final ChatClient chatClient;
     private final AiMindmapService aiMindmapService;
@@ -197,19 +201,21 @@ public class AiNoteServiceImpl implements AiNoteService {
                     }
                     if (event.type() == AgentEvent.Type.ERROR) {
                         return Flux.<ServerSentEvent<String>>error(new AgentClientException(
-                                AgentClientException.Category.PROTOCOL,
+                                AgentClientException.Category.PROVIDER,
                                 event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
                     }
                     if (assistantAnswer.toString().isBlank()) {
                         return Flux.just(saveAssistantFailedEvent(session.getId(), AI_EMPTY_RESPONSE));
                     }
+                    ServerSentEvent<String> doneEvent = saveAssistantDoneEvent(session.getId(), assistantAnswer);
                     terminalPersisted.set(true);
-                    return Flux.just(saveAssistantDoneEvent(session.getId(), assistantAnswer));
+                    return Flux.just(doneEvent);
                 })
                 .onErrorResume(error -> {
-                    boolean infrastructureFailure = !(error instanceof AgentClientException ace)
-                            || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE;
-                    if (!locked.get() && infrastructureFailure && agentProperties.isFallbackEnabled()
+                    boolean fallbackEligible = !(error instanceof AgentClientException ace)
+                            || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE
+                            || ace.getCategory() == AgentClientException.Category.PROVIDER;
+                    if (!locked.get() && fallbackEligible && agentProperties.isFallbackEnabled()
                             && fallbackUsed.compareAndSet(false, true)) {
                         log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
                                 request.requestId(), session.getId(),
@@ -253,14 +259,7 @@ public class AiNoteServiceImpl implements AiNoteService {
             return saveAssistantFailedEvent(sessionId, AI_EMPTY_RESPONSE);
         }
 
-        AiChatMessage assistantMessage =
-                saveMessage(sessionId, ROLE_ASSISTANT, answer, STATUS_SUCCESS, LocalDateTime.now());
-        aiChatSessionMapper.updateAfterMessage(
-                sessionId,
-                null,
-                assistantMessage.getCreateTime(),
-                LocalDateTime.now()
-        );
+        AiChatMessage assistantMessage = aiChatPersistenceService.saveSuccessfulAssistantMessage(sessionId, answer);
 
         return ServerSentEvent.<String>builder()
                 .event("done")
@@ -344,7 +343,7 @@ public class AiNoteServiceImpl implements AiNoteService {
                 """.formatted(
                 note.getTitle(),
                 note.getCourseName(),
-                note.getContent(),
+                MarkdownPromptTruncator.truncateIfNeeded(note.getContent()),
                 formatMemoryMessages(memoryMessages),
                 question
         );

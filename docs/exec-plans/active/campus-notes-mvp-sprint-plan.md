@@ -345,7 +345,7 @@ Markdown 导入状态：
 - Story 9.2：`done`
 - Story 9.3：`backlog`
 
-2026-09-28 验收记录：Story 9.2 的 Python 测试 12 项、Ruff、Java 专项测试 9 项和后端回归 77 项均通过；浏览器与 Python 服务运行联调观察到 SSE `chunk` / `done` 事件，assistant 消息状态为 success。下一条实现型 Story 为 9.3。
+2026-09-28 验收记录：Story 9.2 的 Python 测试 12 项、Ruff、Java 定向回归 21 项和后端全量回归 83 项均通过；浏览器与 Python 服务运行联调观察到 SSE `chunk` / `done` 事件，assistant 消息状态为 success。回顾中的 P0/P1 已关闭；跨请求熔断和健康检查路由归 Story 9.3。下一条实现型 Story 为 9.3。
 
 ## 13. 交付节奏建议
 

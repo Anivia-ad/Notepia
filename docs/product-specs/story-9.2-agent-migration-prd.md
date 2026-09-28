@@ -2,7 +2,7 @@
 title: Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
 status: final
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-09-28
 ---
 
 # Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
@@ -12,6 +12,8 @@ updated: 2026-09-07
 本文档面向课程项目内部开发、测试和验收，定义 Notepia Story 9.2 的产品范围、用户可见行为、内部边界和可验证验收条件。本文档建立在 Story 9.1 的 Python Agent 服务骨架、当前 Java AI 会话实现、现有前端 SSE 契约和 Story 9.2 执行计划之上。
 
 本 Story 的核心目标是完成 Java 到 Python Agent 的正式问答接线，同时保持现有用户体验和业务安全边界不变。本文档不替代 `docs/architecture/agent-service.md`、`docs/references/api-contracts.md` 或具体实施计划；技术实现细节以这些文档和代码事实为准。
+
+范围确认（2026-09-28）：Story 9.2 只处理单次请求的连接/响应超时、错误分类及首 token 前降级；跨请求熔断状态、健康探测路由和熔断配置归 Story 9.3，不作为 Story 9.2 的实现或验收条件。
 
 ## 1. 愿景与问题
 
@@ -61,7 +63,7 @@ Story 9.2 将 Python Agent 引入现有问答链路，但不改变用户使用�
 
 人物：小林，正在等待 AI 回答。
 
-入口状态：Python Agent 超时、连接失败、认证失败或熔断状态已发生。
+入口状态：Python Agent 超时、连接失败或认证失败。跨请求熔断状态由 Story 9.3 处理。
 
 路径：
 
@@ -82,7 +84,6 @@ Story 9.2 将 Python Agent 引入现有问答链路，但不改变用户使用�
 - 首个 token：当前请求中第一个 `chunk.data` 经 `trim()` 后长度大于 0 的回答片段。HTTP 200、空 chunk、只含空白的 chunk 和 Python `done` 都不算首个 token；连续空 chunk 不改变状态。首个 token 输出后，当前请求不得自动切换实现。
 - 安全降级：在首个 token 输出前，由 Python Agent 切换到 Spring AI；同一请求最多降级一次。降级后的 Spring AI 失败按正常失败处理，不再二次降级。
 - Agent 流完成：Python 返回合法 `done` 事件，表示回答内容完整信号；Java 仍须完成助手消息落库后才能发送对外 `done`。
-- 熔断状态：Python Agent 的不可用请求达到阈值后进入打开状态；熔断只决定是否发起 Python 请求，打开状态下的降级仍须遵守首个 token 边界。
 - 成功消息：`ai_chat_message.status = success` 的用户或助手消息。
 - 失败助手消息：`ai_chat_message.status = failed` 的助手消息，不得进入后续模型记忆。
 - 记忆窗口：Java 传给模型或 Agent 的当前会话最近成功消息集合，默认最多 12 条。
@@ -159,19 +160,18 @@ Java 必须继续负责登录校验、笔记存在性校验、会话归属校验
 - 用户消息在请求开始时只保存一次；首个 token 前降级复用该消息，降级最多发生一次。
 - 降级后的回答只产生一份对外回答和一条成功助手消息；Spring AI 再失败时按普通失败路径结束，不再尝试其他实现。
 - 首个 token 后 Python 断连只返回 `error`，不启动 Spring AI；失败助手消息的 content 为已累计的部分回答或项目统一错误内容，status 为 `failed`。
-- 用户取消请求时不触发降级，也不计入 Agent 熔断失败。
+- 用户取消请求时不触发降级。
 
-#### FR-7：支持熔断和快速失败
+#### FR-7：支持单次请求超时与安全降级
 
-系统必须能够在 Python Agent 连续不可用时进入熔断状态，避免每次请求都等待完整超时。熔断打开时不再发起 Python 请求；是否在首个 token 前使用 Spring AI 由 `fallback-enabled` 决定。熔断打开或半开状态下仍遵守首个 token 边界。
+Story 9.2 必须为每次 Python Agent 请求设置有限的连接和响应等待时间。首 token 前发生连接失败、服务端错误、模型 provider error 或超时，可按 `fallback-enabled` 切换到 Spring AI；认证错误、请求协议错误和畸形 SSE 快速失败。该 Story 不维护跨请求失败计数、open/half-open 状态或健康探测路由；这些能力归 Story 9.3。
 
 可验证结果：
 
-- 熔断打开后不会继续向 Python Agent 发起无意义请求；恢复探测可由健康检查或半开请求完成，连续成功次数和等待时间由配置决定。
-- `circuit-breaker.failure-threshold`、`circuit-breaker.wait-duration` 和 `circuit-breaker.half-open-max-calls` 明确控制失败阈值、打开状态等待时间和半开探测并发数。
-- 连接拒绝、服务端 5xx 和超时可以计入基础设施失败统计；客户端主动取消通过请求上下文区分，不计入 Agent 服务故障。
-- 熔断打开时，`fallback-enabled=true` 才允许在首个 token 前使用 Spring AI；降级失败不再二次降级。
-- 熔断行为不会影响非 AI 业务接口。
+- 连接拒绝、服务端 5xx 和响应超时必须在有限时间内结束；首 token 前按配置降级或返回脱敏 error。
+- Python provider 以合法 SSE `error` 事件报告的模型错误，首 token 前可按配置降级；畸形 SSE、401/403 和 422 快速失败。
+- 首 token 后不得切换实现；取消不得触发降级；Spring AI 降级最多一次。
+- 每次请求独立判定，不因之前请求失败而改变后续请求是否调用 Python。
 ### 5.3 SSE 事件兼容
 
 **描述：** Python Agent 的内部事件由 Java 解析和映射，前端继续消费现有对外 SSE 契约。Python 的完成事件不能直接作为最终成功信号透传，因为最终助手消息必须由 Java 落库后生成。
@@ -226,7 +226,7 @@ Python `error`、HTTP 401、HTTP 422、连接失败、响应超时、未知事�
 
 #### FR-12：提供最小配置集合
 
-系统必须提供以下 `agent.service` 配置项：`enabled`、`url`、`token`、`connect-timeout`、`response-timeout`、`fallback-enabled`、`memory-message-limit`、`prompt-version`，以及明确的 `circuit-breaker.failure-threshold`、`circuit-breaker.wait-duration`、`circuit-breaker.half-open-max-calls` 和健康检查频率配置。
+系统必须提供以下 `agent.service` 配置项：`enabled`、`url`、`token`、`connect-timeout`、`response-timeout`、`fallback-enabled`、`memory-message-limit` 和 `prompt-version`。跨请求熔断阈值、恢复等待时间、半开探测和健康检查路由配置由 Story 9.3 定义。
 
 可验证结果：
 
@@ -262,7 +262,7 @@ Story 9.2 不得修改前端现有 AI API、路由、请求体或 `chunk`、`don
 1. Python 不可用时，非 AI 的课程、笔记、评论、发布和后台能力必须继续可用。
 2. Agent 流超时、连接失败和断连必须在有限时间内结束，不得无限等待。
 3. 单次请求最多选择一个最终回答实现，禁止重复回答和重复助手消息落库。
-4. 熔断状态必须可观测，并允许通过配置调整失败阈值、恢复等待时间和半开探测数量。
+4. Story 9.2 不维护跨请求熔断状态；Story 9.3 增加熔断后，须单独定义阈值、恢复等待和半开探测的观测要求。
 5. Java 已完成助手消息落库但前端 SSE 连接断开时不执行补偿写入；前端可通过消息历史查询确认结果。
 
 ### 6.3 性能
@@ -283,10 +283,10 @@ Story 9.2 不得修改前端现有 AI API、路由、请求体或 `chunk`、`don
 ### 7.1 包含范围
 
 1. Java Agent 请求 DTO 与请求工厂的协议收紧。
-2. Java 侧 Agent 服务 URL、token、开关、超时、记忆窗口、prompt 版本和熔断配置。
+2. Java 侧 Agent 服务 URL、token、开关、超时、记忆窗口和 prompt 版本配置。
 3. Java 调用 Python Agent 的流式 HTTP Client。
 4. Python `chunk`、`done`、`error` 到 Java 对外 SSE 的兼容映射。
-5. Agent 成功、失败、超时、断连、取消、401、422 和熔断处理。
+5. Agent 成功、失败、超时、断连、取消、401 和 422 处理；不包含跨请求熔断。
 6. 首个 token 前安全降级到 Spring AI。
 7. 首个 token 后禁止切换实现。
 8. Java 侧消息持久化和现有 AI 会话行为保持不变。
@@ -328,21 +328,22 @@ Story 9.2 不得修改前端现有 AI API、路由、请求体或 `chunk`、`don
 
 ## 9. 验收清单
 
+本清单不验收熔断或健康探测路由；对应验收归 Story 9.3。
+
 1. 关闭 Agent 配置后，现有 Spring AI 问答仍可运行。
 2. 启用 Agent 配置后，Java 能携带正确服务凭证调用 Python。
 3. Python 返回多个 chunk 和 done 时，前端仍收到兼容的 chunk 和 Java 落库后的 done。
-4. Python 返回 401、422、5xx、连接失败或超时时，前端收到 error，错误信息脱敏。
+4. Python 返回 401、422 或畸形 SSE 时，前端收到脱敏 error；5xx、连接失败、provider error 或超时在首 token 前按 fallback 配置降级或返回脱敏 error。
 5. 连续空 chunk、空白 chunk、HTTP 200 和 Python done 均不算首个 token；首个非空 chunk 到达后，首个 token 状态不可逆。
 6. 首个 token 前失败时，启用降级可以使用 Spring AI；用户消息只保存一次，降级最多一次，Spring AI 再失败不再二次降级。
 7. 首个 token 后失败时，不启动 Spring AI，只返回 error，并保存一条 `status=failed` 的助手消息。
-8. 客户端取消时，Java 在 1 秒内取消 Python 流，不触发降级、熔断失败计数或伪造 done；已累计但未完成的回答不落库。
-9. 熔断打开时，系统不继续请求 Python，并按 `fallback-enabled` 配置在首个 token 前快速失败或降级。
-10. Java 继续执行登录、笔记、会话归属和内容边界校验。
-11. 超长笔记和历史消息受到 Java 侧限制，失败消息不进入下一轮记忆；超长和未闭合代码块反例满足既有截断规则。
-12. Python 服务依赖和运行配置不包含业务数据库驱动、连接信息或新增数据库网络路由。
-13. Java 和 Python 日志输出 requestId，课程项目本地可通过按 requestId 搜索两侧 stdout 关联一次请求。
-14. 现有前端无需改动即可完成登录、打开笔记详情、使用 AI 面板和查看历史消息。
-15. 自动化测试和一次真实浏览器或 ApiFox 联调均形成可复核证据。
+8. 客户端取消时，Java 在 1 秒内取消 Python 流，不触发降级或伪造 done；已累计但未完成的回答不落库。
+9. Java 继续执行登录、笔记、会话归属和内容边界校验。
+10. 超长笔记和历史消息受到 Java 侧限制，失败消息不进入下一轮记忆；超长和未闭合代码块反例满足既有截断规则。
+11. Python 服务依赖和运行配置不包含业务数据库驱动、连接信息或新增数据库网络路由。
+12. Java 和 Python 日志输出 requestId，课程项目本地可通过按 requestId 搜索两侧 stdout 关联一次请求。
+13. 现有前端无需改动即可完成登录、打开笔记详情、使用 AI 面板和查看历史消息。
+14. 自动化测试和一次真实浏览器或 ApiFox 联调均形成可复核证据。
 
 ## 10. 风险与缓解
 
@@ -351,14 +352,14 @@ Story 9.2 不得修改前端现有 AI API、路由、请求体或 `chunk`、`don
 - Python 已输出后仍发生切换：将首 token 状态作为硬边界，任何已输出后的失败只能结束为 error。
 - Python 凭证或前端 JWT混用：使用独立 `AGENT_SERVICE_TOKEN`，并测试请求头内容。
 - 上下文过大导致 Agent 超时或模型失败：Java 侧统一执行 Markdown 截断和消息窗口限制。
-- 熔断过于激进影响课程演示：熔断阈值、恢复时间和 fallback 均配置化，并保留 `enabled=false` 的立即回退路径。
+- 跨请求熔断的阈值与恢复策略由 Story 9.3 设计；Story 9.2 保留单次请求超时及首 token 前 fallback。
 - 现有 MVC 项目引入流式 HTTP 依赖产生上下文问题：Agent Client 与业务 Controller 解耦，通过局部测试验证响应式流和取消行为。
 
 ## 11. 开放问题
 
 1. Python Agent 的真实模型供应商和生产模型参数不在本 Story 冻结，继续由后续 Agent 能力 Story 决定。
 2. 流式输出的实时内容合规策略未在本 Story 解决，应单独设计，不将当前输入合规误报为全量流式审核。
-3. 健康检查是仅用于观测，还是参与请求前快速路由，由实现阶段结合熔断行为确定，但不能绕过首个 token 和单次回答约束。
+3. Story 9.3 需明确健康检查是仅用于观测还是参与熔断路由，并保持首 token 和单次回答约束。
 4. `allowedTools` 在 Story 9.2 中只维持协议兼容，不代表本 Story 已向用户开放工具能力。
 
 ## 12. 假设索引

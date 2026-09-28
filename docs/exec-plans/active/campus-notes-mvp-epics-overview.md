@@ -201,12 +201,12 @@ Harness Engineering 原则应用：
 - **白名单 + 幂等设计**：工具调用受控，重复调用可去重
 - **截断 + 显式边界**：笔记内容在 Java 侧统一截断，避免上下文膨胀
 - **无状态 Agent**：Python 不维护跨请求状态，会话持久化留在 Java
-- **熔断 + 降级**：Python 服务失败时自动切回 Spring AI
+- **单次请求降级 + 跨请求熔断**：Story 9.2 负责首 token 前安全降级；Story 9.3 负责熔断和健康检查路由
 - **Prompt 外置 + 版本化**：配置文件管理 prompt，Git 记录变更历史
 
 当前规划状态：
 - `Epic 8 = done`，`Story 8.1 = done`，`Story 8.2 = done`；实现、专项测试、独立 review 和 follow-up 均已收口。
-- `Story 9.1 = done`，已完成 FastAPI/Pydantic 服务骨架、服务认证、健康检查、模拟 SSE、自动化测试和 Ruff 检查；`Story 9.2 = done`，已完成 Java-Python 对话迁移、SSE 兼容和 DeepSeek 配置，并通过 Python、Java 专项、后端回归及运行联调验收；`Story 9.3 = backlog`。
+- `Story 9.1 = done`，已完成 FastAPI/Pydantic 服务骨架、服务认证、健康检查、模拟 SSE、自动化测试和 Ruff 检查；`Story 9.2 = done`，已完成 Java-Python 对话迁移、SSE 兼容和 DeepSeek 配置，并通过 Python、Java 定向/全量后端回归及运行联调验收；`Story 9.3 = backlog`，承接受控工具编排、跨请求熔断和健康检查路由。
 - Epic 1-8 的完成事实已确认；Epic 9 已完成 Story 9.1 基础服务和 Story 9.2 对话迁移阶段。
 
 ## Epic 优先级建议

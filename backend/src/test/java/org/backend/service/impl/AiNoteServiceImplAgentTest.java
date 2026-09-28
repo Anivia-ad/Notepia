@@ -51,6 +51,8 @@ class AiNoteServiceImplAgentTest {
         ReflectionTestUtils.setField(service, "agentClient", agentClient);
         ReflectionTestUtils.setField(service, "agentRequestFactory", requestFactory);
         ReflectionTestUtils.setField(service, "agentProperties", properties);
+        ReflectionTestUtils.setField(service, "aiChatPersistenceService",
+                new AiChatPersistenceService(messageMapper, sessionMapper));
         properties.setEnabled(true);
         properties.setFallbackEnabled(true);
         UserContextHolder.set(new CurrentUser(7, 0));
@@ -105,6 +107,20 @@ class AiNoteServiceImplAgentTest {
     }
 
     @Test
+    void providerErrorBeforeFirstTokenFallsBackOnce() {
+        when(agentClient.stream(any())).thenReturn(Flux.just(AgentEvent.error("provider unavailable")));
+        when(chatClient.prompt().system(any(String.class)).user(any(String.class)).stream().content())
+                .thenReturn(Flux.just("fallback"));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("chunk", "done"), events.stream().map(ServerSentEvent::event).toList());
+        verify(agentClient, times(1)).stream(any());
+        verify(messageMapper, times(2)).insert(any());
+    }
+
+    @Test
     void postTokenFailureNeverFallsBackAndPersistsFailedPartialAnswer() {
         when(agentClient.stream(any())).thenReturn(Flux.concat(
                 Flux.just(AgentEvent.chunk("partial")),
@@ -115,6 +131,19 @@ class AiNoteServiceImplAgentTest {
         assertNotNull(events);
         assertEquals(List.of("chunk", "error"), events.stream().map(ServerSentEvent::event).toList());
         assertEquals("AI服务调用失败，请稍后重试", events.getLast().data());
+        verifyNoInteractions(chatClient);
+        verify(messageMapper, times(2)).insert(any());
+    }
+
+    @Test
+    void providerErrorAfterFirstTokenNeverFallsBack() {
+        when(agentClient.stream(any())).thenReturn(Flux.just(
+                AgentEvent.chunk("partial"), AgentEvent.error("provider unavailable")));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("chunk", "error"), events.stream().map(ServerSentEvent::event).toList());
         verifyNoInteractions(chatClient);
         verify(messageMapper, times(2)).insert(any());
     }
@@ -131,7 +160,7 @@ class AiNoteServiceImplAgentTest {
     }
 
     @Test
-    void authenticationAndProtocolFailuresDoNotFallback() {
+    void authenticationFailureDoesNotFallback() {
         when(agentClient.stream(any())).thenReturn(Flux.error(new AgentClientException(
                 AgentClientException.Category.AUTHENTICATION, "unauthorized")));
 
@@ -141,6 +170,42 @@ class AiNoteServiceImplAgentTest {
         assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
         verifyNoInteractions(chatClient);
         verify(messageMapper, times(2)).insert(any());
+    }
+
+    @Test
+    void protocolFailureDoesNotFallback() {
+        when(agentClient.stream(any())).thenReturn(Flux.error(new AgentClientException(
+                AgentClientException.Category.PROTOCOL, "malformed event")));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
+        verifyNoInteractions(chatClient);
+    }
+
+    @Test
+    void sessionUpdateFailureDoesNotEmitDone() {
+        when(sessionMapper.updateAfterMessage(any(), any(), any(), any())).thenReturn(1, 0, 0);
+        when(agentClient.stream(any())).thenReturn(Flux.just(AgentEvent.chunk("answer"), AgentEvent.done()));
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("chunk", "error"), events.stream().map(ServerSentEvent::event).toList());
+        verify(sessionMapper, times(3)).updateAfterMessage(any(), any(), any(), any());
+    }
+
+    @Test
+    void springAiFallbackPromptUsesTheSharedTruncatedNote() {
+        String longContent = "paragraph\n\n".repeat(1100) + "TAIL_SENTINEL";
+        String prompt = ReflectionTestUtils.invokeMethod(service, "buildUserPrompt",
+                new NoteDetailVO(3, "title", longContent, 4, "course", 7, "user", 0, null, null),
+                List.of(), "question");
+
+        assertNotNull(prompt);
+        assertTrue(prompt.contains(org.backend.constant.MessageConstant.AI_NOTE_TRUNCATED_SUFFIX));
+        assertFalse(prompt.contains("TAIL_SENTINEL"));
     }
 
     @Test

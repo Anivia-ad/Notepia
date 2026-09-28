@@ -1,6 +1,6 @@
 # 项目进度追踪
 
-> 最后更新：2026-09-12
+> 最后更新：2026-09-28
 > 当前阶段：课程项目 MVP 已完成，正在推进 Epic 9 Python Agent 升级。
 
 ## 一眼看懂
@@ -32,30 +32,17 @@
 
 | Story | 状态 | 已有成果 | 剩余工作 |
 | --- | --- | --- | --- |
-| 9.1 Python Agent 服务基础与内部协议 | 已完成 | FastAPI、Pydantic、服务认证、健康检查、模拟 SSE、自动化测试 | 修复本机 Python 虚拟环境后复跑测试 |
-| 9.2 Java-Python AI 对话迁移与 SSE 兼容 | 已实现，评审收口 | Agent Client、配置开关、SSE 映射、首 token fallback、熔断、取消、自动化测试和本地 SSE 联调 | 真实登录问答联调、Resilience4j 替换和生产模型接入留待后续 |
-| 9.3 Agent 工具编排与学习能力扩展 | 待开始 | 已有候选工具和安全边界设计 | 冻结最小工具集，实现白名单、轮次限制、审计和幂等 |
+| 9.1 Python Agent 服务基础与内部协议 | 已完成 | FastAPI、Pydantic、服务认证、健康检查、内部协议、Python pytest 12 项和 Ruff | - |
+| 9.2 Java-Python AI 对话迁移与 SSE 兼容 | 已完成 | Agent Client、UTF-8 分片 SSE、首 token 前错误降级、取消、共享上下文截断、事务化成功落库；Python/Java 自动化测试和本地 SSE 联调 | P2 后续项：隔离 Python provider 测试、补充上游请求边界断言 |
+| 9.3 Agent 工具编排与学习能力扩展 | 待开始 | 已有候选工具和安全边界设计 | 冻结最小工具集，实现白名单、轮次限制、审计、幂等及跨请求熔断 |
 
 ## 当前代码现实
 
 - 前端只调用 Spring Boot，尚未直接接触 Python Agent。
 - Java 侧 `AiNoteServiceImpl` 已支持按配置优先调用 Python Agent，并保留 Spring AI 回退。
-- Python Agent 当前只返回模拟 SSE，没有接入真实模型或工具。
+- Python Agent 已通过 OpenAI 兼容客户端按配置调用 DeepSeek API；工具编排仍未实现。
 - Java 继续负责 JWT、笔记读取、会话归属、消息持久化和前端 SSE 契约。
 - Python Agent 必须保持无状态，不访问业务数据库，也不解析前端 JWT。
-
-## 当前工作区
-
-当前分支 `main` 比 `origin/main` 领先 1 个提交，并存在 20 个未提交路径：
-
-- 前端搜索结果面板迁移到 TSX。
-- AI 消息项迁移到 TSX。
-- 默认图标组件从 Vue SFC 迁移到 TSX。
-- 新增 `@vitejs/plugin-vue-jsx` 及锁文件变更。
-- 新增 `docs/PRD.md`。
-- `SensitiveWordMatcher.java` 存在格式调整。
-
-这些改动不属于 Story 9.2，进入 Agent 开发前应先独立审查和提交。
 
 ## 验证状态
 
@@ -64,15 +51,14 @@
 | `pnpm test:run` | 通过 | 3 个测试文件，30 个测试通过 |
 | `pnpm type-check` | 通过 | 当前 TSX 改动类型检查通过 |
 | `pnpm build` | 通过 | 构建成功，仍有既有的大 chunk 警告 |
-| Agent pytest / Ruff | 通过 | `uv run --group dev pytest -q`：10 passed；`uv run --group dev ruff check .` 通过 |
-| 后端 Maven 测试 | 通过 | `backend/.\mvnw.cmd -q test` 通过；Story 9.2 专项测试单独通过 |
+| Agent pytest / Ruff | 通过 | `uv run --group dev pytest -q`：12 passed；`uv run --group dev ruff check .` 通过 |
+| 后端 Maven 测试 | 通过 | 2026-09-28 最新代码：定向 Java 回归 21 项通过，`backend/.\mvnw.cmd -q test` 全量 83 项通过 |
 
 ## 接下来做什么
 
 1. 审查并独立提交当前前端 TSX 与 PRD 改动。
-2. 补充真实登录问答联调证据（受本地测试账号限制）。
-3. 评估是否在后续稳定性 Story 中将轻量内存熔断器替换为 Resilience4j。
-4. Story 9.2 评审收口后，再冻结 Story 9.3 的最小工具集合。
+2. 将 Python provider 测试隔离于真实上游，并补充 Java 上游请求边界断言（Story 9.2 P2 跟进项）。
+3. Story 9.3 冻结最小工具集合，并在该 Story 设计跨请求熔断和健康检查路由。
 
 ## 更新规则
 

@@ -345,9 +345,9 @@ Harness Engineering 约束（结构维持秩序）：
 
 Harness Engineering 约束：
 
-- **笔记内容截断在 Java 侧完成**：复用 `AiNoteServiceImpl.truncateMarkdownForPrompt()` 的结构感知截断逻辑（段落边界 + 代码块闭合），在组装内部协议请求体前统一截断 `note.content`，Python 只接收已截断的内容；截断后在末尾补 `AI_NOTE_TRUNCATED_SUFFIX` 显式标记
+- **笔记内容截断在 Java 侧完成**：复用 `MarkdownPromptTruncator` 的结构感知截断逻辑（段落边界 + 代码块闭合），Python Agent 与 Spring AI fallback 使用相同的笔记正文和截断标记
 - **会话记忆窗口配置化**：当前 `MEMORY_MESSAGE_LIMIT=12` 改为配置项（`application.yml` 或环境变量），Java 传给 Python 时只带最近 N 条消息，避免上下文膨胀
-- **熔断与降级**：引入 Resilience4j CircuitBreaker，连续 N 次调 Python 失败后自动熔断并切回 Spring AI，快速返回"AI 服务暂时不可用"，避免雪崩
+- **单次请求降级**：仅在首 token 前按错误类别和配置执行一次 fallback；首 token 后不切换。跨请求熔断归 Story 9.3
 - **取消信号传播**：当 SSE Flux 被 cancel（前端断开）时，Java 主动关闭 Python HTTP 连接或发取消信号，避免 Python 继续消耗 token
 - **Java 管状态，Python 无状态**：`ai_chat_session` / `ai_chat_message` 表持久化继续留在 Java 侧，Python 只负责"接收上下文 + 当前问题 → 返回推理结果"
 
@@ -362,6 +362,7 @@ Harness Engineering 约束：
 - 用户问题在转发 Agent 前可复用 Epic 8 的合规服务
 - 非流式最终结果可执行合规检查；流式输出治理作为独立后续设计，不在本 Story 中伪装为已解决
 - 工具调用具备超时、最大轮次和审计字段
+- 跨请求熔断具备配置化阈值、恢复等待和半开探测；打开时按配置快速失败或在首 token 前安全降级
 
 Harness Engineering 约束：
 

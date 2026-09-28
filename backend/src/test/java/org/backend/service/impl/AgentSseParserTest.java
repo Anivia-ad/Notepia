@@ -5,6 +5,7 @@ import org.backend.service.AgentClientException;
 import org.backend.service.AgentEvent;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +24,21 @@ class AgentSseParserTest {
         parser.finish().blockLast();
 
         assertEquals(List.of(AgentEvent.chunk("你好"), AgentEvent.done()), events);
+    }
+
+    @Test
+    void decodesUtf8CharactersSplitAcrossByteFragments() {
+        AgentClientImpl.SseParser parser = new AgentClientImpl.SseParser(new ObjectMapper());
+        byte[] response = ("event: chunk\ndata: \"你好，世界🌍\"\n\n"
+                + "event: done\ndata: {}\n\n").getBytes(StandardCharsets.UTF_8);
+        List<AgentEvent> events = new ArrayList<>();
+
+        for (byte value : response) {
+            events.addAll(parser.feed(new byte[]{value}));
+        }
+        events.addAll(parser.finish().collectList().block());
+
+        assertEquals(List.of(AgentEvent.chunk("你好，世界🌍"), AgentEvent.done()), events);
     }
 
     @Test

@@ -19,6 +19,10 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.netty.http.client.HttpClient;
 
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -77,8 +81,7 @@ public class AgentClientImpl implements AgentClient {
                     }
                     SseParser parser = new SseParser(objectMapper);
                     return exchange.bodyToFlux(DataBuffer.class)
-                            .map(dataBuffer -> decode(dataBuffer))
-                            .concatMapIterable(parser::feed)
+                            .concatMapIterable(dataBuffer -> parser.feed(readBytes(dataBuffer)))
                             .concatWith(Flux.defer(parser::finish));
                 });
         Duration timeout = properties.getResponseTimeout();
@@ -89,11 +92,11 @@ public class AgentClientImpl implements AgentClient {
         return response;
     }
 
-    private String decode(DataBuffer dataBuffer) {
+    private byte[] readBytes(DataBuffer dataBuffer) {
         try {
             byte[] bytes = new byte[dataBuffer.readableByteCount()];
             dataBuffer.read(bytes);
-            return new String(bytes, StandardCharsets.UTF_8);
+            return bytes;
         } finally {
             DataBufferUtils.release(dataBuffer);
         }
@@ -102,6 +105,8 @@ public class AgentClientImpl implements AgentClient {
     static final class SseParser {
         private final ObjectMapper mapper;
         private final StringBuilder buffer = new StringBuilder();
+        private final CharsetDecoder utf8Decoder = StandardCharsets.UTF_8.newDecoder();
+        private ByteBuffer undecodedBytes = ByteBuffer.allocate(0);
         private boolean doneSeen;
         private boolean pendingCarriageReturn;
 
@@ -123,7 +128,40 @@ public class AgentClientImpl implements AgentClient {
             return result;
         }
 
+        List<AgentEvent> feed(byte[] fragment) {
+            if (fragment == null || fragment.length == 0) return List.of();
+            ByteBuffer input = ByteBuffer.allocate(undecodedBytes.remaining() + fragment.length);
+            input.put(undecodedBytes);
+            input.put(fragment);
+            input.flip();
+
+            CharBuffer decoded = CharBuffer.allocate(Math.max(1, input.remaining()));
+            CoderResult result = utf8Decoder.decode(input, decoded, false);
+            if (result.isError()) {
+                throw new AgentClientException(AgentClientException.Category.PROTOCOL,
+                        "agent SSE contains invalid UTF-8");
+            }
+
+            undecodedBytes = ByteBuffer.allocate(input.remaining());
+            undecodedBytes.put(input).flip();
+            decoded.flip();
+            return feed(decoded.toString());
+        }
+
         Flux<AgentEvent> finish() {
+            CharBuffer decoded = CharBuffer.allocate(Math.max(1, undecodedBytes.remaining()));
+            CoderResult result = utf8Decoder.decode(undecodedBytes, decoded, true);
+            if (result.isError()) {
+                throw new AgentClientException(AgentClientException.Category.PROTOCOL,
+                        "agent SSE ends with incomplete UTF-8");
+            }
+            result = utf8Decoder.flush(decoded);
+            if (result.isError()) {
+                throw new AgentClientException(AgentClientException.Category.PROTOCOL,
+                        "agent SSE contains invalid UTF-8");
+            }
+            decoded.flip();
+            List<AgentEvent> finalEvents = feed(decoded.toString());
             if (pendingCarriageReturn) {
                 buffer.append('\n');
                 pendingCarriageReturn = false;
@@ -136,7 +174,7 @@ public class AgentClientImpl implements AgentClient {
                 throw new AgentClientException(AgentClientException.Category.PROTOCOL,
                         "agent SSE stream ended before done event");
             }
-            return Flux.empty();
+            return Flux.fromIterable(finalEvents);
         }
 
         private void appendNormalized(String fragment) {
