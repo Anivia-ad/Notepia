@@ -93,8 +93,7 @@ public class AgentClientImpl implements AgentClient {
             response = response.timeout(timeout, Flux.defer(() -> {
                 SseParser parser = parserReference.get();
                 if (parser != null && parser.hasSeenDone()) {
-                    return Flux.error(new AgentClientException(AgentClientException.Category.PROTOCOL,
-                            "agent response timed out after done"));
+                    return Flux.error(new StreamCompletedBeforeTimeoutException());
                 }
                 return Flux.error(new AgentClientException(
                         AgentClientException.Category.INFRASTRUCTURE, "agent response timed out"));
@@ -113,6 +112,11 @@ public class AgentClientImpl implements AgentClient {
         }
     }
 
+    private static class StreamCompletedBeforeTimeoutException extends RuntimeException {
+        StreamCompletedBeforeTimeoutException() {
+            super("Stream completed before timeout fired");
+        }
+    }
     static final class SseParser {
         private final ObjectMapper mapper;
         private final StringBuilder buffer = new StringBuilder();
@@ -194,6 +198,10 @@ public class AgentClientImpl implements AgentClient {
         }
 
         Throwable classifyStreamFailure(Throwable error) {
+            if (error instanceof StreamCompletedBeforeTimeoutException) {
+                return new AgentClientException(AgentClientException.Category.PROTOCOL,
+                        "stream completed but late timeout fired (reactor race)", error);
+            }
             if (!doneSeen) return error;
             if (error instanceof AgentClientException exception
                     && exception.getCategory() == AgentClientException.Category.PROTOCOL) {
@@ -202,6 +210,7 @@ public class AgentClientImpl implements AgentClient {
             return new AgentClientException(AgentClientException.Category.PROTOCOL,
                     "agent SSE stream failed after done", error);
         }
+
 
         private void appendNormalized(String fragment) {
             int index = 0;

@@ -185,16 +185,19 @@ public class AiNoteServiceImpl implements AiNoteService {
                                                           String fallbackPrompt) {
         org.backend.dto.AgentRunRequest request = agentRequestFactory.create(
                 note, memoryMessages, question, requireCurrentUserId(), session.getId());
+
+        enum StreamState { RUNNING, AGENT_DONE_PENDING, TERMINAL_EMITTED }
         AtomicBoolean locked = new AtomicBoolean(false);
         AtomicBoolean fallbackUsed = new AtomicBoolean(false);
-        AtomicBoolean agentDoneSeen = new AtomicBoolean(false);
-        AtomicBoolean terminalEmitted = new AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicReference<StreamState> state = 
+                new java.util.concurrent.atomic.AtomicReference<>(StreamState.RUNNING);
+
         log.info("AI agent request started: requestId={}, sessionId={}, noteId={}",
                 request.requestId(), session.getId(), note.getId());
 
         Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
                 .concatMap(event -> {
-                    if (terminalEmitted.get()) return Flux.empty();
+                    if (state.get() == StreamState.TERMINAL_EMITTED) return Flux.empty();
                     if (event.type() == AgentEvent.Type.CHUNK) {
                         String chunk = event.data() == null ? "" : event.data();
                         if (!chunk.trim().isEmpty()) locked.set(true);
@@ -206,23 +209,23 @@ public class AiNoteServiceImpl implements AiNoteService {
                                 AgentClientException.Category.PROVIDER,
                                 event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
                     }
-                    agentDoneSeen.set(true);
+                    state.set(StreamState.AGENT_DONE_PENDING);
                     if (assistantAnswer.toString().isBlank()) {
                         ServerSentEvent<String> errorEvent = saveAssistantFailedEvent(
                                 session.getId(), AI_EMPTY_RESPONSE);
-                        terminalEmitted.set(true);
+                        state.set(StreamState.TERMINAL_EMITTED);
                         return Flux.just(errorEvent);
                     }
                     ServerSentEvent<String> doneEvent = saveAssistantDoneEvent(session.getId(), assistantAnswer);
-                    terminalEmitted.set(true);
+                    state.set(StreamState.TERMINAL_EMITTED);
                     return Flux.just(doneEvent);
                 })
                 .onErrorResume(error -> {
-                    if (terminalEmitted.get()) return Flux.empty();
+                    if (state.get() == StreamState.TERMINAL_EMITTED) return Flux.empty();
                     boolean fallbackEligible = !(error instanceof AgentClientException ace)
                             || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE
                             || ace.getCategory() == AgentClientException.Category.PROVIDER;
-                    if (!agentDoneSeen.get() && !locked.get() && fallbackEligible
+                    if (state.get() == StreamState.RUNNING && !locked.get() && fallbackEligible
                             && agentProperties.isFallbackEnabled()
                             && fallbackUsed.compareAndSet(false, true)) {
                         log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
