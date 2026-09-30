@@ -1,3 +1,5 @@
+import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -8,6 +10,8 @@ from openai.types.chat.chat_completion_chunk import Choice as ChunkChoice
 from openai.types.chat.chat_completion_chunk import ChoiceDelta
 
 from app.main import app
+from app.model import MAX_NOTE_CONTENT_LENGTH, AgentRunRequest
+from app.routers.agent import stream_agent_run
 
 REQUEST = {
     "requestId": "8d09d8f0-3c14-4f81-a67e-f6e3d2c66091",
@@ -98,12 +102,95 @@ def test_stream_returns_sse_events_from_llm(mock_get_client, client) -> None:
         json=REQUEST,
         headers={"Authorization": "Bearer dev-agent-secret-2024"},
     )
+    messages = mock_client.chat.completions.create.await_args.kwargs["messages"]
+    assert messages[0]["role"] == "system"
+    assert REQUEST["note"]["content"] not in messages[0]["content"]
+    assert messages[1]["role"] == "user"
+    assert REQUEST["note"]["content"] in messages[1]["content"]
+
 
     assert response.status_code == 200
     assert "event: chunk" in response.text
     assert 'data: "Hello"' in response.text
     assert 'data: " world"' in response.text
     assert "event: done" in response.text
+
+@patch("app.routers.agent.get_openai_client")
+def test_stream_closes_provider_stream_on_error(mock_get_client, client) -> None:
+    close_mock = AsyncMock()
+
+    class FailingStream:
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            raise RuntimeError("provider stream failed")
+
+        async def close(self):
+            await close_mock()
+
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(
+        return_value=FailingStream()
+    )
+    mock_get_client.return_value = mock_client
+
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        json=REQUEST,
+        headers={"Authorization": "Bearer dev-agent-secret-2024"},
+    )
+
+    assert response.status_code == 200
+    assert "event: error" in response.text
+    close_mock.assert_awaited_once()
+
+@pytest.mark.asyncio
+@patch("app.routers.agent.get_openai_client")
+async def test_stream_closes_provider_stream_on_cancel(mock_get_client) -> None:
+    close_mock = AsyncMock()
+
+    class BlockingStream:
+        def __init__(self):
+            self.first_chunk = True
+            self.block = asyncio.Event()
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            if self.first_chunk:
+                self.first_chunk = False
+                return SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            delta=SimpleNamespace(content="hello")
+                        )
+                    ]
+                )
+            await self.block.wait()
+            raise StopAsyncIteration
+
+        async def close(self):
+            await close_mock()
+
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(
+        return_value=BlockingStream()
+    )
+    mock_get_client.return_value = mock_client
+
+    response = await stream_agent_run(AgentRunRequest.model_validate(REQUEST))
+    body_iterator = response.body_iterator
+
+    first_event = await body_iterator.__anext__()
+    assert 'data: "hello"' in first_event
+
+    await body_iterator.aclose()
+
+    close_mock.assert_awaited_once()
+
+
 
 
 @patch("app.routers.agent.get_openai_client")
@@ -215,6 +302,40 @@ def test_stream_rejects_empty_note_content(client) -> None:
         json=request,
     )
     assert response.status_code == 422
+
+def test_stream_rejects_oversized_note_content(client) -> None:
+    request = {
+        **REQUEST,
+        "note": {
+            **REQUEST["note"],
+            "content": "x" * (MAX_NOTE_CONTENT_LENGTH + 1),
+        },
+    }
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        headers={"Authorization": "Bearer dev-agent-secret-2024"},
+        json=request,
+    )
+
+    assert response.status_code == 422
+
+
+def test_stream_rejects_oversized_prompt_context(client) -> None:
+    request = {
+        **REQUEST,
+        "conversationHistory": [
+            {"role": "user", "content": "x" * 8_000}
+            for _ in range(5)
+        ],
+    }
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        headers={"Authorization": "Bearer dev-agent-secret-2024"},
+        json=request,
+    )
+
+    assert response.status_code == 422
+
 
 
 def test_stream_rejects_blank_question(client) -> None:

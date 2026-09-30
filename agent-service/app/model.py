@@ -1,9 +1,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-NonEmptyText = Annotated[str, Field(..., min_length=1)]
+MAX_NOTE_CONTENT_LENGTH = 16_000
+MAX_HISTORY_MESSAGE_LENGTH = 8_000
+MAX_PROMPT_CONTEXT_LENGTH = 40_000
 
 
 class UserContext(BaseModel):
@@ -17,14 +19,20 @@ class NoteContext(BaseModel):
     note_id: int = Field(..., alias="noteId")
     title: str
     course_name: str = Field(..., alias="courseName")
-    content: Annotated[str, Field(..., min_length=1)]
+    content: Annotated[
+        str,
+        Field(..., min_length=1, max_length=MAX_NOTE_CONTENT_LENGTH),
+    ]
 
     model_config = {"populate_by_name": True}
 
 
 class ConversationMessage(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
-    content: NonEmptyText
+    content: Annotated[
+        str,
+        Field(..., min_length=1, max_length=MAX_HISTORY_MESSAGE_LENGTH),
+    ]
 
 
 class AgentRunRequest(BaseModel):
@@ -53,6 +61,20 @@ class AgentRunRequest(BaseModel):
         if not v.strip():
             raise ValueError("currentQuestion must not be blank")
         return v
+
+    @model_validator(mode="after")
+    def validate_prompt_context_length(self) -> "AgentRunRequest":
+        total_length = (
+            len(self.note.content)
+            + sum(len(message.content) for message in self.conversation_history)
+            + len(self.current_question)
+        )
+        if total_length > MAX_PROMPT_CONTEXT_LENGTH:
+            raise ValueError(
+                "note content, conversation history, and current question "
+                "must fit within the prompt context limit"
+            )
+        return self
 
     model_config = {"populate_by_name": True}
 
