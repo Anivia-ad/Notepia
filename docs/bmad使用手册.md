@@ -27,10 +27,11 @@
 
  随时可用（anytime）
 
- 1. bmad-sprint-planning status 随时查看冲刺进度、风险和下一步建议。
- 2. bmad-correct-course 当需求或方向发生重大变化时，评估影响并生成变更提案。
- 3. bmad-spec 把任何输入（想法、PRD、对话记录）压缩成精简的 SPEC.md，适合新功能或独立模块。
- 4. bmad-project-context 设置或刷新仓库的 AI
+ 1. 直接打开`docs/STATUS.md` 查看当前进度；用 `python tools/progress_status.py check` 检查状态页是否过期。
+ 2. bmad-sprint-planning status 随时查看冲刺进度、风险和下一步建议。
+ 3. bmad-correct-course 当需求或方向发生重大变化时，评估影响并生成变更提案。
+ 4. bmad-spec 把任何输入（想法、PRD、对话记录）压缩成精简的 SPEC.md，适合新功能或独立模块。
+ 5. bmad-project-context 设置或刷新仓库的 AI
     代理指令（AGENTS.md），记录验证命令、约定、已知问题。
 
  你现在应该做什么

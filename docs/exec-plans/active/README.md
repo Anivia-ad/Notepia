@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已复核到 2026-09-28。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.2 回顾中的 P0 范围决策及 P1 代码问题已关闭；定向 Java 回归 21 项、后端全量回归 83 项通过。Story 9.3 仍为 backlog，并承接跨请求熔断和健康检查路由。`_bmad-output/implementation-artifacts/sprint-status.yaml` 为本地 BMad 状态快照，状态以代码、测试和本页为准。
+`/docs` active 执行计划已复核到 2026-09-30。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.2 回顾中的 P0 范围决策及 P1 代码问题已关闭；定向 Java 回归 21 项、后端全量回归 83 项通过，浏览器与 Python 服务真实 SSE 联调已完成。原 Story 9.3 已拆分为 9.3-A 至 9.3-D，其中 9.3-A 已进入 `ready-for-dev`，其余切片承接 Java 工具边界、审计合规、跨请求熔断和健康检查路由。当前进度以 [`docs/STATUS.md`](../../STATUS.md) 和 [`docs/progress/status.json`](../../progress/status.json) 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 仅作为 BMAD 兼容快照。
 
 ## 当前状态
 当前已存在执行计划：
@@ -18,9 +18,14 @@
 - [campus-notes-mvp-epics-overview.md](./campus-notes-mvp-epics-overview.md)
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
+- [story-9.3-agent-tools.md](./story-9.3-agent-tools.md)（Epic 9.3 拆分总览）
+- [story-9.3a-agent-tool-protocol-and-whitelist.md](./story-9.3a-agent-tool-protocol-and-whitelist.md)（`ready-for-dev`）
+- [story-9.3b-java-tool-execution-boundary.md](./story-9.3b-java-tool-execution-boundary.md)
+- [story-9.3c-agent-audit-compliance-and-prompt.md](./story-9.3c-agent-audit-compliance-and-prompt.md)
+- [story-9.3d-agent-circuit-breaker-and-health-routing.md](./story-9.3d-agent-circuit-breaker-and-health-routing.md)
 
 当前推荐下一个动作：
-- 按 9.1 → 9.2 → 9.3 推进 Python Agent 升级；下一条实现型 Story 为 Story 9.3，范围包括受控工具编排和跨请求熔断。
+- 按 9.1 → 9.2 → 9.3-A → 9.3-B → 9.3-C / 9.3-D 推进 Python Agent 升级；下一条实现型 Story 为 Story 9.3-A。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续新增后台能力时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
@@ -30,7 +35,7 @@
 - 暂无。
 
 当前 ready-for-dev Story：
-- 暂无。
+- Story 9.3-A：工具协议与 Python 白名单执行。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。
@@ -92,7 +97,8 @@
 - 2026-08-11：根据 `4d66ef0` 至 `d927a3b` 的内容合规实现与修复提交复核代码：手写 AC 自动机、root fail 初始化、标题 / 正文 / 评论写入闸门、严格 UTF-8 加载、原子 runtime 替换、映射规范化和拼音候选降级均已落地；由于仓库仍缺少内容合规专项测试，`Story 8.1` 从过期的 `ready-for-dev` 修正为 `review`，`Story 8.2` 与 Epic 9 保持 `backlog`。
 - 2026-08-25：根据当前 `agent-service` 代码复核，Story 9.1 已落地 FastAPI/Pydantic 服务、`/internal/health`、Bearer Token 认证、UUID 和请求字段校验、模拟 SSE 流式接口及 `tests/test_agent_service.py`；由于本地 pytest 环境仍需完成最终复跑，状态调整为 `待评审`，Story 9.2、9.3 保持 `backlog`。
 - 2026-09-12：Story 9.2 按 T1～T7 三个可验证切片完成 Java Agent Client、SSE 映射、首 token fallback、取消、协议与编排测试；当时曾将熔断列入该 Story，并因缺少真实登录问答证据进入 review。2026-09-28 根据用户确认，将熔断范围改归 Story 9.3，并纳入后续回顾收口。
-- 2026-09-28：Story 9.2 回顾 P0/P1 修复并收口。Python pytest 12 项和 Ruff 通过；Java 定向回归 21 项、后端全量回归 83 项通过。已提供的浏览器/Python 联调证据显示 stream 返回 200、浏览器收到 `chunk` / `done`，assistant 消息成功落库。跨请求熔断和健康检查路由由 Story 9.3 验收。
+- 2026-09-28：Story 9.2 回顾 P0/P1 修复并收口。Python pytest 12 项和 Ruff 通过；Java 定向回归 21 项、后端全量回归 83 项通过。已提供的浏览器/Python 联调证据显示 stream 返回 200、浏览器收到 `chunk` / `done`，assistant 消息成功落库。原 Story 9.3 后续切片已拆分，跨请求熔断和健康检查路由由 Story 9.3-D 验收。
+- 2026-09-30：根据开发准备评估，将 Story 9.3 拆分为 9.3-A 至 9.3-D；冻结正式工具名 `summarize`、`quiz`、`mindmap`，Story 9.3-A 标记为 `ready-for-dev`。
 
 ## 使用规则
 - 每个较大的任务流或功能流新增一个 Markdown 计划文件。

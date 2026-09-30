@@ -533,4 +533,4 @@ Epic 9 仍需明确的产品决策：
 - `docs/exec-plans/active/campus-notes-mvp-story-order.md`
 - `docs/exec-plans/tech-debt-tracker.md`
 
-发生冲突时，当前代码事实优先；Story 状态以 active 执行计划、Story 完成跟踪表和 Epic/Story 总表的较新记录交叉确认。旧版 `docs/product-specs/campus-notes-prd.md` 和提交版 PRD 保留为历史产品资料，不再作为当前进度基线。
+发生冲突时，当前代码事实优先；Story 状态以 `docs/STATUS.md` 和 `docs/progress/status.json` 为准，active 执行计划、Story 完成跟踪表和 Epic/Story 总表用于范围与历史核对。旧版 `docs/product-specs/campus-notes-prd.md` 和提交版 PRD 保留为历史产品资料，不再作为当前进度基线。

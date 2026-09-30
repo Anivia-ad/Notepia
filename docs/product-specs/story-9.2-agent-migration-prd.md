@@ -27,7 +27,7 @@ Story 9.2 将 Python Agent 引入现有问答链路，但不改变用户使用�
 
 ### 2.1 主要用户
 
-学生用户在某篇课程笔记详情页中使用 AI 学习助手，围绕当前笔记提问、追问或要求总结。用户不需要知道当前回答由 Spring AI 还是 Python Agent 生成。
+学生用户在某篇课程笔记详情页中使用 AI 学习助手，围绕当前笔记提问、选中文本、追问或要求总结；若笔记证据不足，系统可以通过受控外部资料补充并标注来源。用户不需要知道当前回答由 Spring AI 还是 Python Agent 生成。
 
 ### 2.2 内部使用者
 
@@ -49,7 +49,7 @@ Story 9.2 将 Python Agent 引入现有问答链路，但不改变用户使用�
 
 1. 小林在 AI 面板中输入问题并提交。
 2. Java 校验登录状态、笔记存在性、会话归属和问题格式。
-3. 系统保存用户问题，并将当前笔记、最近成功会话消息和用户问题发送给配置启用的 Python Agent。
+3. 系统保存用户问题，并将当前笔记、选中文本、最近成功会话消息和用户问题发送给配置启用的 Python Agent；如果外部资料兜底已授权，则同时传递受控的检索策略或外部证据。
 4. Java 将 Python Agent 返回的流式片段转换为现有 `chunk` 事件并继续推送给前端。
 5. Python 正常结束后，Java 保存完整助手回答，再发送现有 `done` 事件。
 
@@ -92,7 +92,7 @@ Story 9.2 将 Python Agent 引入现有问答链路，但不改变用户使用�
 
 ### 5.1 Java-Python Agent 请求边界
 
-**描述：** Java 为每次问答创建独立 Agent 请求，并只传递当前用户和当前笔记范围内、已经过 Java 校验的上下文。Python Agent 不接收前端 JWT，不访问业务数据库，不负责会话归属，也不保存跨请求状态。
+**描述：** Java 为每次问答创建独立 Agent 请求，并只传递当前用户和当前笔记范围内、已经过 Java 校验的上下文，以及按策略允许的外部证据或外部检索权限。Python Agent 不接收前端 JWT，不访问业务数据库，不负责会话归属，也不保存跨请求状态。
 
 #### FR-1：生成并传递唯一请求标识
 
@@ -115,9 +115,11 @@ Java 必须发送与 Story 9.1 Python Pydantic 模型兼容的请求字段：`re
 - `currentQuestion` 遵守现有非空和最长 1000 字符约束。
 - 请求使用独立 `AGENT_SERVICE_TOKEN` 认证，不转发前端 JWT。
 
+RAG 扩展说明：选中文本、外部检索策略和外部来源证据属于后续协议扩展，必须先更新 API 合同与 Python Pydantic 模型，不能假定 Story 9.1 的现有字段已经支持这些内容。
+
 #### FR-3：由 Java 控制笔记内容和会话记忆
 
-Java 必须在发送 Agent 请求前完成当前笔记读取、Markdown 结构感知截断和记忆窗口限制。Python Agent 不得自行访问业务数据或补充未经 Java 授权的笔记内容。
+Java 必须在发送 Agent 请求前完成当前笔记读取、Markdown 结构感知截断、知识范围过滤和记忆窗口限制。Python Agent 不得自行访问业务数据或补充未经 Java 授权的项目内容；外部资料只能通过明确允许的工具和策略获取，并必须返回可审计来源。
 
 - 超长 Markdown 在 Java 侧复用 `AiNoteServiceImpl.truncateMarkdownForPrompt()`，本 Story 不修改截断算法；截断结果必须按既有规则尽量保持段落边界、闭合代码块，并统一包含 `AI_NOTE_TRUNCATED_SUFFIX`。
 - `conversationHistory` 只包含当前会话最近成功消息，默认最多 12 条。

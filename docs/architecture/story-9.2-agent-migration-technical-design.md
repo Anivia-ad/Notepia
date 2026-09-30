@@ -215,9 +215,10 @@ Java 通过 `AgentRunRequest` 发送：
 1. 每次请求生成新的 UUID requestId。
 2. `conversationHistory` 只传最近成功消息，Java 上限不得超过 12 条。
 3. `note.content` 在 Java 侧截断并添加 `AI_NOTE_TRUNCATED_SUFFIX`。
-4. `allowedTools` 在本 Story 只作为兼容字段传递，不开放工具执行。
-5. 只发送 Java 生成的服务凭证，不发送前端 JWT。
-6. 用户角色应从现有用户上下文取得，不得固定写死为学生角色。
+4. Python 还会限制单条笔记、单条历史消息和组合提示的字符数，避免上下文无限增长。
+5. `allowedTools` 在本 Story 只作为兼容字段传递，不开放工具执行。
+6. 只发送 Java 生成的服务凭证，不发送前端 JWT。
+7. 用户角色应从现有用户上下文取得，不得固定写死为学生角色。
 
 ### 6.2 Agent SSE
 

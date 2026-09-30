@@ -178,13 +178,16 @@
 
 - Story 9.1 Python Agent 服务基础与内部协议
 - Story 9.2 Java-Python AI 对话迁移与 SSE 兼容
-- Story 9.3 Agent 工具编排与学习能力扩展
+- Story 9.3-A 工具协议与 Python 白名单执行
+- Story 9.3-B Java 工具执行边界与权限校验
+- Story 9.3-C 工具审计、幂等、Prompt 版本与合规闸门
+- Story 9.3-D Agent 跨请求熔断与健康检查路由
 
 ### 预期演示
 
 - Spring Boot 可以通过内部认证调用 Python Agent 并流式返回结果
 - 现有 AI 会话列表、消息历史和前端 SSE 交互保持可用
-- 用户可触发总结、测验和思维导图等白名单学习工具
+- 用户可触发 `summarize`、`quiz`、`mindmap` 等白名单学习工具
 - Python 服务不可用时可以通过配置回切现有 Spring AI 实现
 
 ### 风险
@@ -195,7 +198,7 @@
 
 ## 11. 当前推荐状态标记
 
-建议使用以下状态管理。`_bmad-output/implementation-artifacts/sprint-status.yaml` 已自 commit `df2ef33` 起移出版本控制，当前 Sprint 状态以本 Sprint Plan、Story Order、active README 和 Story 完成跟踪表交叉核对：
+当前状态管理以 [`docs/STATUS.md`](../../STATUS.md) 和 `docs/progress/status.json` 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 只作为 BMAD 兼容快照，Sprint Plan、Story Order 和 Story 文档继续记录范围、决策与历史证据：
 
 - `backlog`
 - `ready-for-dev`
@@ -205,9 +208,9 @@
 
 ## 12. 当前推荐起始 Sprint
 
-当前 Sprint 5：P1 增强项已完成，课程项目 MVP 已收口；post-MVP 的 Epic 8 已完成，Story 9.1 与 Story 9.2 已完成，下一条为 Story 9.3。
+截至 2026-09-30，Sprint 1-6 已完成，课程项目 MVP 与 Epic 8 已收口；当前为 Sprint 7：Python Agent 升级。Story 9.1 与 Story 9.2 已完成，Story 9.3 已拆分，下一条为 Story 9.3-A（ready-for-dev）。
 
-截至 2026-08-11 的当前状态：
+Sprint 1 基础能力完成情况：
 
 1. Story 1.1 登录接口与 JWT 签发：`done`
 2. Story 1.2 后端登录态解析与权限基础设施：`done`
@@ -293,11 +296,11 @@ Markdown 导入状态：
 
 当前 ready-for-dev Story：
 
-- 暂无。
+- Story 9.3-A：工具协议与 Python 白名单执行。
 
 当前下一动作：
 
-- Epic 8 已完成；Story 9.1 与 9.2 已完成，后续推进 Story 9.3 Python Agent 工具编排与学习能力扩展。
+- Epic 8 已完成；Story 9.1 与 9.2 已完成，后续推进 Story 9.3-A 工具协议与 Python 白名单执行。
 
 原因：
 
@@ -343,9 +346,12 @@ Markdown 导入状态：
 - Epic 9：`in-progress`
 - Story 9.1：`done`
 - Story 9.2：`done`
-- Story 9.3：`backlog`
+- Story 9.3-A：`ready-for-dev`
+- Story 9.3-B：`backlog`
+- Story 9.3-C：`backlog`
+- Story 9.3-D：`backlog`
 
-2026-09-28 验收记录：Story 9.2 的 Python 测试 12 项、Ruff、Java 定向回归 21 项和后端全量回归 83 项均通过；浏览器与 Python 服务运行联调观察到 SSE `chunk` / `done` 事件，assistant 消息状态为 success。回顾中的 P0/P1 已关闭；跨请求熔断和健康检查路由归 Story 9.3。下一条实现型 Story 为 9.3。
+2026-09-30 状态复核（沿用 2026-09-28 验收记录，本轮未重跑功能回归）：Story 9.2 的 Python 测试 12 项、Ruff、Java 定向回归 21 项和后端全量回归 83 项均通过；浏览器与 Python 服务运行联调观察到 SSE `chunk` / `done` 事件，assistant 消息状态为 success。回顾中的 P0/P1 已关闭；P2 跟进项不阻塞下一条主线。原 Story 9.3 拆分为 9.3-A 至 9.3-D，下一条实现型 Story 为 9.3-A；跨请求熔断和健康检查路由归 9.3-D。
 
 ## 13. 交付节奏建议
 

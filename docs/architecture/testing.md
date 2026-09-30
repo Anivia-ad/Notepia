@@ -34,7 +34,7 @@
 
 ## 测试覆盖（按 Epic / Story 分类）
 
-> 状态来源：`docs/exec-plans/active/README.md`、Sprint Plan、Story Order 与 Story 完成跟踪表交叉核对；`_bmad-output/implementation-artifacts/sprint-status.yaml` 已移出版本控制。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。
+> 状态来源：[`docs/STATUS.md`](../STATUS.md) 与 `docs/progress/status.json`；测试覆盖明细仍按 active 计划和 Story 文档交叉核对。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。
 > 用例数 = 每个 `@Test` / `test(...)` 的条数，全部用例最近一次 `mvn test -Dtest='!BackendApplicationTests'` 后端 37 条全绿，`pnpm test:run` 前端 30 条全绿。
 
 ### Epic 1：认证与授权基础
@@ -136,7 +136,7 @@ Story 9.2 覆盖请求协议与真实 role、历史/Markdown 限制、跨网络�
 2. **Epic 7.1 后台课程 CRUD** — 与 5.3 / 5.4 同模式，可参考 `AdminNoteControllerTest` / `AdminCommentControllerTest` 给 `AdminCourseController` 各增删改查方法各加 1 条 happy path + BusinessException 透传用例。
 3. **Epic 3.1 发布笔记** — `NoteServiceImpl.create` 当前未覆盖「课程不存在」分支，可仿 `NoteServiceImplTest` 模式补 1 条用例。
 
-新加测试时同步更新本文件「测试覆盖」表格，并同步更新 active 计划、Story Order 与 Story 完成跟踪表；如未来恢复 `sprint-status.yaml` 版本化，再追加对应 Story 的测试落地备注。
+新加测试时同步更新本文件「测试覆盖」表格，并在 `docs/progress/status.json` 的验证记录中登记可复用的回归证据；状态页通过 `python tools/progress_status.py sync` 重新生成。
 
 ## CI 接入（待办）
 

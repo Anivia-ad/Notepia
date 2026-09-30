@@ -10,7 +10,7 @@
 本文件是架构文档的导航索引，具体事实写在链接的子文档中。
 
 ## 最后更新
-`/docs` 架构文档已于 2026-08-25 按当前代码重新复核；除既有认证、缓存、AI、后台与异常处理能力外，现已纳入手写 AC 自动机内容合规、严格 UTF-8 配置加载、原子 runtime 替换和写入前 Service 闸门。Epic 1-8 已完成，Story 9.1 的 Python Agent 初版骨架已完成。
+`/docs` 架构文档已于 2026-09-30 按当前代码和目标 RAG 设计重新复核；RAG 目标路径现包含当前笔记优先、受控外部资料兜底、来源区分和后端安全边界。Epic 1-8 已完成，Story 9.1 服务骨架和 Story 9.2 Java-Python 对话迁移已完成；原 Story 9.3 已拆为 9.3-A 至 9.3-D，当前 9.3-A 为 `ready-for-dev`。
 
 ## 推荐阅读顺序
 1. [system-overview.md](./system-overview.md)
@@ -18,7 +18,7 @@
 3. [frontend.md](./frontend.md)
 4. [auth-and-rbac.md](./auth-and-rbac.md)
 5. [data-model.md](./data-model.md)
-6. [agent-service.md](./agent-service.md) — Epic 9 Python Agent 服务架构与内部边界（Story 9.1 已完成）
+6. [agent-service.md](./agent-service.md) — Epic 9 Python Agent 服务架构与内部边界（Story 9.1、9.2 已完成，9.3-A 至 9.3-D 按依赖推进）
 7. [story-9.2-agent-migration-technical-design.md](./story-9.2-agent-migration-technical-design.md) — Story 9.2 技术选型、任务拆解与逐步验收
 8. [testing.md](./testing.md)
 

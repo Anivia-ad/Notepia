@@ -20,21 +20,23 @@ Java (Spring Boot)          Python (FastAPI)
 
 ### 1.2 职责划分
 
-**Java 侧（不变）：**
+**Java 侧（安全边界）：**
 - 用户认证与鉴权（JWT 签发、解析、角色校验）
 - 业务数据访问（`NoteMapper`、`AiChatSessionMapper`、`AiChatMessageMapper`）
 - 会话生命周期管理（创建、查询、删除会话）
 - 消息持久化（用户问题、模型回答、状态标记）
-- 笔记内容截断（结构感知截断，传给 Python 前完成）
+- 笔记内容截断和知识范围过滤（传给 Python 前完成）
+- 外部资料检索策略、数据最小化和来源过滤
 - 内容合规检测（复用 Epic 8 的 `SensitiveWordService`）
 - SSE 事件映射（Python 内部事件 → 前端 `chunk`/`done`/`error`）
 
 **Python 侧（新增）：**
-- 接收已授权、已截断的上下文（笔记内容、会话历史、用户身份）
+- 接收已授权、已截断的上下文（笔记内容、会话历史、用户身份和允许的外部来源）
 - 多步骤推理与工具编排（LangGraph 或等价框架）
+- 仅在 `allowedTools` 明确允许时执行外部资料检索，并返回来源信息
 - 流式输出生成（SSE 事件流）
 - 工具白名单校验（只执行 `allowedTools` 内的工具）
-- 不查数据库、不管权限、不持久化状态
+- 不查业务数据库、不负责业务权限、不持久化跨请求状态
 
 ### 1.3 为什么拆分
 
@@ -76,6 +78,7 @@ Java (Spring Boot)          Python (FastAPI)
   "promptVersion": "v2-grounding"
 }
 ```
+RAG 外部资料扩展（目标）：如果内部笔记证据不足，Java 可以授权受控的外部检索工具。Python 只能使用请求中明确允许的工具，不能自行访问项目数据库或把外部内容伪装成项目笔记。返回结果必须保留来源标题、URL 或可访问标识和获取时间，最终由 Java 映射到前端证据展示。
 
 **关键约束（Pydantic 校验）：**
 - `requestId`：必填，UUID 格式
@@ -200,14 +203,14 @@ return webClient.post()
 
 ### 3.6 失败会反复出现 → 熔断 + 降级
 
-跨请求熔断和健康检查路由属于 Story 9.3。Story 9.2 只实现单次请求超时、错误分类，以及首 token 前按配置安全降级。
+跨请求熔断和健康检查路由属于 Story 9.3-D。Story 9.2 只实现单次请求超时、错误分类，以及首 token 前按配置安全降级。
 
 **问题**：Python 服务挂了、模型 API 限流，不能每次都让用户等到超时。
 
 **约束**：
 - 引入 Resilience4j CircuitBreaker：连续 N 次失败后自动熔断
 - 熔断状态快速返回"AI 服务暂时不可用"，避免雪崩
-- 配置开关选择 Spring AI 或 Python Agent（Story 9.2）；跨请求熔断打开后的快速失败或降级在 Story 9.3 实现
+- 配置开关选择 Spring AI 或 Python Agent（Story 9.2）；跨请求熔断打开后的快速失败或降级在 Story 9.3-D 实现
 - Java 定期调 `/internal/health`，连续失败时标记服务不可用
 
 **Java 侧示例：**
@@ -239,9 +242,9 @@ agent:
   prompts:
     system: |
       你是校园 Markdown 笔记学习助手。
-      只能依据当前笔记内容和同一会话内的追问上下文回答。
-      不要把能力扩展成开放域聊天。
-    version: v2-grounding
+      优先依据当前笔记和用户选中的内容回答；只有在内部资料不足且请求允许时，才使用带来源的外部资料补充。
+      必须明确区分笔记证据、外部补充和无法确认的内容，不要把能力扩展成无边界开放域聊天。
+    version: v3-grounding-external-fallback
 ```
 
 ## 4. 技术栈
@@ -259,7 +262,7 @@ agent:
 ### 4.2 Java 侧（新增部分）
 
 - **HTTP 客户端**：WebClient（Spring WebFlux，支持 SSE）
-- **熔断器**：Resilience4j CircuitBreaker（Story 9.3）
+- **熔断器**：Resilience4j CircuitBreaker（Story 9.3-D）
 - **配置管理**：`application.yml` 新增 `agent.service.url` / `agent.service.token`
 - **降级开关**：`agent.service.enabled=true/false`
 
@@ -306,4 +309,4 @@ cd backend
 - Agent 请求和 Spring AI fallback 共用 `MarkdownPromptTruncator`；成功助手消息与会话更新时间在独立事务服务中提交，提交完成后才发送 `done`。
 - Agent 请求的用户角色来自 `UserContextHolder`，笔记正文在 Java 侧截断，记忆窗口由 `agent.service.memory-message-limit` 配置且上限为 12。
 - 对外 `chunk`/`done`/`error` 事件、消息落库和会话归属仍由 Java 负责；Python 服务保持无状态且不访问业务数据库。
-- Story 9.2 不保留跨请求熔断状态；熔断统计和健康检查路由留给 Story 9.3。
+- Story 9.2 不保留跨请求熔断状态；熔断统计和健康检查路由留给 Story 9.3-D。

@@ -10,15 +10,16 @@
 本文件是产品规格文档的导航索引，具体行为要求以子文档为准。
 
 ## 最后更新
-`/docs` 产品规格索引已于 2026-05-22 按当前代码、Sprint Plan、deferred work 和文档漂移重新复核；本轮确认相对 2026-05-21 无新增产品 Story 落地，Epic 5 已完成，GitHub 第三方登录已作为认证增强落地，下一条 ready-for-dev Story 继续保持为 6.1 基于笔记内容的 AI 对话。
+`/docs` 产品规格索引已于 2026-09-29 更新；RAG 知识导航规格现允许在笔记资料不足时使用受控外部资料补充，并要求区分来源、保留引用和遵守数据安全边界。
 
 ## 推荐阅读顺序
 1. [campus-notes-mvp.md](./campus-notes-mvp.md)
 2. [campus-notes-prd.md](./campus-notes-prd.md)
 3. [markdown-import.md](./markdown-import.md)
 4. [ai-chat.md](./ai-chat.md)
-5. [admin-console.md](./admin-console.md)
-6. [story-9.2-agent-migration-prd.md](./story-9.2-agent-migration-prd.md)
+5. [rag-knowledge-navigation.md](./rag-knowledge-navigation.md)
+6. [admin-console.md](./admin-console.md)
+7. [story-9.2-agent-migration-prd.md](./story-9.2-agent-migration-prd.md)
 
 ## 范围原则
 - 优先完成最小可运行、可演示闭环。

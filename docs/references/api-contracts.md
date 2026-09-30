@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-07-20；本轮补充笔记与评论写入前的内容合规失败契约。
+已根据当前代码实现进度更新到 2026-09-29；补充 AI 流式问答的 Agent 选择与降级契约。
 
 ## 响应包裹结构
 
@@ -324,8 +324,12 @@ AI 接口补充说明：
 - `chunk` 事件 `data` 为 JSON 字符串片段；`done` 事件 `data` 为 `{ "messageId": number }`；`error` 事件 `data` 为 JSON 字符串错误提示。
 - 问题为空、问题超过 1000 字符或模型调用失败时返回 `error` 事件；模型失败会保存一条 `status = failed` 的 assistant 历史消息，不会作为后续模型记忆。
 - 后端通过 `NoteMapper.selectById()` 读取笔记内容，不调用详情服务，因此 AI 读取笔记不会递增浏览量。
-- 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 12 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
-- Story 9.2 起可通过 `agent.service.enabled` 选择内部 Python Agent；该选择不改变本节公开路径、请求体或 SSE 事件。Java 仍在助手消息落库后生成 `done.messageId`，首个非空 chunk 发出后不得切换实现。
+- 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 10 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
+- `agent.service.enabled`（环境变量 `AGENT_SERVICE_ENABLED`，默认 `false`）控制实现选择：启用且 Agent Client 与请求工厂均已装配时，Java 调用内部 Python Agent；关闭时走 Spring AI。选择不改变公开路径、请求体、鉴权边界或 `chunk` / `done` / `error` SSE 契约。
+- `agent.service.fallback-enabled`（环境变量 `AGENT_SERVICE_FALLBACK_ENABLED`，默认 `true`）控制降级。Agent 在发出首个非空白 `chunk` 前遇到连接失败、Java 响应等待超时、HTTP 5xx 或模型/provider 错误时，开启降级后最多切换一次到 Spring AI，并复用本轮已保存的用户消息。
+- 首个非空白 `chunk` 发出后、Agent 进入 `done` 终态后均不再切换实现；认证错误（401/403）、422、其他非 2xx 响应（当前包括 HTTP 408/429）、非法 SSE 及客户端取消均不触发降级。HTTP 408/429 当前由 Java 客户端归类为协议错误，这一点与 PRD 对超时降级的要求存在差异，见 Story 9.2 回顾。降级关闭或错误不符合条件时返回 `error` 事件，并将失败助手消息标记为 `failed`，该消息不会进入后续模型记忆。
+- Agent 成功时，Java 收到有效 `done` 后先持久化助手消息，再发送一次包含真实 `messageId` 的 `done` 事件。
+- 契约维护责任：后续修改 AI 接口时同步更新本节。文档验收命令：`rg -n "agent.service.enabled" docs/references/api-contracts.md`。
 - 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
 - 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。
 - 思维导图接口在模型异常、模型返回空结果或笔记内容不足时返回业务失败，由前端 `el-alert` 在面板内提示，不弹全局 toast；后端会剥掉模型可能输出的 ``` 围栏，并在首行不为 `# ` 时自动补一个根节点。
