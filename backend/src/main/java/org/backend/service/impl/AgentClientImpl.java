@@ -259,7 +259,7 @@ public class AgentClientImpl implements AgentClient {
             String data = String.join("\n", frameData);
             return switch (frameEvent) {
                 case "chunk" -> AgentEvent.chunk(parseText(data));
-                case "error" -> AgentEvent.error(parseText(data));
+                case "error" -> parseError(data);
                 case "done" -> {
                     validateDone(data);
                     doneSeen = true;
@@ -267,6 +267,17 @@ public class AgentClientImpl implements AgentClient {
                 }
                 default -> throw new AgentClientException(AgentClientException.Category.PROTOCOL,
                         "unknown agent SSE event");
+            };
+        }
+
+        private AgentEvent parseError(String data) {
+            String message = parseText(data);
+            // v1 工具安全终态使用固定字符串，不能当成 provider 故障绕过工具边界降级。
+            return switch (message) {
+                case "Tool invocation rejected", "Tool result unavailable",
+                     "Tool execution timed out", "Tool execution limit reached" ->
+                        throw new AgentClientException(AgentClientException.Category.PROTOCOL, message);
+                default -> AgentEvent.error(message);
             };
         }
 

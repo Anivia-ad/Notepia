@@ -1,5 +1,7 @@
 package org.backend.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AiChatRequest;
 import org.backend.entity.AiChatMessage;
@@ -14,16 +16,23 @@ import org.backend.vo.NoteDetailVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
+import reactor.netty.DisposableServer;
+import reactor.netty.http.server.HttpServer;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -211,6 +220,57 @@ class AiNoteServiceImplAgentTest {
         assertNotNull(events);
         assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
         verifyNoInteractions(chatClient);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Tool invocation rejected", "Tool result unavailable",
+            "Tool execution timed out", "Tool execution limit reached", "HTTP_422"
+    })
+    void toolSafetyFailureNeverFallsBackAndPersistsFailedAssistant(String failure) {
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicReference<String> authorization = new AtomicReference<>();
+        AtomicReference<String> requestBody = new AtomicReference<>();
+        DisposableServer server = HttpServer.create().host("127.0.0.1").port(0)
+                .handle((request, response) -> request.receive().aggregate().asString()
+                        .flatMap(body -> {
+                            authorization.set(request.requestHeaders().get("Authorization"));
+                            requestBody.set(body);
+                            if ("HTTP_422".equals(failure)) {
+                                return response.status(422).send().then();
+                            }
+                            return response.header("Content-Type", "text/event-stream")
+                                    .sendString(Flux.just("event: error\ndata: \"" + failure
+                                            + "\"\n\nevent: done\ndata: {}\n\n")).then();
+                        })).bindNow();
+        try {
+            properties.setUrl("http://127.0.0.1:" + server.port());
+            properties.setToken("internal-service-token");
+            ReflectionTestUtils.setField(service, "agentClient",
+                    new AgentClientImpl(WebClient.builder(), properties, mapper));
+
+            List<ServerSentEvent<String>> events = chat().collectList().block(Duration.ofSeconds(5));
+
+            assertNotNull(events);
+            assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
+            verifyNoInteractions(chatClient);
+            ArgumentCaptor<AiChatMessage> saved = ArgumentCaptor.forClass(AiChatMessage.class);
+            verify(messageMapper, times(2)).insert(saved.capture());
+            assertEquals("success", saved.getAllValues().getFirst().getStatus());
+            assertEquals("failed", saved.getAllValues().getLast().getStatus());
+            assertEquals("assistant", saved.getAllValues().getLast().getRole());
+            assertEquals("Bearer internal-service-token", authorization.get());
+            JsonNode payload = mapper.readTree(requestBody.get());
+            assertEquals(mapper.valueToTree(List.of("summarize", "quiz", "mindmap")),
+                    payload.get("allowedTools"));
+            assertEquals(7, payload.at("/user/userId").intValue());
+            assertFalse(payload.has("token"));
+            assertFalse(payload.get("user").has("token"));
+        } catch (java.io.IOException exception) {
+            throw new AssertionError(exception);
+        } finally {
+            server.disposeNow();
+        }
     }
 
     @Test

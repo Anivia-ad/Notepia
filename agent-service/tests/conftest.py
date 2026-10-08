@@ -1,27 +1,13 @@
 import os
 
-os.environ.setdefault("AGENT_SERVICE_TOKEN", "dev-agent-secret-2024")
-os.environ.setdefault("AI_BASE_URL", "https://api.openai.com/v1")
-os.environ.setdefault("AI_API_KEY", "test-key-for-unit-tests")
-os.environ.setdefault("AI_MODEL", "gpt-4")
-
-import pytest
-from fastapi.testclient import TestClient
-
-from app.client import init_openai_client
-from app.main import app
-
-
-@pytest.fixture(scope="session", autouse=True)
-def init_test_client():
-    """Initialize OpenAI client for tests."""
-    init_openai_client(
-        base_url=os.environ["AI_BASE_URL"],
-        api_key=os.environ["AI_API_KEY"],
-    )
-
-
-@pytest.fixture
-def client():
-    """Test client fixture with initialized app."""
-    return TestClient(app)
+# 测试不依赖本机 .env 或真实服务凭据。
+os.environ.update(
+    AGENT_SERVICE_TOKEN="dev-agent-secret-2024",
+    AI_BASE_URL="https://provider.invalid/v1",
+    AI_API_KEY="test-key-for-unit-tests",
+    AI_MODEL="test-model",
+    AI_TEMPERATURE="0.2",
+    MAX_TOOL_ROUNDS="5",
+    TOOL_TIMEOUT_SECONDS="10",
+    MAX_TOOL_RESULT_CHARS="8000",
+)

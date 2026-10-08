@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码、active 执行计划和 RAG 外部资料补充需求复核到 2026-09-30。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试；Story 9.2 已完成 Java-Python 对话迁移与 SSE 兼容验收。原 Story 9.3 已拆分为 9.3-A 至 9.3-D，当前下一条为 9.3-A（ready-for-dev），正式工具名固定为 `summarize`、`quiz`、`mindmap`。
+`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-10-08。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试；Story 9.2 已完成 Java-Python 对话迁移与 SSE 兼容验收。Story 9.3-A 的 `summarize`、`quiz`、`mindmap` 工具协议与双重白名单已实现，Java 93 项、Python 105 项及真实 provider 验证通过，当前为 review；9.3-B/C/D 仍待开始。
 
 ## 知识地图
 
@@ -76,6 +76,7 @@
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
 - 后端已实现手写 `SensitiveWordMatcher`、Markdown 可见文本归一化、严格 UTF-8 配置加载和笔记发布 / 编辑、评论发布写入闸门；Epic 8 专项自动化测试与独立 review 已完成
 - Epic 9 的 Story 9.1 已初始化独立 `agent-service`：提供 `GET /internal/health`、带 `AGENT_SERVICE_TOKEN` 的 `POST /internal/v1/agent/runs/stream`、Pydantic 请求模型和本地 REST Client / pytest 验证入口；Story 9.2 已完成 Java Agent Client、DeepSeek 流式问答迁移、首 token 前安全降级、取消与消息落库验收；原 Story 9.3 已拆为 9.3-A（工具协议与 Python 白名单）、9.3-B（Java 执行边界）、9.3-C（审计与合规）和 9.3-D（熔断与健康路由）
+- Story 9.3-A 已实现 `v1` 工具调用模型、当前笔记强类型学习工具、整批预校验、5 轮/10 秒/8000 字符安全边界和工具路径 30 秒整体预算；Java 后端派生学习工具授权列表，固定安全错误不降级，前端、鉴权、9.2 状态机和数据库不变。
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新

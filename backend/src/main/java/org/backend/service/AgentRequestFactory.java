@@ -18,6 +18,8 @@ public class AgentRequestFactory {
 
     private static final int MEMORY_MESSAGE_LIMIT = 10;
     private static final String PROMPT_VERSION = "v2-grounding";
+    private static final List<String> LEARNING_TOOL_NAMES =
+            List.of("summarize", "quiz", "mindmap");
 
     public AgentRunRequest create(
             NoteDetailVO note,
@@ -49,7 +51,7 @@ public class AgentRequestFactory {
                         note.getId(), note.getTitle(), note.getCourseName(), content),
                 history,
                 question,
-                List.of(),
+                LEARNING_TOOL_NAMES,
                 PROMPT_VERSION
         );
     }

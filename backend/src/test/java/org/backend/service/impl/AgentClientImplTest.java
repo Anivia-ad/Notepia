@@ -50,6 +50,18 @@ class AgentClientImplTest {
         assertEquals(AgentClientException.Category.AUTHENTICATION, exception.getCategory());
     }
 
+    @Test
+    void classifiesUnknownToolWhitelistResponseAsProtocolFailure() {
+        server = HttpServer.create().port(0)
+                .handle((request, response) -> response.status(422).send()).bindNow();
+        AgentClientImpl client = new AgentClientImpl(WebClient.builder(), properties(server.port()), new ObjectMapper());
+
+        AgentClientException exception = assertThrows(AgentClientException.class,
+                () -> client.stream(request()).blockLast());
+
+        assertEquals(AgentClientException.Category.PROTOCOL, exception.getCategory());
+    }
+
     private AgentServiceProperties properties(int port) {
         AgentServiceProperties properties = new AgentServiceProperties();
         properties.setUrl("http://127.0.0.1:" + port);

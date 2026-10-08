@@ -1,61 +1,61 @@
-"""Tool registry for managing available agent tools."""
+"""Registry and request-scoped whitelist resolution for agent tools."""
 
-from typing import Dict, List
+from collections.abc import Sequence
 
 from app.tools.base import BaseTool
+from app.tools.learning.mindmap import MindmapTool
+from app.tools.learning.quiz import QuizTool
+from app.tools.learning.summarize import SummarizeTool
+
+
+class ToolRegistryError(ValueError):
+    """A request cannot resolve its requested tool whitelist."""
+
+
+class UnknownToolError(ToolRegistryError):
+    """The request contains a tool that is not registered."""
 
 
 class ToolRegistry:
-    """Registry for managing and filtering agent tools."""
+    """Registry for the small, explicit set of executable tools."""
 
-    def __init__(self):
-        self._tools: Dict[str, BaseTool] = {}
+    def __init__(self) -> None:
+        self._tools: dict[str, BaseTool] = {}
 
     def register(self, tool: BaseTool) -> None:
-        """Register a tool instance."""
+        if tool.name in self._tools:
+            raise ValueError(f"tool already registered: {tool.name}")
         self._tools[tool.name] = tool
 
     def get(self, name: str) -> BaseTool | None:
-        """Get a tool by name."""
         return self._tools.get(name)
 
-    def filter_by_whitelist(self, allowed: List[str]) -> List[BaseTool]:
-        """
-        Filter tools by whitelist.
+    def normalize_allowed(self, allowed: Sequence[str]) -> list[str]:
+        normalized: list[str] = []
+        for name in allowed:
+            if not isinstance(name, str) or not name.strip():
+                raise ToolRegistryError("allowed tools must be non-empty strings")
+            if name not in self._tools:
+                raise UnknownToolError("allowed tools contains an unknown tool")
+            if name not in normalized:
+                normalized.append(name)
+        return normalized
 
-        Args:
-            allowed: List of allowed tool names
+    def filter_by_whitelist(self, allowed: Sequence[str]) -> list[BaseTool]:
+        return [self._tools[name] for name in self.normalize_allowed(allowed)]
 
-        Returns:
-            List of tool instances matching the whitelist
-        """
-        return [
-            tool for name, tool in self._tools.items()
-            if name in allowed
-        ]
+    def get_openai_functions(self, allowed: Sequence[str]) -> list[dict]:
+        return [tool.to_openai_function() for tool in self.filter_by_whitelist(allowed)]
 
-    def get_openai_functions(self, allowed: List[str]) -> List[dict]:
-        """
-        Get OpenAI function definitions for whitelisted tools.
-
-        Args:
-            allowed: List of allowed tool names
-
-        Returns:
-            List of OpenAI function definitions
-        """
-        tools = self.filter_by_whitelist(allowed)
-        return [tool.to_openai_function() for tool in tools]
-
-    def all_names(self) -> List[str]:
-        """Get all registered tool names."""
-        return list(self._tools.keys())
+    def all_names(self) -> list[str]:
+        return list(self._tools)
 
 
-# Global registry singleton
 _registry = ToolRegistry()
+_registry.register(SummarizeTool())
+_registry.register(QuizTool())
+_registry.register(MindmapTool())
 
 
 def get_registry() -> ToolRegistry:
-    """Get the global tool registry."""
     return _registry

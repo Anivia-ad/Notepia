@@ -2,7 +2,7 @@
 
 ## 规划状态
 
-状态：ready-for-dev
+状态：review（实现和三层代码审查已完成，等待验收复核）
 
 本 Story 是 Epic 9.3 的第一切片，只处理 Python 侧的纯学习工具协议和受控执行，不新增 Java 业务工具回调、审计持久化或跨请求熔断。
 
@@ -41,3 +41,11 @@
 - Python pytest 覆盖正式工具名、空白和未知白名单、模型越权调用、参数错误、超时、最大轮次和普通问答回归。
 - Ruff 检查 `agent-service/app` 和测试目录。
 - 使用现有内部请求样例验证 UTF-8 中文笔记内容不会被截断或错误转义。
+
+## 实现与验证结果
+
+- 已实现 `v1` `ToolInvocation`、三个强类型学习工具、后端授权白名单、同批全量预校验、完整结果回填上限、取消与有限轮次；冻结意图和前端 SSE 不变。
+- 工具路径共用 30 秒整体请求预算；第五轮仍调用工具时不执行无后续消费机会的批次，不发第六轮。保留请求内 provider 推理字段，拒绝不完整 completion，固定安全错误不触发 Java fallback。
+- `mvn -f backend/pom.xml test`：93 项通过；`python -m pytest agent-service/tests -v`：105 项通过；Ruff、compileall 均通过。
+- 真实 HTTP + provider 分别调用三个工具并成功续轮；普通问答、未知白名单 422 通过；延迟 provider 场景在 30.13 秒输出安全错误，早于 Java 默认 60 秒期限。
+- 审查发现和处置记录在对应 implementation spec；仅累积 provider 上下文容量的未验证风险与既有 Python CI 缺口延后。9.3-B/C/D 未实施。

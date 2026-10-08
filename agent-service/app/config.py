@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     ai_model: str = Field(min_length=1)
     ai_temperature: float = Field(ge=0.0, le=2.0)
 
+    # Agent tool execution limits
+    max_tool_rounds: int = Field(default=5, ge=1, le=5)
+    tool_timeout_seconds: float = Field(default=10.0, gt=0.0, le=10.0)
+    max_tool_result_chars: int = Field(default=8_000, ge=256, le=16_000)
+
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
         env_file_encoding="utf-8",

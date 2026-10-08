@@ -1,6 +1,5 @@
 package org.backend.service;
 
-import org.backend.config.AgentServiceProperties;
 import org.backend.entity.CurrentUser;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AiChatMessageVO;
@@ -23,7 +22,6 @@ class AgentRequestFactoryTest {
 
     @Test
     void buildsProtocolRequestWithRealRoleAndConfiguredLimits() {
-        AgentServiceProperties properties = new AgentServiceProperties();
         AgentRequestFactory factory = new AgentRequestFactory();
         UserContextHolder.set(new CurrentUser(7, 1));
 
@@ -38,7 +36,7 @@ class AgentRequestFactoryTest {
         assertEquals(1, request.user().role());
         assertEquals(10, request.conversationHistory().size());
         assertEquals("message-2", request.conversationHistory().getFirst().content());
-        assertEquals("# short note", request.note().content());
+        assertEquals(List.of("summarize", "quiz", "mindmap"), request.allowedTools());
     }
 
     @Test

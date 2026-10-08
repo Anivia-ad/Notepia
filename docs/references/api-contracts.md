@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-09-29；补充 AI 流式问答的 Agent 选择与降级契约。
+已根据 Story 9.3-A 更新：补充内部 Agent 工具协议、后端授权白名单和工具安全错误分类；前端 AI 契约不变。
 
 ## 响应包裹结构
 
@@ -329,6 +329,12 @@ AI 接口补充说明：
 - `agent.service.fallback-enabled`（环境变量 `AGENT_SERVICE_FALLBACK_ENABLED`，默认 `true`）控制降级。Agent 在发出首个非空白 `chunk` 前遇到连接失败、Java 响应等待超时、HTTP 5xx 或模型/provider 错误时，开启降级后最多切换一次到 Spring AI，并复用本轮已保存的用户消息。
 - 首个非空白 `chunk` 发出后、Agent 进入 `done` 终态后均不再切换实现；认证错误（401/403）、422、其他非 2xx 响应（当前包括 HTTP 408/429）、非法 SSE 及客户端取消均不触发降级。HTTP 408/429 当前由 Java 客户端归类为协议错误，这一点与 PRD 对超时降级的要求存在差异，见 Story 9.2 回顾。降级关闭或错误不符合条件时返回 `error` 事件，并将失败助手消息标记为 `failed`，该消息不会进入后续模型记忆。
 - Agent 成功时，Java 收到有效 `done` 后先持久化助手消息，再发送一次包含真实 `messageId` 的 `done` 事件。
+- 当前 chat 的 Agent 请求由 Java 后端派生 `allowedTools = ["summarize", "quiz", "mindmap"]`，不接收前端工具列表、不转发用户 JWT。Python 使用独立服务 token，仅处理当前笔记，不访问业务库。
+- 内部请求允许 `allowedTools=[]`（普通流式问答，不发送模型工具参数）；非空列表按名称去重，非法元素或未知工具返回 HTTP 422。有效工具必须同时位于请求白名单与注册表内。同一模型回复中的全部调用先校验名称、调用 ID、JSON/Pydantic 参数及权限，任一失败整批不执行。
+- 内部工具参数为严格空对象 `{}`，正文只由服务端 `ToolContext` 注入。结果通过版本 `v1` 的 `ToolInvocation` 回填模型，包含 `invocationId`、`toolName`、`arguments`、`status`、`error`、`result`；总结非空、测验恰三题且每题 A-D 四选项及唯一答案、思维导图为非空 Markdown。
+- 工具路径使用非流式模型轮次，但对外仍只有最终文本 `chunk` 与既有 `done` / `error`，不暴露 tool-call 或中间结果。默认最多 5 轮编排、每工具 10 秒、完整结果回填最多 8000 字符（可配置范围 256–16000）；不发起第 6 次编排请求。超限、非法结果和原始异常均替换为固定安全摘要。
+- `Tool invocation rejected`、`Tool result unavailable`、`Tool execution timed out`、`Tool execution limit reached` 是 Python 内部固定安全错误；Java 将其归类为协议错误，不触发 Spring AI fallback。工具失败后的 provider 异常也不会绕过该边界；原有取消、消息落库及其他降级条件不变。
+- 工具路径整体复用 30 秒请求预算，在 Java 默认 60 秒响应等待期限前主动终止；已发生工具失败的续轮或同批后续调用耗尽预算时仍输出工具安全错误。最后允许轮次若继续请求工具，不执行无后续消费机会的调用。不完整的非流式 completion 不作为成功答案落库；provider 推理字段仅在本请求内回放，不进入对外 SSE 或历史协议。
 - 契约维护责任：后续修改 AI 接口时同步更新本节。文档验收命令：`rg -n "agent.service.enabled" docs/references/api-contracts.md`。
 - 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
 - 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。

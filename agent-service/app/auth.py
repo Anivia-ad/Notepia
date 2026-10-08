@@ -1,8 +1,7 @@
 import hmac
 
-from fastapi import Header, HTTPException, status
-
 from app.config import settings
+from fastapi import Header, HTTPException, status
 
 
 async def verify_agent_token(
