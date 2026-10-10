@@ -38,7 +38,7 @@ Python 只使用本次请求中的已授权上下文，完成模型调用和学�
 
 空白名单沿用 `stream=True` 普通问答，请求 provider 时完全不发送 `tools` 或 `tool_choice`。非空白名单使用 `stream=False` 取得完整模型回复；仅向模型公布授权工具，内部 tool-call 和中间结果不直接输出为 SSE。
 
-仅接受正常完成的非流式回复，`length`、`content_filter` 等不完整终态不会当作成功答案输出。续轮 assistant 消息保留 provider 返回的 `reasoning_content`（仅在本请求内回放），不发送给前端，不扩展历史消息或持久化协议。工具参数的严格校验在本地完成，不依赖 provider 的 Beta strict 功能。
+仅接受正常完成的非流式回复，`length`、`content_filter` 等不完整终态不会当作成功答案输出。三个学习工具的内部 JSON completion 必须以 `stop` 正常结束；`finish_reason` 缺失、`length`、`content_filter`、`tool_calls` 或其他非 `stop` 值均按工具失败安全回填，即使回复文本仍是合法 JSON。续轮 assistant 消息保留 provider 返回的 `reasoning_content`（仅在本请求内回放），不发送给前端，不扩展历史消息或持久化协议。工具参数的严格校验在本地完成，不依赖 provider 的 Beta strict 功能。
 
 同一模型回复中的全部 tool-call 先校验函数类型、工具名、白名单、非空且同批唯一的调用 ID、JSON 对象参数和 Pydantic 参数模型；任一失败则整批拒绝，不执行任何同批工具，并以脱敏 `error` / `done` 结束。三个工具的参数均为严格空对象 `{}`，额外字段（包括模型提供的笔记正文）被拒绝。通过预校验后，工具逐个执行，正文只来自服务端构造的不可变 `ToolContext`。
 

@@ -10,7 +10,7 @@ from app.main import app
 from app.model import MAX_NOTE_CONTENT_LENGTH, AgentRunRequest
 from app.routers.agent import stream_agent_run
 from fastapi.testclient import TestClient
-from openai import APIError, AsyncOpenAI
+from openai import APIError, APITimeoutError, AsyncOpenAI
 from openai.types.chat import ChatCompletionChunk
 from openai.types.chat.chat_completion_chunk import Choice as ChunkChoice
 from openai.types.chat.chat_completion_chunk import ChoiceDelta
@@ -150,6 +150,40 @@ def test_stream_closes_provider_stream_on_error(mock_get_client, client) -> None
     assert response.status_code == 200
     assert "event: error" in response.text
     close_mock.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("failure", "safe_message"),
+    [
+        (RuntimeError("private provider failure"), "Internal server error"),
+        (TimeoutError(), "Request timeout"),
+        (
+            APIError("private provider failure", request=MagicMock(), body=None),
+            "LLM provider error",
+        ),
+        (APITimeoutError(MagicMock()), "Request timeout"),
+    ],
+)
+@patch("app.routers.agent.get_openai_client")
+def test_plain_question_errors_are_sanitized(
+    mock_get_client, client, failure, safe_message
+):
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(side_effect=failure)
+    mock_get_client.return_value = mock_client
+
+    response = client.post(
+        "/internal/v1/agent/runs/stream",
+        json=REQUEST,
+        headers={"Authorization": "Bearer dev-agent-secret-2024"},
+    )
+
+    assert response.status_code == 200
+    assert response.text == (
+        f'event: error\ndata: "{safe_message}"\n\n'
+        "event: done\ndata: {}\n\n"
+    )
+    assert "private provider failure" not in response.text
 
 @pytest.mark.asyncio
 @patch("app.routers.agent.get_openai_client")
@@ -462,6 +496,37 @@ def test_successful_tool_round_is_versioned_and_hidden_from_sse(client, provider
         f'<note>\n{note["content"]}\n</note>'
     )
 
+@pytest.mark.parametrize(
+    ("finish_reason", "tool_calls"),
+    [("tool_calls", []), ("stop", [tool_call()])],
+)
+def test_inconsistent_finish_reason_and_tool_calls_is_rejected(client, providers, finish_reason, tool_calls):
+    model, tool = providers
+    model.side_effect = [completion("不应被接受", tool_calls, finish_reason=finish_reason)]
+
+    response = post_tools(client)
+
+    assert response.text == (
+        'event: error\ndata: "Tool result unavailable"\n\nevent: done\ndata: {}\n\n'
+    )
+    tool.assert_not_awaited()
+
+
+def test_failed_tool_with_empty_continuation_returns_safe_error(client, providers):
+    model, tool = providers
+    model.side_effect = [
+        completion(tool_calls=[tool_call()]),
+        completion("   "),
+    ]
+    tool.side_effect = RuntimeError("private-tool-error")
+
+    response = post_tools(client)
+
+    assert response.text == (
+        'event: error\ndata: "Tool result unavailable"\n\nevent: done\ndata: {}\n\n'
+    )
+
+
 
 @pytest.mark.parametrize(
     "invalid",
@@ -596,6 +661,20 @@ def test_failed_tool_then_provider_failure_remains_a_tool_terminal(client, provi
     )
 
 
+def test_tool_continuation_api_timeout_is_sanitized(client, providers):
+    model, _ = providers
+    model.side_effect = [
+        completion(tool_calls=[tool_call()]),
+        APITimeoutError(MagicMock()),
+    ]
+    response = post_tools(client)
+    assert response.text == (
+        'event: error\ndata: "Tool execution limit reached"\n\nevent: done\ndata: {}\n\n'
+    )
+
+
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stage", ["model", "tool"])
 async def test_cancellation_stops_pending_tool_path_without_final_events(providers, stage):
@@ -626,6 +705,49 @@ async def test_cancellation_stops_pending_tool_path_without_final_events(provide
     assert model.await_count == 1
     if stage == "model":
         tool.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("tool_name", "result"),
+    [
+        ("summarize", {"summary": "PRIVATE_TOOL_COMPLETION"}),
+        ("quiz", {"questions": [
+            {
+                "question": f"PRIVATE_TOOL_COMPLETION {index}",
+                "options": {"A": "后进先出", "B": "先进先出", "C": "随机", "D": "排序"},
+                "answer": "A",
+            }
+            for index in range(3)
+        ]}),
+        ("mindmap", {"markdown": "# PRIVATE_TOOL_COMPLETION"}),
+    ],
+)
+@pytest.mark.parametrize("finish_reason", ["length", "content_filter", "tool_calls", None])
+def test_incomplete_learning_completion_is_backfilled_as_safe_failure(
+    client, providers, tool_name, result, finish_reason
+):
+    model, tool = providers
+    model.side_effect = [
+        completion(tool_calls=[tool_call(tool_name)]),
+        completion("工具未完成，请稍后重试。"),
+    ]
+    tool.return_value = completion(json.dumps(result))
+    tool.return_value.choices[0].finish_reason = finish_reason
+
+    response = post_tools(client, allowedTools=[tool_name])
+
+    assert backfilled_invocation(model) == {
+        "toolProtocolVersion": "v1", "invocationId": "call-1", "toolName": tool_name,
+        "arguments": {}, "status": "failed", "error": "Tool result unavailable",
+        "result": None,
+    }
+    assert response.text == (
+        'event: chunk\ndata: "工具未完成，请稍后重试。"\n\nevent: done\ndata: {}\n\n'
+    )
+    assert "PRIVATE_TOOL_COMPLETION" not in response.text
+    assert "PRIVATE_TOOL_COMPLETION" not in json.dumps(model.await_args.kwargs["messages"])
+    assert model.await_count == 2
+    assert tool.await_count == 1
 
 
 @pytest.mark.parametrize("calls", [None, []])

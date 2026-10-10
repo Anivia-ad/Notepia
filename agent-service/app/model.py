@@ -52,7 +52,8 @@ class EmptyToolArguments(BaseModel):
 
 
 class SummaryResult(BaseModel):
-    summary: str = Field(..., min_length=1)
+    summary: str = Field(..., min_length=1, max_length=200)
+
 
     @field_validator("summary")
     @classmethod
@@ -83,9 +84,13 @@ class QuizQuestion(BaseModel):
     def validate_options(cls, value: dict[str, str]) -> dict[str, str]:
         if set(value) != {"A", "B", "C", "D"}:
             raise ValueError("quiz options must contain exactly A, B, C and D")
-        if any(not option.strip() for option in value.values()):
+        normalized = {key: option.strip() for key, option in value.items()}
+        if any(not option for option in normalized.values()):
             raise ValueError("quiz options must not be blank")
-        return {key: option.strip() for key, option in value.items()}
+        if len(set(normalized.values())) != len(normalized):
+            raise ValueError("quiz options must be distinct")
+        return normalized
+
 
     model_config = ConfigDict(extra="forbid")
 

@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已复核到 2026-09-30。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.2 回顾中的 P0 范围决策及 P1 代码问题已关闭；定向 Java 回归 21 项、后端全量回归 83 项通过，浏览器与 Python 服务真实 SSE 联调已完成。原 Story 9.3 已拆分为 9.3-A 至 9.3-D，其中 9.3-A 已进入 `ready-for-dev`，其余切片承接 Java 工具边界、审计合规、跨请求熔断和健康检查路由。当前进度以 [`docs/STATUS.md`](../../STATUS.md) 和 [`docs/progress/status.json`](../../progress/status.json) 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 仅作为 BMAD 兼容快照。
+`/docs` active 执行计划已复核到 2026-10-10。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.3-A 已完成审查补丁但保留上下文预算、结果结构和真实 provider 证据延期项；9.3-B/C/D 仍待开始。当前进度以 [`docs/STATUS.md`](../../STATUS.md) 和 [`docs/progress/status.json`](../../progress/status.json) 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 仅作为 BMAD 兼容快照。
 
 ## 当前状态
 当前已存在执行计划：
@@ -19,7 +19,7 @@
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 - [story-9.3-agent-tools.md](./story-9.3-agent-tools.md)（Epic 9.3 拆分总览）
-- [story-9.3a-agent-tool-protocol-and-whitelist.md](./story-9.3a-agent-tool-protocol-and-whitelist.md)（`ready-for-dev`）
+- [story-9.3a-agent-tool-protocol-and-whitelist.md](./story-9.3a-agent-tool-protocol-and-whitelist.md)（`in-progress`）
 - [story-9.3b-java-tool-execution-boundary.md](./story-9.3b-java-tool-execution-boundary.md)
 - [story-9.3c-agent-audit-compliance-and-prompt.md](./story-9.3c-agent-audit-compliance-and-prompt.md)
 - [story-9.3d-agent-circuit-breaker-and-health-routing.md](./story-9.3d-agent-circuit-breaker-and-health-routing.md)
@@ -32,10 +32,10 @@
 - 暂无。
 
 当前进行中 Story：
-- 暂无。
+- Story 9.3-A：工具协议与 Python 白名单执行。
 
 当前 ready-for-dev Story：
-- Story 9.3-A：工具协议与 Python 白名单执行。
+- 暂无。
 
 当前 deferred work：
 - 2026-04-17 记录的 `/note/publish` 路由 / 页面缺口已关闭：正式路由、登录守卫和发布页均已落地。

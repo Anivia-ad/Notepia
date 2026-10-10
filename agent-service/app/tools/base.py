@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from openai import APITimeoutError
 from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,10 @@ class ToolArgumentError(ToolError):
 
 class ToolResultError(ToolError):
     """The tool provider returned a result that does not match its schema."""
+
+
+class ToolTimeoutError(ToolError):
+    """The tool provider exceeded its request timeout."""
 
 
 class ToolExecutionError(ToolError):
@@ -85,6 +90,13 @@ class BaseTool(ABC):
             return self.result_model.model_validate(raw_result)
         except ToolError:
             raise
+        except APITimeoutError as exc:
+            logger.warning(
+                "tool provider timed out requestId=%s toolName=%s",
+                ctx.request_id,
+                self.name,
+            )
+            raise ToolTimeoutError("tool provider timed out") from exc
         except ValidationError as exc:
             logger.exception(
                 "tool result invalid requestId=%s toolName=%s",
@@ -99,6 +111,8 @@ class BaseTool(ABC):
                 self.name,
             )
             raise ToolExecutionError("tool execution failed") from exc
+
+
 
     @abstractmethod
     async def _execute(self, ctx: ToolContext, arguments: BaseModel) -> Any:
@@ -121,6 +135,8 @@ def extract_response_content(response: Any) -> str:
     choices = getattr(response, "choices", None)
     if not choices:
         raise ToolResultError("tool provider returned no result")
+    if getattr(choices[0], "finish_reason", None) != "stop":
+        raise ToolResultError("tool provider response is incomplete")
     message = getattr(choices[0], "message", None)
     content = getattr(message, "content", None) if message is not None else None
     if not isinstance(content, str) or not content.strip():

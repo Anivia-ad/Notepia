@@ -10,11 +10,11 @@ from app.auth import verify_agent_token
 from app.client import get_openai_client
 from app.config import settings
 from app.model import AgentRunRequest, ToolInvocation
-from app.tools.base import BaseTool, ToolContext, ToolError
+from app.tools.base import BaseTool, ToolContext, ToolError, ToolTimeoutError
 from app.tools.registry import ToolRegistry, ToolRegistryError, get_registry
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from openai import APIError
+from openai import APIError, APITimeoutError
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/internal/v1/agent", tags=["Agent Service"])
@@ -94,6 +94,14 @@ async def _plain_events(request: AgentRunRequest):
                 if isinstance(content, str) and content:
                     yield _chunk_event(content)
         yield _done_event()
+    except APITimeoutError:
+        logger.exception(
+            "agent requestId=%s sessionId=%s timeout",
+            request.request_id,
+            request.session_id,
+        )
+        for event in _error_events("Request timeout"):
+            yield event
     except APIError:
         logger.exception(
             "agent requestId=%s sessionId=%s API error",
@@ -159,13 +167,20 @@ async def _tool_events(
                     tool_choice="auto",
                 )
                 message = _response_message(response)
+
                 raw_tool_calls = _read(message, "tool_calls")
                 if raw_tool_calls is None or raw_tool_calls == []:
                     content = _read(message, "content")
-                    if isinstance(content, str) and content:
+                    if isinstance(content, str) and content.strip():
                         yield _chunk_event(content)
-                    yield _done_event()
+                        yield _done_event()
+                    else:
+                        for event in _error_events(
+                            SAFE_TOOL_RESULT_ERROR if tool_started else "LLM provider error"
+                        ):
+                            yield event
                     return
+
 
                 try:
                     prepared_calls = _prepare_tool_calls(
@@ -198,6 +213,17 @@ async def _tool_events(
                     invocations.append(invocation)
                     tool_failed = tool_failed or invocation.status == "failed"
                 _append_tool_messages(messages, message, prepared_calls, invocations)
+    except APITimeoutError:
+        logger.exception(
+            "agent requestId=%s sessionId=%s timeout",
+            request.request_id,
+            request.session_id,
+        )
+        error = "Request timeout"
+        if tool_started:
+            error = SAFE_TOOL_RESULT_ERROR if tool_failed else SAFE_TOOL_ROUND_LIMIT
+        for event in _error_events(error):
+            yield event
     except APIError:
         logger.exception(
             "agent requestId=%s sessionId=%s API error",
@@ -348,13 +374,16 @@ async def _execute_tool_calls(
                 call.invocation_id,
             )
             yield _failed_invocation(call, arguments, SAFE_TOOL_TIMEOUT)
-        except ToolError:
+        except ToolError as exc:
             logger.exception(
                 "agent requestId=%s invocationId=%s tool rejected its result",
                 request.request_id,
                 call.invocation_id,
             )
-            yield _failed_invocation(call, arguments, SAFE_TOOL_RESULT_ERROR)
+            error = SAFE_TOOL_TIMEOUT if isinstance(exc, ToolTimeoutError) else SAFE_TOOL_RESULT_ERROR
+            yield _failed_invocation(call, arguments, error)
+
+
         except Exception:
             logger.exception(
                 "agent requestId=%s invocationId=%s unexpected tool exception",
@@ -426,12 +455,22 @@ def _response_message(response: Any) -> Any:
     choices = _read(response, "choices")
     if not choices:
         raise AgentProtocolError("provider response has no choices")
-    if _read(choices[0], "finish_reason") not in {"stop", "tool_calls"}:
+    finish_reason = _read(choices[0], "finish_reason")
+    if finish_reason not in {"stop", "tool_calls"}:
         raise AgentProtocolError("provider response is incomplete")
     message = _read(choices[0], "message")
     if message is None:
         raise AgentProtocolError("provider response has no message")
+    raw_tool_calls = _read(message, "tool_calls")
+    if finish_reason == "tool_calls" and (
+        not isinstance(raw_tool_calls, list) or not raw_tool_calls
+    ):
+        raise AgentProtocolError("tool_calls finish reason requires tool calls")
+    if finish_reason == "stop" and raw_tool_calls not in (None, []):
+        raise AgentProtocolError("stop finish reason cannot contain tool calls")
     return message
+
+
 
 
 def _read(value: Any, key: str, default: Any = None) -> Any:

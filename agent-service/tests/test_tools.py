@@ -1,15 +1,21 @@
 import json
 from copy import deepcopy
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from app.config import Settings
 from app.model import ToolInvocation
-from app.tools.base import ToolArgumentError, ToolContext, ToolResultError
+from app.tools.base import (
+    ToolArgumentError,
+    ToolContext,
+    ToolResultError,
+    ToolTimeoutError,
+)
 from app.tools.learning.mindmap import MindmapTool
 from app.tools.learning.quiz import QuizTool
 from app.tools.learning.summarize import SummarizeTool
+from openai import APITimeoutError
 from pydantic import ValidationError
 
 QUIZ = {
@@ -37,15 +43,28 @@ def context():
     )
 
 
-def mock_tool_provider(monkeypatch, tool, content):
+def mock_tool_provider(monkeypatch, tool, content, finish_reason="stop"):
     create = AsyncMock(
         return_value=SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+            choices=[SimpleNamespace(
+                finish_reason=finish_reason,
+                message=SimpleNamespace(content=content),
+            )]
         )
     )
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
     monkeypatch.setattr(f"{type(tool).__module__}.get_openai_client", lambda: client)
     return create
+
+@pytest.mark.asyncio
+async def test_provider_timeout_is_exposed_as_tool_timeout(monkeypatch, context):
+    tool = SummarizeTool()
+    create = mock_tool_provider(monkeypatch, tool, '{"summary":"unused"}')
+    create.side_effect = APITimeoutError(request=MagicMock())
+
+    with pytest.raises(ToolTimeoutError):
+        await tool.execute(context, {})
+
 
 
 @pytest.mark.asyncio
@@ -66,6 +85,26 @@ async def test_learning_results_use_only_complete_server_note(monkeypatch, conte
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("tool", "result"),
+    [
+        (SummarizeTool(), {"summary": "PRIVATE_TOOL_COMPLETION"}),
+        (QuizTool(), QUIZ),
+        (MindmapTool(), {"markdown": "# PRIVATE_TOOL_COMPLETION"}),
+    ],
+)
+@pytest.mark.parametrize("finish_reason", ["length", "content_filter", "tool_calls", None])
+async def test_incomplete_learning_completion_rejects_even_valid_json(
+    monkeypatch, context, tool, result, finish_reason
+):
+    mock_tool_provider(
+        monkeypatch, tool, json.dumps(result), finish_reason=finish_reason
+    )
+    with pytest.raises(ToolResultError):
+        await tool.execute(context, {})
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("tool", [SummarizeTool(), QuizTool(), MindmapTool()])
 async def test_model_cannot_replace_server_note(monkeypatch, context, tool):
     create = mock_tool_provider(monkeypatch, tool, "should never be used")
@@ -82,6 +121,7 @@ async def test_model_cannot_replace_server_note(monkeypatch, context, tool):
         (SummarizeTool(), '{"summary":123}'),
         (SummarizeTool(), '{"summary":"正文","raw_content":"secret"}'),
         (SummarizeTool(), '{"summary":"未闭合'),
+        (SummarizeTool(), json.dumps({"summary": "x" * 201})),
         (MindmapTool(), '{"markdown":"\\n "}'),
         (MindmapTool(), '{"raw_content":"secret"}'),
         (QuizTool(), "not JSON; private provider error"),
@@ -95,7 +135,19 @@ async def test_invalid_learning_output_never_becomes_a_success(monkeypatch, cont
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("invalid", ["two", "four", "missing_option", "extra_option", "blank_option", "multiple_answers", "invalid_answer"])
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "two",
+        "four",
+        "missing_option",
+        "extra_option",
+        "blank_option",
+        "duplicate_option",
+        "multiple_answers",
+        "invalid_answer",
+    ],
+)
 async def test_quiz_enforces_question_and_answer_boundaries(monkeypatch, context, invalid):
     result = deepcopy(QUIZ)
     first = result["questions"][0]
@@ -109,10 +161,13 @@ async def test_quiz_enforces_question_and_answer_boundaries(monkeypatch, context
         first["options"]["E"] = "第五项"
     elif invalid == "blank_option":
         first["options"]["A"] = " "
+    elif invalid == "duplicate_option":
+        first["options"]["B"] = first["options"]["A"]
     elif invalid == "multiple_answers":
         first["answer"] = ["A", "B"]
     else:
         first["answer"] = "E"
+
     mock_tool_provider(monkeypatch, QuizTool(), json.dumps(result))
     with pytest.raises(ToolResultError):
         await QuizTool().execute(context, {})

@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-10-08。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试；Story 9.2 已完成 Java-Python 对话迁移与 SSE 兼容验收。Story 9.3-A 的 `summarize`、`quiz`、`mindmap` 工具协议与双重白名单已实现，Java 93 项、Python 105 项及真实 provider 验证通过，当前为 review；9.3-B/C/D 仍待开始。
+`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-10-08。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试；Story 9.2 已完成 Java-Python 对话迁移与 SSE 兼容验收。Story 9.3-A 的 `summarize`、`quiz`、`mindmap` 工具协议与双重白名单已实现，Java 93 项、Python 138 项及真实 provider 验证通过，当前为 review；9.3-B/C/D 仍待开始。
 
 ## 知识地图
 
