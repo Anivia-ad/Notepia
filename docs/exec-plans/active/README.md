@@ -10,7 +10,7 @@
 本目录用于存放当前仍在执行中的任务计划。在没有计划文件前可为空。
 
 ## 最后更新
-`/docs` active 执行计划已复核到 2026-10-10。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.3-A 已完成审查补丁但保留上下文预算、结果结构和真实 provider 证据延期项；9.3-B/C/D 仍待开始。当前进度以 [`docs/STATUS.md`](../../STATUS.md) 和 [`docs/progress/status.json`](../../progress/status.json) 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 仅作为 BMAD 兼容快照。
+`/docs` active 执行计划已复核到 2026-10-14。Epic 1-8 已完成；Story 9.1、9.2 已完成。Story 9.3-A 已完成审查补丁并进入审查；Story 9.3-B 已实现并完成验证及独立审查补丁，当前为 review；9.3-C/D 仍待开始。当前进度以 [`docs/STATUS.md`](../../STATUS.md) 和 [`docs/progress/status.json`](../../progress/status.json) 为准；`_bmad-output/implementation-artifacts/sprint-status.yaml` 仅作为 BMAD 兼容快照。
 
 ## 当前状态
 当前已存在执行计划：
@@ -19,20 +19,20 @@
 - [campus-notes-mvp-story-order.md](./campus-notes-mvp-story-order.md)
 - [campus-notes-mvp-sprint-plan.md](./campus-notes-mvp-sprint-plan.md)
 - [story-9.3-agent-tools.md](./story-9.3-agent-tools.md)（Epic 9.3 拆分总览）
-- [story-9.3a-agent-tool-protocol-and-whitelist.md](./story-9.3a-agent-tool-protocol-and-whitelist.md)（`in-progress`）
-- [story-9.3b-java-tool-execution-boundary.md](./story-9.3b-java-tool-execution-boundary.md)
+- [story-9.3a-agent-tool-protocol-and-whitelist.md](./story-9.3a-agent-tool-protocol-and-whitelist.md)（`review`）
+- [story-9.3b-java-tool-execution-boundary.md](./story-9.3b-java-tool-execution-boundary.md)（`review`）
 - [story-9.3c-agent-audit-compliance-and-prompt.md](./story-9.3c-agent-audit-compliance-and-prompt.md)
 - [story-9.3d-agent-circuit-breaker-and-health-routing.md](./story-9.3d-agent-circuit-breaker-and-health-routing.md)
 
 当前推荐下一个动作：
-- 按 9.1 → 9.2 → 9.3-A → 9.3-B → 9.3-C / 9.3-D 推进 Python Agent 升级；下一条实现型 Story 为 Story 9.3-A。
+- 验收 Story 9.3-B 的 Java 工具执行边界、权限校验和业务结果回传；随后按 9.3-C / 9.3-D 推进 Python Agent 升级。
 - 后台页面的视觉与布局参考基线固定为 `RuoYi-Vue-Plus`：<https://github.com/dromara/RuoYi-Vue-Plus>；后续新增后台能力时优先对齐其后台导航与工作区组织方式，但继续沿用本项目既有技术栈和代码结构。
 
 当前待验收 Story：
-- 暂无。
+- Story 9.3-B：实现、最终验证与独立审查补丁已完成。
 
 当前进行中 Story：
-- Story 9.3-A：工具协议与 Python 白名单执行。
+- 暂无；Story 9.3-A 等待审查收口，Story 9.3-B 等待验收。
 
 当前 ready-for-dev Story：
 - 暂无。

@@ -1,19 +1,19 @@
 # 项目进度看板
 
-> 最后更新：**2026-10-10 16:00**　|　数据源：[`progress/status.json`](progress/status.json)
+> 最后更新：**2026-10-14 16:02**　|　数据源：[`progress/status.json`](progress/status.json)
 > 运行 `python tools/progress_status.py check` 可检查状态是否过期。
 
 ## 当前结论
 
-**课程项目 MVP 已完成，Story 9.3-A 工具协议与 Python 白名单执行已实现并完成审查补丁，保留延期风险。**
+**课程项目 MVP 已完成，Story 9.3-A 保持审查状态，Story 9.3-B 实现、自动化验证及独立审查补丁已完成，待验收。**
 
 | 指标 | 当前值 |
 | --- | --- |
 | 总体进度 | **30/34 (88%)** [█████████████████████░░░] |
 | 当前 Epic | **Epic 9：Python Agent 升级能力** |
-| 当前 Story | **Story 9.3-A：工具协议与 Python 白名单执行**（🟡 进行中） |
-| 下一步 | 后续处理工具上下文预算、结果结构约束与真实 provider 证据。 |
-| 阻塞项 | Python PR 自动质量检查尚未接入；当前已完成全量本地验证。；累积工具转录的 provider 上下文容量风险尚未实测确认，后续按具体模型限额制定策略。；Java 响应等待期限应大于 Python 工具路径 30 秒预算并留网络余量，当前默认 60 秒。 |
+| 当前 Story | **Story 9.3-B：Java 工具执行边界与权限校验**（🟣 待评审） |
+| 下一步 | 验收 Story 9.3-B 的 Java 工具执行边界与权限校验，确认后规划 Story 9.3-C。 |
+| 阻塞项 | Python PR 自动质量检查尚未接入；当前已完成全量本地验证。；累积工具转录的 provider 上下文容量风险尚未实测确认，后续按具体模型限额制定策略。；Java 响应等待期限应大于 Python 工具路径 30 秒预算并留网络余量，当前默认 60 秒。；Story 9.3-B callback 只支持单 Java 实例直连，进程重启会使未消费 grant 失效。；Story 9.3-B 验证使用 Mapper、HTTP 和 provider 替身，尚未执行真实 provider/MySQL 联调。 |
 
 ## Epic 总览
 
@@ -37,17 +37,17 @@
 | --- | --- | --- |
 | 9.1 Python Agent 服务基础与内部协议 | ✅ 已完成 | FastAPI、Pydantic、服务认证、健康检查、内部协议、pytest 12 项和 Ruff 已完成。 |
 | 9.2 Java-Python AI 对话迁移与 SSE 兼容 | ✅ 已完成 | Java-Python 对话迁移、SSE 兼容、首 token 前安全降级、取消、消息落库和真实联调已完成；P0/P1 已关闭。 |
-| 9.3-A 工具协议与 Python 白名单执行 | 🟡 进行中 | summarize、quiz、mindmap 的 v1 工具协议、双重白名单、有限轮次与安全回填已实现；Java 93 项、Python 140 项及真实 HTTP 验证通过。 |
-| 9.3-B Java 工具执行边界与权限校验 | ⚪ 待开始 | Java 工具执行边界与权限校验，依赖 9.3-A。 |
+| 9.3-A 工具协议与 Python 白名单执行 | 🟣 待评审 | summarize、quiz、mindmap 的 v1 工具协议、双重白名单、有限轮次与安全回填已实现；当前保留审查延期项。 |
+| 9.3-B Java 工具执行边界与权限校验 | 🟣 待评审 | read_session_context、独立服务认证、60 秒一次性 capability、资源归属、严格结果回传已实现；三路审查补丁与最终 Java/Python 验证通过。 |
 | 9.3-C 工具审计、幂等、Prompt 版本与合规闸门 | ⚪ 待开始 | 工具审计、幂等、Prompt 版本与合规闸门，依赖 9.3-A、9.3-B。 |
 | 9.3-D Agent 跨请求熔断与健康检查路由 | ⚪ 待开始 | Agent 跨请求熔断与健康检查路由，依赖 9.3-B。 |
 
 ## 接下来做什么
 
-1. 复核 Story 9.3-A 的工具协议、安全错误不降级和实际 HTTP 验证记录。
-2. 实现 Java 工具执行边界、认证、权限校验和业务结果回传。
-3. 补齐工具审计与幂等、Prompt 版本、输入和最终结果合规闸门。
-4. 实现跨请求熔断与健康检查路由，并完成 Python、Java 回归和真实登录态验证。
+1. 验收 Story 9.3-B 的业务 callback、权限边界与安全 SSE。
+2. 在单 Java 实例直连配置下补充真实 HTTP/provider/MySQL 联调证据。
+3. 规划 Story 9.3-C 工具审计、幂等、Prompt 版本和合规闸门。
+4. 按 Story 9.3-D 范围推进跨请求熔断与健康检查路由。
 
 ## 最近验证
 
@@ -60,6 +60,8 @@
 | `后端 Maven 测试` | 通过 | 2026-10-08 | 全量 93 项通过，0 失败、0 错误、0 跳过；包含安全工具错误和 422 不降级及 9.2 回归。 |
 | `真实 SSE 联调` | 通过 | 2026-09-28 | 浏览器收到 chunk / done，assistant 消息成功落库。 |
 | `Story 9.3-A 真实 HTTP / provider 验证` | 通过 | 2026-10-08 | 真实 provider 分别执行三工具并成功续轮，普通问答和 422 通过；实际延迟 HTTP 场景在 30.13 秒输出安全 error/done。 |
+| `Story 9.3-B Java 验证` | 通过 | 2026-10-14 | 定向 190 项、全量 262 项，0 失败/错误/跳过；包括空 secret 安全 SSE、一次性 capability 与生产 WebConfig 接线。 |
+| `Story 9.3-B Python 验证` | 通过 | 2026-10-14 | 定向 277 passed、全量 431 passed；Ruff、compileall 通过，数据库代码与依赖扫描无匹配。 |
 
 ## 如何更新
 

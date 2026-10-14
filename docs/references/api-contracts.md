@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据 Story 9.3-A 更新：补充内部 Agent 工具协议、后端授权白名单和工具安全错误分类；前端 AI 契约不变。
+已根据 Story 9.3-B 更新：补充 Java 内部业务工具 callback、capability 与错误分类；前端 AI 契约不变。
 
 ## 响应包裹结构
 
@@ -329,13 +329,18 @@ AI 接口补充说明：
 - `agent.service.fallback-enabled`（环境变量 `AGENT_SERVICE_FALLBACK_ENABLED`，默认 `true`）控制降级。Agent 在发出首个非空白 `chunk` 前遇到连接失败、Java 响应等待超时、HTTP 5xx 或模型/provider 错误时，开启降级后最多切换一次到 Spring AI，并复用本轮已保存的用户消息。
 - 首个非空白 `chunk` 发出后、Agent 进入 `done` 终态后均不再切换实现；认证错误（401/403）、422、其他非 2xx 响应（当前包括 HTTP 408/429）、非法 SSE 及客户端取消均不触发降级。HTTP 408/429 当前由 Java 客户端归类为协议错误，这一点与 PRD 对超时降级的要求存在差异，见 Story 9.2 回顾。降级关闭或错误不符合条件时返回 `error` 事件，并将失败助手消息标记为 `failed`，该消息不会进入后续模型记忆。
 - Agent 成功时，Java 收到有效 `done` 后先持久化助手消息，再发送一次包含真实 `messageId` 的 `done` 事件。
-- 当前 chat 的 Agent 请求由 Java 后端派生 `allowedTools = ["summarize", "quiz", "mindmap"]`，不接收前端工具列表、不转发用户 JWT。Python 使用独立服务 token，仅处理当前笔记，不访问业务库。
+- chat Agent 请求由 Java 后端派生 `allowedTools = ["summarize", "quiz", "mindmap", "read_session_context"]`，并提供同级 `toolCapabilities` 字符串映射；其中 `read_session_context` 只能在匹配 Java capability 并通过 Java 回调权限校验后执行。不接收前端工具列表、不转发用户 JWT，Python 使用独立服务 token，仍不访问业务库。
 - 内部请求允许 `allowedTools=[]`（普通流式问答，不发送模型工具参数）；非空列表按名称去重，非法元素或未知工具返回 HTTP 422。有效工具必须同时位于请求白名单与注册表内。同一模型回复中的全部调用先校验名称、调用 ID、JSON/Pydantic 参数及权限，任一失败整批不执行。
-- 内部工具参数为严格空对象 `{}`，正文只由服务端 `ToolContext` 注入。结果通过版本 `v1` 的 `ToolInvocation` 回填模型，包含 `invocationId`、`toolName`、`arguments`、`status`、`error`、`result`；总结非空、测验恰三题且每题 A-D 四选项及唯一答案、思维导图为非空 Markdown。
+- 三个学习工具参数为严格空对象 `{}`，正文只由服务端 `ToolContext` 注入；`read_session_context` 只接受 `{"limit":10}` 这一字段结构，其中 limit 必须是 1–10 的整数。结果通过版本 `v1` 的 `ToolInvocation` 回填模型，包含 `invocationId`、`toolName`、`arguments`、`status`、`error`、`result`；总结非空、测验恰三题且每题 A-D 四选项及唯一答案、思维导图为非空 Markdown。
 - 工具路径使用非流式模型轮次，但对外仍只有最终文本 `chunk` 与既有 `done` / `error`，不暴露 tool-call 或中间结果。默认最多 5 轮编排、每工具 10 秒、完整结果回填最多 8000 字符（可配置范围 256–16000）；不发起第 6 次编排请求。超限、非法结果和原始异常均替换为固定安全摘要。
 - `Tool invocation rejected`、`Tool result unavailable`、`Tool execution timed out`、`Tool execution limit reached` 是 Python 内部固定安全错误；Java 将其归类为协议错误，不触发 Spring AI fallback。工具失败后的 provider 异常也不会绕过该边界；原有取消、消息落库及其他降级条件不变。
 - 工具路径整体复用 30 秒请求预算，在 Java 默认 60 秒响应等待期限前主动终止；已发生工具失败的续轮或同批后续调用耗尽预算时仍输出工具安全错误。最后允许轮次若继续请求工具，不执行无后续消费机会的调用。不完整的非流式 completion 不作为成功答案落库；provider 推理字段仅在本请求内回放，不进入对外 SSE 或历史协议。
 - 契约维护责任：后续修改 AI 接口时同步更新本节。文档验收命令：`rg -n "agent.service.enabled" docs/references/api-contracts.md`。
+- `POST /internal/v1/agent/tools/execute` 已提供 Java 内部业务工具回调，仅由现有 C 端用户 AI 会话间接触发，管理员后台没有该入口。请求严格包括 `toolProtocolVersion`、`requestId`、`invocationId`、`toolName`、`capability`、`context`、`arguments`；所有层级禁止未知字段和重复 JSON 键，资源 ID 为正整数，role 为整数 0/1，requestId 为规范小写 UUID，invocationId 为 1–128 个非空 ASCII 字符。
+- 回调同时要求独立 `AGENT_SERVICE_TOKEN` 和 Java 生成的 request-scoped capability。capability 使用 Java 独立配置 `AGENT_TOOL_CAPABILITY_SECRET` 的 HMAC-SHA256 签名、canonical UTF-8 JSON claims、60 秒 TTL 和一次性 UUIDv4 nonce，绑定 `requestId`、用户、角色、笔记、会话与 `read_session_context`；Python 只能原样转发，Java 在 Mapper 查询前复核签名和字段，再按用户/数据库角色、笔记归属、会话归属、成功消息顺序查询。空 token/secret fail-closed，所有资源不存在或归属不符统一返回 403，不暴露存在性。
+- HTTP 200 envelope 严格为 `{"toolProtocolVersion":"v1","requestId":"UUID","invocationId":"call_1","toolName":"read_session_context","status":"succeeded","error":null,"result":{"messages":[{"role":"user","content":"..."}]}}`，最多 10 条 user/assistant 消息。完整紧凑 UTF-8 JSON 上限为 8000 字节，超限不截断，返回 500 `TOOL_RESULT_TOO_LARGE`。Python 校验四个回显字段与本次请求完全一致；结构非法或错配映射为 `Tool result unavailable`。
+- callback 错误不使用公开 `Result` 包装，固定返回 `{"code":"<固定错误码>","message":"<固定安全消息>","data":null}`。认证优先，随后按协议/参数 422、capability/资源 403、执行 500 处理：401 `AGENT_AUTHENTICATION_FAILED`；403 `TOOL_FORBIDDEN`；422 `UNSUPPORTED_TOOL_PROTOCOL`、`UNKNOWN_TOOL`、`INVALID_TOOL_ARGUMENT`、`INVALID_CAPABILITY_FORMAT`；500 `TOOL_EXECUTION_FAILED`、`TOOL_RESULT_TOO_LARGE`。Python 将 401/403/422 回填为 `rejected`，其他错误回填固定安全失败；每次 Agent request 只允许尝试一次业务工具，callback 失败不重试。
+- Python `JAVA_BACKEND_URL` 默认 `http://localhost:8080`，`JAVA_TOOL_CALLBACK_TIMEOUT_SECONDS` 默认 5 秒且范围 1–10；本地超时映射为 `Tool execution timed out`。callback 必须直达签发 capability 的单 Java 实例，进程重启使未消费 nonce 失效，不支持无粘性负载均衡。完整 schema 和跨实现测试向量以 `_bmad-output/implementation-artifacts/spec-9-3b-java-tool-execution-boundary.md` 为准。
 - 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
 - 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。
 - 思维导图接口在模型异常、模型返回空结果或笔记内容不足时返回业务失败，由前端 `el-alert` 在面板内提示，不弹全局 toast；后端会剥掉模型可能输出的 ``` 围栏，并在首行不为 `# ` 时自动补一个根节点。

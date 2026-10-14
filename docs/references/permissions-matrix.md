@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-17。
+已于 2026-10-14 补充 Story 9.3-B 内部 Agent callback 权限边界。
 
 ## 角色模型
 
@@ -46,6 +46,15 @@
 | 查看后台统计 | no | no | yes | 已落地，`GET /api/admin/stats` 与后台仪表盘统计卡片 / 图表已接通 | 后端 `/api/admin/**` |
 | 重载内容合规配置 | no | no | yes | 已落地，`POST /api/admin/content-compliance/reload` 仅提供运行期重载命令，不提供词库管理页面 | 后端 `/api/admin/**` + Service |
 | 在后台管理课程 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
+| 浏览器直接调用 Agent 工具 callback | no | no | no | 已落地，用户 JWT 不授权内部 callback | 独立服务令牌拦截器 + capability |
+
+## 内部 Agent callback 权限
+
+`POST /internal/v1/agent/tools/execute` 只接受 Agent 服务的独立 Bearer token；服务身份不替代用户授权。匿名请求、学生或管理员的用户 JWT 均无法直接访问此接口。缺少服务令牌、令牌错误或 Java capability secret 为空时，在解析请求体前返回固定 401。
+
+`read_session_context` 还必须提供本次 Java 请求签发的 capability。Java 在任何业务 Mapper 查询前验证 HMAC 签名、60 秒 TTL、一次性 nonce，以及 requestId、用户/角色、笔记、会话和工具名绑定。随后依次确认用户存在且数据库角色匹配、笔记作者为该用户、会话属于该用户和笔记，才读取最多 10 条成功消息；任何资源不存在或归属不符统一返回 403。
+
+该工具只服务现有 C 端 AI 会话。普通笔记浏览及针对共享笔记的本人 AI 会话继续沿用公开 API 权限；内部业务工具额外要求笔记也属于本人，工具拒绝通过安全结果回填给模型，不放宽笔记作者校验。管理员后台没有新增 AI 入口，后台角色也不获得绕过 callback 资源归属的权限。
 
 ## 当前已落地的权限事实
 
