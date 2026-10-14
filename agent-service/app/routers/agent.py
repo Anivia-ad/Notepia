@@ -3,19 +3,28 @@ import inspect
 import json
 import logging
 from collections.abc import AsyncIterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Any
 
-from app.auth import verify_agent_token
-from app.client import get_openai_client
-from app.config import settings
-from app.model import AgentRunRequest, ToolInvocation
-from app.tools.base import BaseTool, ToolContext, ToolError, ToolTimeoutError
-from app.tools.registry import ToolRegistry, ToolRegistryError, get_registry
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from openai import APIError, APITimeoutError
 from pydantic import BaseModel
+
+from app.auth import verify_agent_token
+from app.capability import BUSINESS_TOOL_NAME, strict_json_loads
+from app.client import get_openai_client
+from app.config import settings
+from app.model import AgentRunRequest, ToolInvocation
+from app.tools.base import (
+    BaseTool,
+    ToolContext,
+    ToolError,
+    ToolRejectedError,
+    ToolTimeoutError,
+)
+from app.tools.registry import ToolRegistry, ToolRegistryError, get_registry
 
 router = APIRouter(prefix="/internal/v1/agent", tags=["Agent Service"])
 logger = logging.getLogger(__name__)
@@ -140,6 +149,7 @@ async def _tool_events(
 ):
     tool_failed = False
     tool_started = False
+    attempted_business_tools: set[str] = set()
     try:
         _log_request_started(request)
         client = get_openai_client()
@@ -152,6 +162,8 @@ async def _tool_events(
             note_title=request.note.title,
             course_name=request.note.course_name,
             note_content=request.note.content,
+            user_role=request.user.role,
+            tool_capabilities=MappingProxyType(request.tool_capabilities),
         )
         definitions = registry.get_openai_functions(allowed_tools)
 
@@ -187,6 +199,7 @@ async def _tool_events(
                         raw_tool_calls,
                         allowed_tools,
                         registry,
+                        attempted_business_tools,
                     )
                 except ToolBatchRejected:
                     logger.exception(
@@ -209,9 +222,11 @@ async def _tool_events(
 
                 tool_started = True
                 invocations: list[ToolInvocation] = []
-                async for invocation in _execute_tool_calls(prepared_calls, context, request):
+                async for invocation in _execute_tool_calls(
+                    prepared_calls, context, request, attempted_business_tools
+                ):
                     invocations.append(invocation)
-                    tool_failed = tool_failed or invocation.status == "failed"
+                    tool_failed = tool_failed or invocation.status in {"rejected", "failed"}
                 _append_tool_messages(messages, message, prepared_calls, invocations)
     except APITimeoutError:
         logger.exception(
@@ -287,6 +302,7 @@ def _prepare_tool_calls(
     raw_tool_calls: Any,
     allowed_tools: Sequence[str],
     registry: ToolRegistry,
+    attempted_business_tools: set[str] | None = None,
 ) -> list[PreparedToolCall]:
     if not isinstance(raw_tool_calls, list) or not raw_tool_calls:
         raise ToolBatchRejected
@@ -294,6 +310,7 @@ def _prepare_tool_calls(
     prepared: list[PreparedToolCall] = []
     allowed = set(allowed_tools)
     invocation_ids: set[str] = set()
+    business_tools = set(attempted_business_tools or ())
     for raw_call in raw_tool_calls:
         if _read(raw_call, "type") != "function":
             raise ToolBatchRejected
@@ -313,6 +330,14 @@ def _prepare_tool_calls(
         tool = registry.get(tool_name)
         if tool is None:
             raise ToolBatchRejected
+        if tool_name == BUSINESS_TOOL_NAME:
+            if (
+                tool_name in business_tools
+                or len(invocation_id) > 128
+                or any(not 0x21 <= ord(character) <= 0x7e for character in invocation_id)
+            ):
+                raise ToolBatchRejected
+            business_tools.add(tool_name)
         invocation_ids.add(invocation_id)
         arguments = _parse_tool_arguments(_read(function, "arguments"))
         try:
@@ -334,8 +359,8 @@ def _parse_tool_arguments(raw_arguments: Any) -> dict[str, Any]:
     if not isinstance(raw_arguments, str):
         raise ToolBatchRejected
     try:
-        parsed = json.loads(raw_arguments)
-    except (TypeError, json.JSONDecodeError) as exc:
+        parsed = strict_json_loads(raw_arguments)
+    except (TypeError, ValueError) as exc:
         raise ToolBatchRejected from exc
     if not isinstance(parsed, dict):
         raise ToolBatchRejected
@@ -346,12 +371,17 @@ async def _execute_tool_calls(
     calls: Sequence[PreparedToolCall],
     context: ToolContext,
     request: AgentRunRequest,
+    attempted_business_tools: set[str] | None = None,
 ) -> AsyncIterator[ToolInvocation]:
     for call in calls:
         arguments = call.arguments.model_dump(mode="json")
         try:
+            if call.tool_name == BUSINESS_TOOL_NAME and attempted_business_tools is not None:
+                if call.tool_name in attempted_business_tools:
+                    raise ToolRejectedError(SAFE_TOOL_REJECTION)
+                attempted_business_tools.add(call.tool_name)
             result_model = await asyncio.wait_for(
-                call.tool.execute(context, arguments),
+                call.tool.execute(replace(context, invocation_id=call.invocation_id), arguments),
                 timeout=settings.tool_timeout_seconds,
             )
             result = result_model.model_dump(mode="json")
@@ -367,13 +397,22 @@ async def _execute_tool_calls(
             if len(invocation.model_dump_json(by_alias=True)) > settings.max_tool_result_chars:
                 invocation = _failed_invocation(call, arguments, SAFE_TOOL_RESULT_ERROR)
             yield invocation
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "agent requestId=%s invocationId=%s tool timed out",
                 request.request_id,
                 call.invocation_id,
             )
             yield _failed_invocation(call, arguments, SAFE_TOOL_TIMEOUT)
+        except ToolRejectedError:
+            logger.warning(
+                "agent requestId=%s invocationId=%s tool invocation rejected",
+                request.request_id, call.invocation_id,
+            )
+            yield ToolInvocation(
+                invocationId=call.invocation_id, toolName=call.tool_name,
+                arguments=arguments, status="rejected", error=SAFE_TOOL_REJECTION,
+            )
         except ToolError as exc:
             logger.exception(
                 "agent requestId=%s invocationId=%s tool rejected its result",

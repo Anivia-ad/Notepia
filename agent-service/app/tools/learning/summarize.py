@@ -1,5 +1,7 @@
 """Structured summary tool backed by the current note context."""
 
+from pydantic import BaseModel
+
 from app.client import get_openai_client
 from app.config import settings
 from app.model import EmptyToolArguments, SummaryResult
@@ -9,7 +11,6 @@ from app.tools.base import (
     extract_response_content,
     parse_json_object,
 )
-from pydantic import BaseModel
 
 
 class SummarizeTool(BaseTool):

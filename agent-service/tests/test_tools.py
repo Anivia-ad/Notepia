@@ -4,6 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from openai import APITimeoutError
+from pydantic import ValidationError
+
 from app.config import Settings
 from app.model import ToolInvocation
 from app.tools.base import (
@@ -15,8 +18,6 @@ from app.tools.base import (
 from app.tools.learning.mindmap import MindmapTool
 from app.tools.learning.quiz import QuizTool
 from app.tools.learning.summarize import SummarizeTool
-from openai import APITimeoutError
-from pydantic import ValidationError
 
 QUIZ = {
     "questions": [
@@ -239,3 +240,18 @@ def test_execution_limits_cannot_exceed_safety_bounds(monkeypatch, name, value):
     monkeypatch.setenv(name, value)
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("value", ["0.99", "10.01"])
+def test_java_callback_timeout_rejects_out_of_range_configuration(monkeypatch, value):
+    monkeypatch.setenv("JAVA_TOOL_CALLBACK_TIMEOUT_SECONDS", value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_java_callback_configuration_loads_from_environment(monkeypatch):
+    monkeypatch.setenv("JAVA_BACKEND_URL", "http://java.invalid:8080")
+    monkeypatch.setenv("JAVA_TOOL_CALLBACK_TIMEOUT_SECONDS", "3")
+    config = Settings(_env_file=None)
+    assert config.java_backend_url == "http://java.invalid:8080"
+    assert config.java_tool_callback_timeout_seconds == 3

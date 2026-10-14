@@ -6,6 +6,7 @@ from app.tools.base import BaseTool
 from app.tools.learning.mindmap import MindmapTool
 from app.tools.learning.quiz import QuizTool
 from app.tools.learning.summarize import SummarizeTool
+from app.tools.session_context import ReadSessionContextTool
 
 
 class ToolRegistryError(ValueError):
@@ -55,6 +56,7 @@ _registry = ToolRegistry()
 _registry.register(SummarizeTool())
 _registry.register(QuizTool())
 _registry.register(MindmapTool())
+_registry.register(ReadSessionContextTool())
 
 
 def get_registry() -> ToolRegistry:

@@ -13,6 +13,7 @@ import reactor.netty.http.server.HttpServer;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,6 +74,6 @@ class AgentClientImplTest {
     private AgentRunRequest request() {
         return new AgentRunRequest(UUID.randomUUID(), 9L, new AgentRunRequest.UserContext(1, 0),
                 new AgentRunRequest.NoteContext(3, "title", "course", "content"), List.of(),
-                "question", List.of(), "v2-grounding");
+                "question", List.of(), "v2-grounding", Map.of());
     }
 }

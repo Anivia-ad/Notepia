@@ -4,7 +4,7 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from openai import APITimeoutError
@@ -24,6 +24,9 @@ class ToolContext:
     note_title: str
     course_name: str
     note_content: str
+    user_role: int = 0
+    tool_capabilities: Mapping[str, str] = field(default_factory=dict)
+    invocation_id: str | None = None
 
 
 class ToolError(Exception):
@@ -32,6 +35,10 @@ class ToolError(Exception):
 
 class ToolArgumentError(ToolError):
     """The model returned arguments that do not match the tool schema."""
+
+
+class ToolRejectedError(ToolError):
+    """A business boundary safely refused a tool invocation."""
 
 
 class ToolResultError(ToolError):

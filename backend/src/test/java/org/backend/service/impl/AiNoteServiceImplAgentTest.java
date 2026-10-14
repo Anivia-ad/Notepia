@@ -17,6 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
@@ -47,7 +48,7 @@ class AiNoteServiceImplAgentTest {
     private final NoteMapper noteMapper = mock(NoteMapper.class);
     private final AgentClient agentClient = mock(AgentClient.class);
     private final AgentServiceProperties properties = new AgentServiceProperties();
-    private final AgentRequestFactory requestFactory = new AgentRequestFactory();
+    private final AgentRequestFactory requestFactory = new AgentRequestFactory(new AgentCapabilityService(properties));
     private AiNoteServiceImpl service;
 
     @BeforeEach
@@ -63,6 +64,7 @@ class AiNoteServiceImplAgentTest {
         ReflectionTestUtils.setField(service, "aiChatPersistenceService",
                 new AiChatPersistenceService(messageMapper, sessionMapper));
         properties.setEnabled(true);
+        properties.setToolCapabilitySecret("test-capability-secret");
         properties.setFallbackEnabled(true);
         UserContextHolder.set(new CurrentUser(7, 0));
 
@@ -113,6 +115,27 @@ class AiNoteServiceImplAgentTest {
         assertEquals(List.of("chunk", "done"), events.stream().map(ServerSentEvent::event).toList());
         verify(agentClient, times(1)).stream(any());
         verify(messageMapper, times(2)).insert(any());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void missingCapabilitySecretReturnsSafeSseAndPersistsFailedAssistantWithoutFallback(String secret) {
+        properties.setToolCapabilitySecret(secret);
+
+        List<ServerSentEvent<String>> events = chat().collectList().block();
+
+        assertNotNull(events);
+        assertEquals(List.of("error"), events.stream().map(ServerSentEvent::event).toList());
+        assertEquals(org.backend.constant.MessageConstant.AI_SERVICE_FAILED,
+                events.getFirst().data());
+        ArgumentCaptor<AiChatMessage> saved = ArgumentCaptor.forClass(AiChatMessage.class);
+        verify(messageMapper, times(2)).insert(saved.capture());
+        assertEquals("user", saved.getAllValues().getFirst().getRole());
+        assertEquals("success", saved.getAllValues().getFirst().getStatus());
+        assertEquals("assistant", saved.getAllValues().getLast().getRole());
+        assertEquals("failed", saved.getAllValues().getLast().getStatus());
+        verifyNoInteractions(agentClient, chatClient);
     }
 
     @Test
@@ -225,7 +248,7 @@ class AiNoteServiceImplAgentTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "Tool invocation rejected", "Tool result unavailable",
-            "Tool execution timed out", "Tool execution limit reached", "HTTP_422"
+            "Tool execution timed out", "Tool execution limit reached", "HTTP_422", "HTTP_403"
     })
     void toolSafetyFailureNeverFallsBackAndPersistsFailedAssistant(String failure) {
         ObjectMapper mapper = new ObjectMapper();
@@ -236,8 +259,8 @@ class AiNoteServiceImplAgentTest {
                         .flatMap(body -> {
                             authorization.set(request.requestHeaders().get("Authorization"));
                             requestBody.set(body);
-                            if ("HTTP_422".equals(failure)) {
-                                return response.status(422).send().then();
+                            if (failure.startsWith("HTTP_")) {
+                                return response.status(Integer.parseInt(failure.substring(5))).send().then();
                             }
                             return response.header("Content-Type", "text/event-stream")
                                     .sendString(Flux.just("event: error\ndata: \"" + failure
@@ -261,8 +284,9 @@ class AiNoteServiceImplAgentTest {
             assertEquals("assistant", saved.getAllValues().getLast().getRole());
             assertEquals("Bearer internal-service-token", authorization.get());
             JsonNode payload = mapper.readTree(requestBody.get());
-            assertEquals(mapper.valueToTree(List.of("summarize", "quiz", "mindmap")),
+            assertEquals(mapper.valueToTree(List.of("summarize", "quiz", "mindmap", "read_session_context")),
                     payload.get("allowedTools"));
+            assertTrue(payload.at("/toolCapabilities/read_session_context").textValue().startsWith("v1."));
             assertEquals(7, payload.at("/user/userId").intValue());
             assertFalse(payload.has("token"));
             assertFalse(payload.get("user").has("token"));

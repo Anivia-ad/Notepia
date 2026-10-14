@@ -1,19 +1,23 @@
 import asyncio
+import base64
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from app.config import settings
-from app.main import app
-from app.model import MAX_NOTE_CONTENT_LENGTH, AgentRunRequest
-from app.routers.agent import stream_agent_run
 from fastapi.testclient import TestClient
 from openai import APIError, APITimeoutError, AsyncOpenAI
 from openai.types.chat import ChatCompletionChunk
 from openai.types.chat.chat_completion_chunk import Choice as ChunkChoice
 from openai.types.chat.chat_completion_chunk import ChoiceDelta
+
+from app.config import settings
+from app.java_client import JavaToolRejectedError
+from app.main import app
+from app.model import MAX_NOTE_CONTENT_LENGTH, AgentRunRequest, SessionContextResult
+from app.routers.agent import stream_agent_run
+from app.tools.base import ToolResultError
 
 REQUEST = {
     "requestId": "8d09d8f0-3c14-4f81-a67e-f6e3d2c66091",
@@ -23,6 +27,7 @@ REQUEST = {
     "conversationHistory": [],
     "currentQuestion": "栈是什么？",
     "allowedTools": [],
+    "toolCapabilities": {},
     "promptVersion": "v2-grounding",
 }
 
@@ -469,6 +474,190 @@ def post_tools(client, **fields):
 
 def backfilled_invocation(model):
     return json.loads(model.await_args_list[-1].kwargs["messages"][-1]["content"])
+
+
+def business_fields():
+    # Python checks the structural grant; Java alone verifies its signature and TTL.
+    claims = {
+        "aud": "agent-tool-callback", "exp": 1700000060, "iat": 1700000000,
+        "nonce": "00000000-0000-4000-8000-000000000001",
+        "noteId": REQUEST["note"]["noteId"], "requestId": REQUEST["requestId"],
+        "role": REQUEST["user"]["role"], "sessionId": REQUEST["sessionId"],
+        "toolName": "read_session_context", "userId": REQUEST["user"]["userId"],
+    }
+    payload = json.dumps(claims, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    capability = (
+        "v1." + base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
+        + "." + base64.urlsafe_b64encode(bytes(32)).rstrip(b"=").decode("ascii")
+    )
+    return {
+        "allowedTools": ["read_session_context"],
+        "toolCapabilities": {"read_session_context": capability},
+    }
+
+
+@pytest.fixture
+def java_callback(monkeypatch):
+    callback = AsyncMock(
+        return_value=SessionContextResult.model_validate(
+            {"messages": [{"role": "user", "content": "当前会话的安全消息"}]}
+        )
+    )
+    monkeypatch.setattr("app.tools.session_context.JavaToolClient.execute", callback)
+    return callback
+
+
+def test_business_tool_uses_only_server_context_and_keeps_sse(client, providers, java_callback):
+    model, learning = providers
+    model.side_effect = [
+        completion(tool_calls=[tool_call("read_session_context", "call_1", '{"limit":10}')]),
+        completion("最终会话回答"),
+    ]
+    fields = business_fields()
+    response = post_tools(client, **fields)
+    assert response.text == 'event: chunk\ndata: "最终会话回答"\n\nevent: done\ndata: {}\n\n'
+    callback_request = java_callback.await_args.args[0].model_dump(by_alias=True)
+    assert callback_request == {
+        "toolProtocolVersion": "v1", "requestId": REQUEST["requestId"],
+        "invocationId": "call_1", "toolName": "read_session_context",
+        "capability": fields["toolCapabilities"]["read_session_context"],
+        "context": {
+            "user": REQUEST["user"], "note": {"noteId": REQUEST["note"]["noteId"]},
+            "session": {"sessionId": REQUEST["sessionId"]},
+        }, "arguments": {"limit": 10},
+    }
+    assert backfilled_invocation(model)["result"] == {
+        "messages": [{"role": "user", "content": "当前会话的安全消息"}]
+    }
+    assert backfilled_invocation(model)["status"] == "succeeded"
+    assert fields["toolCapabilities"]["read_session_context"] not in str(model.await_args.kwargs)
+    assert [tool["function"]["name"] for tool in model.await_args.kwargs["tools"]] == [
+        "read_session_context"
+    ]
+    java_callback.assert_awaited_once()
+    learning.assert_not_awaited()
+
+
+@pytest.mark.parametrize("capabilities", [None, {}, {"read_session_context": ""}, {"read_session_context": 7}])
+def test_missing_business_capability_never_registers_or_executes(
+    client, providers, java_callback, capabilities,
+):
+    model, learning = providers
+    response = post_tools(
+        client, allowedTools=["read_session_context"], toolCapabilities=capabilities,
+    )
+    assert response.status_code == 422
+    model.assert_not_awaited()
+    learning.assert_not_awaited()
+    java_callback.assert_not_awaited()
+
+
+@pytest.mark.parametrize("same_batch", [True, False])
+def test_business_tool_is_attempted_at_most_once_per_request(
+    client, providers, java_callback, same_batch,
+):
+    model, _ = providers
+    calls = [tool_call("read_session_context", f"call_{number}", '{"limit":10}') for number in (1, 2)]
+    model.side_effect = (
+        [completion(tool_calls=calls)] if same_batch else
+        [completion(tool_calls=[call]) for call in calls]
+    )
+    response = post_tools(client, **business_fields())
+    assert response.text == 'event: error\ndata: "Tool invocation rejected"\n\nevent: done\ndata: {}\n\n'
+    assert java_callback.await_count == (0 if same_batch else 1)
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    ['{}', '{"limit":0}', '{"limit":11}', '{"limit":true}', '{"limit":"1"}',
+     '{"limit":1.0}', '{"limit":1,"noteId":99}', '{"limit":1,"limit":2}'],
+)
+def test_business_arguments_are_strict_before_any_callback(
+    client, providers, java_callback, arguments,
+):
+    model, _ = providers
+    model.side_effect = [completion(tool_calls=[tool_call("read_session_context", "call_1", arguments)])]
+    response = post_tools(client, **business_fields())
+    assert response.text == 'event: error\ndata: "Tool invocation rejected"\n\nevent: done\ndata: {}\n\n'
+    java_callback.assert_not_awaited()
+
+
+@pytest.mark.parametrize("call_id", ["", " ", "调用", "call_" + "x" * 124, "call\n1"])
+def test_business_invocation_id_is_strict_before_callback(client, providers, java_callback, call_id):
+    model, _ = providers
+    model.side_effect = [completion(tool_calls=[tool_call("read_session_context", call_id, '{"limit":1}')])]
+    response = post_tools(client, **business_fields())
+    assert 'data: "Tool invocation rejected"' in response.text
+    java_callback.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_status", "expected_error"),
+    [(JavaToolRejectedError("private-rejected-marker"), "rejected", "Tool invocation rejected"),
+     (ToolResultError("private-error-marker"), "failed", "Tool result unavailable"),
+     (TimeoutError("private-timeout-marker"), "failed", "Tool execution timed out")],
+)
+def test_business_callback_errors_are_safe_and_do_not_escape_sse(
+    client, providers, java_callback, failure, expected_status, expected_error,
+):
+    model, _ = providers
+    java_callback.side_effect = failure
+    model.side_effect = [
+        completion(tool_calls=[tool_call("read_session_context", "call_1", '{"limit":1}')]),
+        completion("安全回答"),
+    ]
+    response = post_tools(client, **business_fields())
+    invocation = backfilled_invocation(model)
+    assert invocation["status"] == expected_status
+    assert invocation["error"] == expected_error
+    assert invocation["result"] is None
+    assert "private-" not in str(model.await_args.kwargs)
+    assert response.text == 'event: chunk\ndata: "安全回答"\n\nevent: done\ndata: {}\n\n'
+    java_callback.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [JavaToolRejectedError("private-rejected-marker"),
+     ToolResultError("private-error-marker"),
+     TimeoutError("private-timeout-marker")],
+)
+def test_failed_business_callback_blocks_later_round_retry(
+    client, providers, java_callback, failure,
+):
+    model, learning = providers
+    java_callback.side_effect = failure
+    model.side_effect = [
+        completion(tool_calls=[tool_call("read_session_context", "call_1", '{"limit":1}')]),
+        completion(tool_calls=[tool_call("read_session_context", "call_2", '{"limit":1}')]),
+        completion("不应出现最终回答"),
+    ]
+    response = post_tools(client, **business_fields())
+    assert response.text == 'event: error\ndata: "Tool invocation rejected"\n\nevent: done\ndata: {}\n\n'
+    java_callback.assert_awaited_once()
+    assert model.await_count == 2
+    learning.assert_not_awaited()
+
+
+def test_rejected_business_tool_then_provider_failure_remains_safe(client, providers, java_callback):
+    model, _ = providers
+    java_callback.side_effect = JavaToolRejectedError("private-rejected-marker")
+    model.side_effect = [
+        completion(tool_calls=[tool_call("read_session_context", "call_1", '{"limit":1}')]),
+        APIError("private-provider-marker", httpx.Request("POST", "https://provider.invalid"), body=None),
+    ]
+    response = post_tools(client, **business_fields())
+    assert response.text == 'event: error\ndata: "Tool result unavailable"\n\nevent: done\ndata: {}\n\n'
+
+
+@pytest.mark.parametrize("empty_token", ["", " "])
+def test_empty_configured_service_token_is_never_authenticated(client, monkeypatch, empty_token):
+    monkeypatch.setattr(settings, "agent_service_token", empty_token)
+    response = client.post(
+        "/internal/v1/agent/runs/stream", json=REQUEST,
+        headers={"Authorization": "Bearer " + empty_token},
+    )
+    assert response.status_code == 401
 
 
 @pytest.mark.parametrize("invalid", [["unknown"], [""], [" "], [7], [None], None, "summarize", {}])

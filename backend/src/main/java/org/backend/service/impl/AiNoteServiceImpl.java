@@ -8,6 +8,7 @@ import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AiChatRequest;
 import org.backend.entity.AiChatMessage;
 import org.backend.entity.AiChatSession;
+import org.backend.exception.AgentToolException;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.AiChatMessageMapper;
 import org.backend.mapper.AiChatSessionMapper;
@@ -183,8 +184,15 @@ public class AiNoteServiceImpl implements AiNoteService {
                                                           String question,
                                                           StringBuilder assistantAnswer,
                                                           String fallbackPrompt) {
-        org.backend.dto.AgentRunRequest request = agentRequestFactory.create(
-                note, memoryMessages, question, requireCurrentUserId(), session.getId());
+        org.backend.dto.AgentRunRequest request;
+        try {
+            request = agentRequestFactory.create(
+                    note, memoryMessages, question, requireCurrentUserId(), session.getId());
+        } catch (AgentToolException error) {
+            log.warn("AI agent request preparation failed: sessionId={}, code={}",
+                    session.getId(), error.error().name());
+            return Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE));
+        }
 
         enum StreamState { RUNNING, AGENT_DONE_PENDING, TERMINAL_EMITTED }
         AtomicBoolean locked = new AtomicBoolean(false);

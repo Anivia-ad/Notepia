@@ -1,6 +1,9 @@
 package org.backend.service;
 
 import org.backend.entity.CurrentUser;
+import org.backend.config.AgentServiceProperties;
+import org.backend.dto.AgentToolRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AiChatMessageVO;
 import org.backend.vo.NoteDetailVO;
@@ -22,7 +25,8 @@ class AgentRequestFactoryTest {
 
     @Test
     void buildsProtocolRequestWithRealRoleAndConfiguredLimits() {
-        AgentRequestFactory factory = new AgentRequestFactory();
+        AgentCapabilityService capabilities = capabilities();
+        AgentRequestFactory factory = new AgentRequestFactory(capabilities);
         UserContextHolder.set(new CurrentUser(7, 1));
 
         List<AiChatMessageVO> history = new ArrayList<>();
@@ -36,12 +40,23 @@ class AgentRequestFactoryTest {
         assertEquals(1, request.user().role());
         assertEquals(10, request.conversationHistory().size());
         assertEquals("message-2", request.conversationHistory().getFirst().content());
-        assertEquals(List.of("summarize", "quiz", "mindmap"), request.allowedTools());
+        assertEquals(List.of("summarize", "quiz", "mindmap", "read_session_context"), request.allowedTools());
+        assertEquals(1, request.toolCapabilities().size());
+        capabilities.verifyAndConsume(new AgentToolRequest("v1", request.requestId().toString(), "call_1",
+                "read_session_context", request.toolCapabilities().get("read_session_context"),
+                new AgentToolRequest.Context(new AgentToolRequest.User(7, 1), new AgentToolRequest.Note(3),
+                        new AgentToolRequest.Session(9L)), new AgentToolRequest.Arguments(10)));
+        try {
+            var json = new ObjectMapper().valueToTree(request);
+            assertEquals(request.toolCapabilities().get("read_session_context"),
+                    json.at("/toolCapabilities/read_session_context").textValue());
+            assertFalse(json.toString().contains("test-capability-secret"));
+        } catch (IllegalArgumentException exception) { throw new AssertionError(exception); }
     }
 
     @Test
     void truncatesLongMarkdownAndClosesCodeFence() {
-        AgentRequestFactory factory = new AgentRequestFactory();
+        AgentRequestFactory factory = new AgentRequestFactory(capabilities());
         UserContextHolder.set(new CurrentUser(7, 0));
         String content = "# note\n\n```java\n" + "x".repeat(13000);
 
@@ -57,6 +72,12 @@ class AgentRequestFactoryTest {
 
     private NoteDetailVO note(String content) {
         return new NoteDetailVO(3, "title", content, 4, "course", 7, "user", 0, null, null);
+    }
+
+    private AgentCapabilityService capabilities() {
+        AgentServiceProperties properties = new AgentServiceProperties();
+        properties.setToolCapabilitySecret("test-capability-secret");
+        return new AgentCapabilityService(properties);
     }
 
     private int count(String text, String token) {

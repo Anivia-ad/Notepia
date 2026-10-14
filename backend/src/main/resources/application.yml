@@ -128,5 +128,6 @@ agent:
     enabled: ${AGENT_SERVICE_ENABLED:false}
     url: ${AGENT_SERVICE_URL:http://localhost:8001}
     token: ${AGENT_SERVICE_TOKEN:}
+    tool-capability-secret: ${AGENT_TOOL_CAPABILITY_SECRET:}
     response-timeout: ${AGENT_SERVICE_TIMEOUT:60s}
     fallback-enabled: ${AGENT_SERVICE_FALLBACK_ENABLED:true}

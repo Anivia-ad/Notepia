@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     # 服务间认证，不转发/复用前端 JWT
     agent_service_token: str = Field(default="", min_length=1)
+    java_backend_url: str = Field(default="http://localhost:8080", min_length=1)
+    java_tool_callback_timeout_seconds: float = Field(default=5.0, ge=1.0, le=10.0)
 
     # OpenAI-compatible API configuration
     ai_base_url: str = Field(min_length=1)

@@ -14,6 +14,7 @@ public class AgentServiceProperties {
     private boolean enabled = false;
     private String url = "http://localhost:8001";
     private String token = "";
+    private String toolCapabilitySecret = "";
     private Duration responseTimeout = Duration.ofSeconds(60);
     private boolean fallbackEnabled = true;
 }
