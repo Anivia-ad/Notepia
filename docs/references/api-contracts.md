@@ -45,9 +45,9 @@
 | `PUT` | `/api/user/reset-password` | 已实现 | 通过邮箱验证码重置密码，无需登录 |
 | `DELETE` | `/api/user/account` | 已实现 | 注销当前登录账号，请求体提交密码，不再通过查询参数传递敏感信息 |
 | `POST` | `/api/verification/send-code` | 已实现 | 按业务用途发送邮箱验证码，依赖 Redis 保存验证码与发送频率限制 |
-| `GET` | `/api/oauth/authorize/github` | 已实现 | 基于 JustAuth 生成 GitHub 授权地址并重定向，授权请求携带 `prompt=select_account`，避免退出本站后再次点击 GitHub 登录时被 GitHub 会话静默跳回 |
-| `GET` | `/api/oauth/callback/github` | 已实现 | GitHub OAuth 回调入口，由 JustAuth 解析授权结果并完成本地登录，随后跳转前端 `/oauth/callback` |
-| `POST` | `/api/oauth/exchange/github` | 已实现 | 前端携带后端回调签发的一次性 `ticket` 换取本项目 `LoginResponse` |
+| `GET` | `/api/oauth/authorize/{provider}` | 已实现 | 基于策略模式获取指定第三方平台授权地址并重定向（当前已启用 GitHub 策略，携带 `prompt=select_account`，避免退出本站后再次点击登录时被静默跳回） |
+| `GET` | `/api/oauth/callback/{provider}` | 已实现 | 第三方 OAuth 回调入口，由对应策略解析授权结果并完成本地登录映射，随后跳转前端 `/oauth/callback` |
+| `POST` | `/api/oauth/exchange` | 已实现 | 前端携带后端回调签发的一次性 `ticket` 换取本项目 `LoginResponse`（旧 `/api/oauth/exchange/github` 别名已移除） |
 
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
@@ -59,9 +59,9 @@
 - 密码校验使用 BCrypt。
 - JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
 - Better Auth 不作为当前项目认证方案；第三方登录目标方案为 JustAuth + 项目自签 JWT。
-- 基于 JustAuth 的 GitHub 第三方登录已实现；当前 GitHub 授权入口会追加 `prompt=select_account`，强制进入 GitHub 账号选择 / 授权页面。
-- GitHub 第三方登录创建或同步本地用户时，`username` 优先使用 GitHub 返回的登录名；若该用户名已被其他本地用户占用，则追加短哈希后缀兜底。
-- GitHub 回调不直接把 JWT 暴露在重定向 URL 中；后端先生成一次性登录 `ticket`，前端 `/oauth/callback` 再调用 `/api/oauth/exchange/github` 换取 `LoginResponse`。
+- 基于策略模式的第三方登录已实现（当前已启用 GitHub 策略）；GitHub 授权入口会追加 `prompt=select_account`，强制进入 GitHub 账号选择 / 授权页面。
+- 第三方登录创建或同步本地用户时，`username` 优先使用第三方平台返回的登录名；若该用户名已被其他本地用户占用，则追加短哈希后缀兜底。
+- 第三方回调不直接把 JWT 暴露在重定向 URL 中；后端先生成一次性登录 `ticket`，前端 `/oauth/callback` 再调用 `/api/oauth/exchange` 换取 `LoginResponse`。
 
 个人中心接口补充说明：
 - `/api/user/profile` 必须登录访问，返回 `UserProfileVO`，字段包含 `userId`、`username`、`email`、`avatar`、`role`。
@@ -249,14 +249,14 @@
 | --- | --- | --- |
 | `POST` | `/api/user/login` | 已实现，需继续稳定与联调 |
 | `POST` | `/api/user/register` | 已实现，创建本地账号并使用 BCrypt 保存密码哈希 |
-| `GET` | `/api/oauth/authorize/github` | 已实现，后端基于 JustAuth 发起 GitHub 第三方登录授权 |
-| `GET` | `/api/oauth/callback/github` | 已实现，GitHub 第三方登录回调入口，由 JustAuth 解析授权结果并完成本地登录 |
-| `POST` | `/api/oauth/exchange/github` | 已实现，前端使用一次性 `ticket` 换取本项目登录结果 |
+| `GET` | `/api/oauth/authorize/{provider}` | 已实现，后端基于策略模式发起第三方登录授权（当前已启用 GitHub） |
+| `GET` | `/api/oauth/callback/{provider}` | 已实现，第三方登录回调入口，由对应策略解析授权结果并完成本地登录 |
+| `POST` | `/api/oauth/exchange` | 已实现，前端使用一次性 `ticket` 换取本项目登录结果 |
 
 认证目标补充说明：
 - 本地注册请求字段为 `username`、`email`、`password`；新用户默认 `role = 0`，头像由后端写入默认头像。
 - 第三方登录成功后不返回 Better Auth 会话；后端签发本项目 JWT，前端通过一次性 `ticket` 交换现有 `LoginResponse` 语义：`token`、`userId`、`username`、`email`、`role`、`avatar`。
-- JustAuth 成功处理第三方回调后，目标跳转到前端 `/oauth/callback?ticket=...`，由前端调用 `/api/oauth/exchange/github` 保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
+- JustAuth 成功处理第三方回调后，目标跳转到前端 `/oauth/callback?ticket=...`，由前端调用 `/api/oauth/exchange` 保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
 - 当前已启用 GitHub 第三方登录；授权入口携带 `prompt=select_account`，退出本站后再次点击 GitHub 登录时必须先进入 GitHub 账号选择 / 授权页面。
 
 ### 课程

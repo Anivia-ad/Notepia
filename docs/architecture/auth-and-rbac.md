@@ -22,7 +22,10 @@
 
 - 已实现 `POST /api/user/login`
 - 已实现 `POST /api/user/register`
-- 已实现 GitHub 第三方登录：`GET /api/oauth/authorize/github` 与 `GET /api/oauth/callback/github`
+- 已实现基于策略模式的多平台第三方登录体系（当前已启用 GitHub 策略）：
+  - `GET /api/oauth/authorize/{provider}`
+  - `GET /api/oauth/callback/{provider}`
+  - `POST /api/oauth/exchange`（凭一次性 ticket 换取本项目 `LoginResponse`）
 - 已存在 `JwtTokenUserInterceptor`
 - 已存在 `JwtTokenAdminInterceptor`
 - 已存在 `JwtUtils`
@@ -131,19 +134,19 @@
 
 ### JustAuth 第三方登录
 
-- 首版第三方登录 provider 至少支持 `google` 与 `github`，并使用 JustAuth `source` 标识统一管理。
+- 第三方登录采用策略模式（`OAuthLoginStrategy` 接口、`OAuthLoginStrategyRegistry` 注册表与平台隔离的 `RedisAuthStateCache`），首版已完整落地 GitHub 策略并保留扩展性；新平台（如 Google）待具备真实配置凭证后接入。
 - 第三方登录成功后仍签发项目自己的 JWT。
 - JWT 继续至少携带 `userId` 与 `role`。
-- 当前 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 作为 OAuth 绑定表迁移；GitHub OAuth 登录控制流、实体和 Mapper 已实现。
-- GitHub 授权入口必须携带 `prompt=select_account`，避免用户退出本站后再次点击 GitHub 登录时被 GitHub 浏览器会话静默跳过账号选择。
-- GitHub 登录创建或同步本地用户时，`user.username` 优先使用 GitHub 登录名；如果该用户名已被其他本地账号占用，则在 GitHub 登录名后追加短哈希后缀。
+- 当前 Flyway 已新增 `V3__add_user_oauth_account_table.sql` 与 `V4__simplify_user_oauth_account_table.sql` 维护 OAuth 绑定表；多平台 OAuth 登录控制流、实体与 Mapper 已实现。
+- `GithubLoginStrategy` 授权入口携带 `prompt=select_account`，避免用户退出本站后再次点击 GitHub 登录时被 GitHub 浏览器会话静默跳过账号选择。
+- 第三方登录创建或同步本地用户由公共服务 `OAuthLoginService.login(provider, identity)` 统一处理；`user.username` 优先使用第三方登录名，冲突时追加短哈希后缀（`provider + ":" + providerUserId` 哈希），兜底使用 `<provider>_<hash>`。
 - 首次第三方登录时，如果没有绑定记录，后端自动创建 `role = 0` 的本地用户并创建 OAuth 账号绑定。
 - 再次第三方登录时，通过 `provider + provider_user_id` 查找绑定记录并复用同一个本地用户。
 - 第三方登录创建的普通用户访问 `/api/admin/**` 仍必须按 `role = 0` 返回 `403`。
 
 ### 前端登录态
 
-- 前端已新增 `/login`、`/register` 和 `/oauth/callback`；GitHub 第三方登录成功后会进入 `/oauth/callback` 完成 ticket 交换并保存登录态。
+- 前端已新增 `/login`、`/register` 和 `/oauth/callback`；第三方登录成功后重定向到 `/oauth/callback?ticket=...`，前端调用 `POST /api/oauth/exchange` 完成 ticket 交换并保存登录态。
 - 前端已新增 `/admin/login` 和 `/admin` 路由空间；后台路由使用 `meta.requireAuth` + `meta.requireAdmin`，后台登录页使用 `meta.adminPublicOnly`。
 - `isAdmin()` 当前基于本地 `loginUser.role === 1` 判断，仅用于前端体验；真正管理员权限仍以后端 `/api/admin/**` 拦截为准。
 - 登录页提供账号密码登录、注册入口和第三方登录入口；当前展示已启用的 `GitHub`。
@@ -164,7 +167,7 @@
 
 1. 保持现有登录接口与 JWT 基础设施
 2. 稳定前端登录态存储、请求头注入和路由体验
-3. 引入 JustAuth 接入 Google / GitHub 登录
+3. 基于策略模式接入 JustAuth 第三方登录（GitHub 已就绪，Google 待具备真实配置后接入）
 4. 用 OAuth 账号绑定表把第三方账号映射到本地 `user`
 5. 在 Service 层继续补齐学生侧评论删除与评论相关资源归属校验
 6. `/api/user/note/{id}/ai/sessions/**` 与 `/api/user/note/{id}/ai/mindmap` 已纳入普通用户 JWT 保护；学习总结当前复用会话接口完成，思维导图通过独立同步接口生成

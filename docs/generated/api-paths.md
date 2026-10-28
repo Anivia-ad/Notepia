@@ -34,9 +34,9 @@
 | `GET` | `/api/note` | `NoteController` |
 | `GET` | `/api/note/search` | `NoteController` |
 | `GET` | `/api/note/{id}` | `NoteController` |
-| `GET` | `/api/oauth/authorize/github` | `OAuthController` |
-| `GET` | `/api/oauth/callback/github` | `OAuthController` |
-| `POST` | `/api/oauth/exchange/github` | `OAuthController` |
+| `GET` | `/api/oauth/authorize/{provider}` | `OAuthController` |
+| `GET` | `/api/oauth/callback/{provider}` | `OAuthController` |
+| `POST` | `/api/oauth/exchange` | `OAuthController` |
 | `POST` | `/api/user/comments` | `UserCommentController` |
 | `POST` | `/api/user/login` | `LoginController` |
 | `DELETE` | `/api/user/account` | `UserController` |
@@ -77,4 +77,4 @@
 
 - `VerificationController` 的发送验证码接口同时暴露 `/api/verification/send-code` 与 `/api/user/verification/send-code` 两个别名路径。
 - `LoginController` 直接在方法上声明完整路径 `/api/user/login`，没有类级 `@RequestMapping`。
-- `OAuthController` 当前只启用 GitHub provider；回调成功后先跳转前端 `/oauth/callback?ticket=...`，再由前端调用 `/api/oauth/exchange/github` 交换本项目登录态。
+- `OAuthController` 当前只启用 GitHub provider；回调成功后先跳转前端 `/oauth/callback?ticket=...`，再由前端调用 `/api/oauth/exchange` 交换本项目登录态。

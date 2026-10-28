@@ -226,7 +226,7 @@ Sprint 1 基础能力完成情况：
 - `POST /api/user/register` 当前已从 `JwtTokenUserInterceptor` 的受保护范围中显式排除，因此注册接口仍是公开可用接口。
 - 该补充不改变下一 Sprint 主线；它把 Sprint 1 的本地身份闭环补齐，后续仍按 Sprint 2 推进笔记创作。
 - `POST /api/verification/send-code`、前端注册 / 找回密码 / 安全设置验证码调用、Redis 验证码存储以及 SMTP 本地 dev profile 配置已在当前代码中落地；验证码属于认证增强能力，当前不改变下一条实现型 Story，继续作为 Epic 1 已实现能力的一部分服务后续主线。
-- GitHub 第三方登录已作为认证增强落地：后端通过 JustAuth 提供 `/api/oauth/authorize/github`、`/api/oauth/callback/github` 和 `/api/oauth/exchange/github`，前端 `/login` 展示 GitHub 登录入口，`/oauth/callback` 完成 ticket 交换并落地本项目登录态；Google 仍是后续可选 provider。
+- 多平台第三方登录已基于策略模式作为认证增强落地（当前已启用 GitHub 策略）：后端提供 `GET /api/oauth/authorize/{provider}`、`GET /api/oauth/callback/{provider}` 与 `POST /api/oauth/exchange`，前端 `/login` 展示已启用的 GitHub 登录入口，`/oauth/callback` 携带 ticket 调用 `/api/oauth/exchange` 完成换取并落地本项目登录态；Google 仍是后续待具备真实配置后接入的可选 provider。
 - 管理后台 `Story 5.1` 已完成集中验收；整体布局以 `RuoYi-Vue-Plus` 为主要模仿对象，参考仓库为 `https://github.com/dromara/RuoYi-Vue-Plus`，但仅复用其界面组织思路，不引入其技术栈。
 - 管理后台视觉规划约束：`Story 5.1` 及后台相关页面默认对齐 `RuoYi-Vue-Plus` 的后台导航骨架和内容区组织方式，但继续保持当前项目自有 Vue + TypeScript + Element Plus 实现。
 

@@ -2,13 +2,13 @@
 
 决策日期：2026-10-15
 
-决策状态：已确认，待实施。
+决策状态：已实施（GitHub 策略化已完成；新平台待具备真实配置后接入）。
 
-本文记录已确认的重构方向，不表示代码已经完成重构。此次仅保存设计决策，不修改认证接口、数据库或业务代码。
+本文记录已实施的重构决策与落地结果。GitHub 策略化重构已在代码库中落地，Controller、Service、Strategy、RedisAuthStateCache 以及前端兑换接口均已按此决策完成代码改造，后续新平台待具备真实配置凭证后接入。
 
 ## 背景与当前实现
 
-当前第三方登录仅接入 GitHub。`OAuthController` 直接创建 JustAuth 的 `AuthGithubRequest`，回调调用 `OAuthLoginService.loginWithGithub()`。项目业务层尚未通过策略接口和上下文类隔离平台差异。
+项目历史实现中，第三方登录仅接入 GitHub，`OAuthController` 直接创建 JustAuth 的 `AuthGithubRequest`，回调调用 `OAuthLoginService.loginWithGithub()`。现已重构为基于策略模式的多平台登录架构，通过策略接口和上下文类隔离平台差异。
 
 现有流程已经包含 OAuth state 校验、本地账号映射、本站 JWT 签发，以及 Redis 一次性 ticket 交换。重构保留这些机制，不迁移到完整 Spring Security 认证体系，也不更换 JustAuth。
 
@@ -47,7 +47,7 @@
 
 ## 接口与上下文示例
 
-以下代码用于说明目标结构，省略包名、import 和客户端配置，不表示这些类已加入代码库。
+目标结构已在代码库中落地，策略相关类位于 `backend/src/main/java/org/backend/service/oauth`。以下为核心抽象说明（省略完整 import 与客户端配置）：
 
 ```java
 public interface OAuthLoginStrategy {
@@ -182,9 +182,9 @@ JustAuth 请求对象继续启用 state 校验。平台回调地址使用服务�
 
 ## 实施顺序与验收
 
-先提取现有 GitHub 授权和认证逻辑为策略，再引入不可变上下文。随后将账号映射服务平台化，调整 Controller 和 ticket 兑换接口，迁移前端调用，最后接入具备真实配置的新平台。删除被替代的 GitHub 专属公共服务方法和旧兑换入口。
+已提取现有 GitHub 授权和认证逻辑为 `GithubLoginStrategy`，引入不可变 `OAuthLoginContext`。公共账号映射服务已平台化为 `OAuthLoginService.login(String provider, AuthUser identity)`，Controller 端点调整为 `/authorize/{provider}`、`/callback/{provider}` 与通用 ticket 兑换接口 `/exchange`，前端调用已完成迁移，并删除了旧的 GitHub 专属公共服务方法（`loginWithGithub`）和旧兑换入口（`/api/oauth/exchange/github`）。
 
-实施时同步更新认证架构、API 契约及 GitHub 登录说明。此次文档记录不修改现有契约，因为接口尚未变更。
+已同步更新认证架构、API 契约及 GitHub 登录说明等文档。
 
 验收需覆盖：GitHub 首次登录和再次登录均能完成本站登录；同一平台重复登录复用本地账号；不同平台相同用户 ID 不串绑；邮箱相同不自动合并；跨平台 state、重复或过期 state 被拒绝；ticket 重复或过期兑换被拒绝；不支持的平台被拒绝；并发登录不串用策略；普通用户不能凭用户端令牌访问管理端接口。
 
@@ -196,4 +196,4 @@ JustAuth 请求对象继续启用 state 校验。平台回调地址使用服务�
 
 本次决策不包含账号主动绑定、解绑、按邮箱自动合并、第三方令牌长期保存或刷新，也不改变现有极简角色模型。Google 等平台的具体配置和授权范围在实际接入时确认。
 
-本次交付仅为决策文档，未执行代码重构或真实平台联调。若取消该决策，删除或标记本文为已撤销即可，当前运行行为不受影响。
+本次决策已在代码库中落地实施（GitHub 策略化重构已完成；新平台待具备真实配置后接入）。

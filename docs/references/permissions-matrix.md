@@ -32,7 +32,7 @@
 | 在可阅读笔记上使用 AI、读取自己的会话 | no | yes | yes | C 端 AI 接口要求登录；笔记作者可以是其他用户，会话必须属于当前用户和当前笔记，管理员仅使用相同 C 端入口 | 后端登录校验 + Service 会话归属校验 |
 | 查看评论 | yes | yes | yes | 已落地，`GET /api/note/{noteId}/comments` 公开可访问 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
-| GitHub 第三方登录 | yes | no | no | 已落地，`GET /api/oauth/authorize/github` 会跳转 GitHub 且携带 `prompt=select_account` | 后端 OAuth 入口 |
+| 第三方 OAuth 登录（如 GitHub） | yes | no | no | 已落地，基于策略模式；`GET /api/oauth/authorize/{provider}` 会跳转第三方授权页（GitHub 策略携带 `prompt=select_account`）；前端通过 `POST /api/oauth/exchange` 换取登录态 | 后端 OAuth 入口 |
 | 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
 | 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/user/note` 由 `JwtTokenUserInterceptor` 保护并复用当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
@@ -61,7 +61,7 @@
 
 - `POST /api/user/login` 已实现。
 - `POST /api/user/register` 已实现，新用户默认 `role = 0`。
-- `GET /api/oauth/authorize/github` 和 `GET /api/oauth/callback/github` 已实现；GitHub 授权入口携带 `prompt=select_account`，退出本站登录后再次点击 GitHub 登录会进入 GitHub 账号选择 / 授权页面。
+- 基于策略模式的多平台第三方登录体系已落地（当前已启用 GitHub 策略）：`GET /api/oauth/authorize/{provider}`、`GET /api/oauth/callback/{provider}` 与 `POST /api/oauth/exchange`；GitHub 授权入口携带 `prompt=select_account`，退出本站登录后再次点击 GitHub 登录会进入 GitHub 账号选择 / 授权页面。
 - `JwtTokenUserInterceptor` 已对 `/api/user/**` 建立普通用户登录拦截基础，并排除 `/api/user/login`、`/api/user/register`、`/api/user/reset-password`。
 - 当前学生侧写接口已收敛到 `/api/user/note/**` 与 `/api/user/comments`，由同一条用户端 JWT 链路保护。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。

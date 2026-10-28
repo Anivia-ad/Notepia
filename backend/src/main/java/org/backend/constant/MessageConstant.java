@@ -148,15 +148,16 @@ public final class MessageConstant {
     public static final String AI_MINDMAP_ROOT_TITLE = "# 笔记大纲\n";
     public static final String AI_NOTE_TRUNCATED_SUFFIX = "\n\n（笔记过长，已截断尾部内容；请基于现有部分尽量生成完整大纲）";
 
-    public static final String GITHUB_LOGIN_FAILED_PREFIX = "Github登录失败：";
-    public static final String GITHUB_USER_ID_EMPTY = "Github用户唯一标识为空";
+    public static final String OAUTH_LOGIN_FAILED_PREFIX = "第三方认证失败：";
+    public static final String OAUTH_PROVIDER_UNSUPPORTED = "不支持或未启用的第三方登录平台";
+    public static final String OAUTH_PROVIDER_REQUIRED = "第三方登录平台标识不能为空";
+    public static final String OAUTH_USER_ID_EMPTY = "第三方用户唯一标识为空";
     public static final String OAUTH_BOUND_USER_NOT_FOUND = "第三方账号绑定的本地用户不存在";
-    public static final String GITHUB_LOGIN_SERIALIZE_FAILED = "GitHub登录结果序列化失败";
-    public static final String GITHUB_TICKET_REQUIRED = "Github登录凭证不能为空";
-    public static final String GITHUB_TICKET_EXPIRED = "Github登录凭证已失效，请重新登录";
-    public static final String GITHUB_LOGIN_PARSE_FAILED = "Github登录结果解析失败，请重新登录";
-    public static final String GITHUB_USERNAME_USED = "GitHub用户名已被占用";
-    public static final String GITHUB_DEFAULT_USERNAME = "GitHub 用户";
+    public static final String OAUTH_LOGIN_SERIALIZE_FAILED = "第三方登录结果序列化失败";
+    public static final String OAUTH_TICKET_EXPIRED = "第三方登录凭证已失效，请重新登录";
+    public static final String OAUTH_LOGIN_PARSE_FAILED = "第三方登录结果解析失败，请重新登录";
+    public static final String OAUTH_USERNAME_USED = "第三方账号用户名已被占用";
+    public static final String OAUTH_DEFAULT_NICKNAME = "第三方用户";
     public static final String LOGIN_TICKET_REQUIRED = "登录凭证不能为空";
     public static final String CONTENT_CONTAINS_SENSITIVE_WORDS =
             "内容包含敏感词，请修改后再提交";

@@ -190,7 +190,7 @@ graph TB
 | 参与者 | 匿名访客 |
 | 前置条件 | GitHub OAuth 应用与 JustAuth 凭据已配置 |
 | 后置条件 | 本地账号与 GitHub 账号映射记录写入；前端通过一次性 ticket 换取本项目 JWT |
-| 基本事件流 | 1. 用户在登录页点击"GitHub 登录"<br>2. 跳转 `GET /api/oauth/authorize/github`，被重定向到 GitHub 授权页（携带 `prompt=select_account`）<br>3. 用户在 GitHub 完成授权<br>4. GitHub 回调 `GET /api/oauth/callback/github`，后端解析授权、映射或创建本地账号、生成一次性 ticket<br>5. 后端跳转前端 `/oauth/callback?ticket=...`<br>6. 前端调用 `POST /api/oauth/exchange/github` 换取 `LoginResponse` |
+| 基本事件流 | 1. 用户在登录页点击"GitHub 登录"<br>2. 跳转 `GET /api/oauth/authorize/github`，被重定向到 GitHub 授权页（携带 `prompt=select_account`）<br>3. 用户在 GitHub 完成授权<br>4. GitHub 回调 `GET /api/oauth/callback/github`，后端解析授权、映射或创建本地账号、生成一次性 ticket<br>5. 后端跳转前端 `/oauth/callback?ticket=...`<br>6. 前端调用 `POST /api/oauth/exchange` 换取 `LoginResponse` |
 | 备选事件流 | 3a. 用户拒绝授权：前端展示"授权被取消"<br>4a. 本地用户名冲突：使用 GitHub 登录名 + 短哈希后缀兜底<br>6a. ticket 已过期或被使用：返回业务失败，引导回登录页 |
 | 业务需求 | FR1 认证登录、用户故事 8.1 |
 | 关联 Story | Epic 1 附属能力 |
