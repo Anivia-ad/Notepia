@@ -6,6 +6,8 @@ import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AgentToolRequest;
 import org.backend.dto.AgentToolResponse;
 import org.backend.entity.Result;
+import org.backend.entity.AiChatSession;
+import org.backend.entity.User;
 import org.backend.enums.AgentToolError;
 import org.backend.exception.AgentToolException;
 import org.backend.exception.AgentToolExceptionHandler;
@@ -15,7 +17,14 @@ import org.backend.interceptor.AgentServiceTokenInterceptor;
 import org.backend.interceptor.JwtTokenAdminInterceptor;
 import org.backend.interceptor.JwtTokenUserInterceptor;
 import org.backend.service.AgentToolExecutionService;
+import org.backend.service.AgentCapabilityService;
+import org.backend.mapper.AiChatMessageMapper;
+import org.backend.mapper.AiChatSessionMapper;
+import org.backend.mapper.NoteMapper;
+import org.backend.mapper.UserMapper;
 import org.backend.utils.WebConfig;
+import org.backend.vo.AiChatMessageVO;
+import org.backend.vo.NoteDetailVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +51,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -132,6 +142,57 @@ class AgentToolControllerTest {
 
         assertError(mvc.perform(request).andReturn(), 401, "AGENT_AUTHENTICATION_FAILED", "agent authentication failed");
         verifyNoInteractions(execution);
+    }
+
+    @Test
+    void productionCallbackAllowsSharedNoteReaderButRejectsForeignSession() throws Exception {
+        UserMapper users = mock(UserMapper.class);
+        NoteMapper notes = mock(NoteMapper.class);
+        AiChatSessionMapper sessions = mock(AiChatSessionMapper.class);
+        AiChatMessageMapper messages = mock(AiChatMessageMapper.class);
+        when(users.getUserById(7)).thenReturn(User.builder().id(7).role(0).build());
+        when(notes.selectById(3)).thenReturn(new NoteDetailVO(3, "shared note", "shared content", 4,
+                "course", 8, "author", 0, null, null));
+        when(sessions.selectByIdForUser(9, 3, 7)).thenReturn(
+                AiChatSession.builder().id(9).noteId(3).userId(7).build());
+        when(sessions.selectByIdForUser(10, 3, 8)).thenReturn(
+                AiChatSession.builder().id(10).noteId(3).userId(8).build());
+        when(messages.selectRecentSuccessful(9, 10)).thenReturn(List.of(
+                new AiChatMessageVO(100, 9, "user", "reader's own history", "success", null)));
+        AgentCapabilityService capabilities = new AgentCapabilityService(properties);
+        AgentToolExecutionService boundary = new AgentToolExecutionService(capabilities, users, notes, sessions, messages);
+
+        try (AnnotationConfigWebApplicationContext context = new AnnotationConfigWebApplicationContext()) {
+            context.setServletContext(new MockServletContext());
+            context.register(ProductionMvcConfiguration.class);
+            context.addBeanFactoryPostProcessor(factory -> {
+                factory.registerSingleton("toolExecutionService", boundary);
+                factory.registerSingleton("testAdminInterceptor", mock(JwtTokenAdminInterceptor.class));
+                factory.registerSingleton("testUserInterceptor", mock(JwtTokenUserInterceptor.class));
+            });
+            context.refresh();
+            MockMvc production = MockMvcBuilders.webAppContextSetup(context).build();
+            String ownCapability = capabilities.issue(UUID.fromString(REQUEST_ID), 7, 0, 3, 9L);
+            String ownBody = BODY.replace("v1.cGF5bG9hZA.c2lnbmF0dXJl", ownCapability);
+
+            production.perform(post(PATH).header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON).content(ownBody))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("succeeded"))
+                    .andExpect(jsonPath("$.result.messages.length()").value(1))
+                    .andExpect(jsonPath("$.result.messages[0].content").value("reader's own history"));
+            verify(messages).selectRecentSuccessful(9, 10);
+            clearInvocations(users, notes, sessions, messages);
+
+            String foreignCapability = capabilities.issue(UUID.fromString(REQUEST_ID), 7, 0, 3, 10L);
+            String foreignBody = BODY.replace("v1.cGF5bG9hZA.c2lnbmF0dXJl", foreignCapability)
+                    .replace("\"sessionId\":9", "\"sessionId\":10");
+            assertError(production.perform(post(PATH).header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON).content(foreignBody)).andReturn(),
+                    403, "TOOL_FORBIDDEN", "tool access forbidden");
+            verify(sessions).selectByIdForUser(10, 3, 7);
+            verifyNoInteractions(messages);
+        }
     }
 
     @Test

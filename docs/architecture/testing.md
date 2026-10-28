@@ -32,6 +32,13 @@
 - **当前覆盖**：见下文「测试覆盖（按 Epic / Story 分类）」。
 - **后续约定**：每条新 Story 至少给关键 controller 切面或 service 方法落 1~2 条用例，覆盖鉴权、归属校验、错误返回三类边界。
 
+### Agent 工具权限边界专项验证
+
+- `AgentToolExecutionServiceTest` 保留公开笔记的作者/读者与学生/管理员成功组合，将会话查询失败统一纳入资源拒绝测试，并覆盖管理员不能绕过会话校验；成功用例不再重复真实 capability 签发和完整调用顺序断言，删除仅验证 mock 参数转发的用例。
+- 真实 capability 拒绝、拒绝后不读取消息、异常脱敏、会话 ID 越界及完整响应 7999/8000/8001 UTF-8 字节边界仍保留。该类使用模拟 Mapper，不验证数据库 SQL 的用户/笔记隔离条件。
+- 2026-10-26 在 `backend/` 执行 `mvnw.cmd -Dtest=AgentToolExecutionServiceTest,AgentToolControllerTest,AgentCapabilityServiceTest test`：150 项通过，失败、错误、跳过均为 0；其中工具执行服务测试 28 项。未包含真实账号和数据库联调。
+
+
 ## 测试覆盖（按 Epic / Story 分类）
 
 > 状态来源：[`docs/STATUS.md`](../STATUS.md) 与 `docs/progress/status.json`；测试覆盖明细仍按 active 计划和 Story 文档交叉核对。仅列已落地的测试文件，未覆盖的 Story 标记为「— 暂无测试」。

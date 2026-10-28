@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
-/** Java is the only execution boundary for business data. The service never writes to the database. */
+/**
+ * Java is the only execution boundary for business data. The service never writes to the database.
+ */
 @Service
 @Slf4j
 public class AgentToolExecutionService {
@@ -46,7 +48,8 @@ public class AgentToolExecutionService {
             if (user == null || !Objects.equals(user.getRole(), request.context().user().role())) forbidden();
             phase = "note";
             NoteDetailVO note = notes.selectById(noteId);
-            if (note == null || !Objects.equals(note.getUserId(), userId)) forbidden();
+            // Existing notes are publicly readable; conversation ownership is checked separately below.
+            if (note == null) forbidden();
             phase = "session";
             if (sessions.selectByIdForUser(sessionId, noteId, userId) == null) forbidden();
             phase = "messages";
@@ -69,5 +72,7 @@ public class AgentToolExecutionService {
         }
     }
 
-    private static void forbidden() { throw new AgentToolException(AgentToolError.TOOL_FORBIDDEN); }
+    private static void forbidden() {
+        throw new AgentToolException(AgentToolError.TOOL_FORBIDDEN);
+    }
 }

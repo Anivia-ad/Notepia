@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已于 2026-10-14 补充 Story 9.3-B 内部 Agent callback 权限边界。
+已于 2026-10-26 修正 Story 9.3-B 共享笔记 AI 权限：笔记按阅读权限访问，会话按当前用户与笔记隔离。
 
 ## 角色模型
 
@@ -29,6 +29,7 @@
 | 浏览课程列表 | yes | yes | yes | 已落地 | 后端 API |
 | 浏览笔记列表 | yes | yes | yes | 已落地，`GET /api/note` 公开可访问 | 后端 API |
 | 浏览笔记详情 | yes | yes | yes | 已落地，`GET /api/note/{id}` 公开可访问 | 后端 API |
+| 在可阅读笔记上使用 AI、读取自己的会话 | no | yes | yes | C 端 AI 接口要求登录；笔记作者可以是其他用户，会话必须属于当前用户和当前笔记，管理员仅使用相同 C 端入口 | 后端登录校验 + Service 会话归属校验 |
 | 查看评论 | yes | yes | yes | 已落地，`GET /api/note/{noteId}/comments` 公开可访问 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
 | GitHub 第三方登录 | yes | no | no | 已落地，`GET /api/oauth/authorize/github` 会跳转 GitHub 且携带 `prompt=select_account` | 后端 OAuth 入口 |
@@ -52,9 +53,9 @@
 
 `POST /internal/v1/agent/tools/execute` 只接受 Agent 服务的独立 Bearer token；服务身份不替代用户授权。匿名请求、学生或管理员的用户 JWT 均无法直接访问此接口。缺少服务令牌、令牌错误或 Java capability secret 为空时，在解析请求体前返回固定 401。
 
-`read_session_context` 还必须提供本次 Java 请求签发的 capability。Java 在任何业务 Mapper 查询前验证 HMAC 签名、60 秒 TTL、一次性 nonce，以及 requestId、用户/角色、笔记、会话和工具名绑定。随后依次确认用户存在且数据库角色匹配、笔记作者为该用户、会话属于该用户和笔记，才读取最多 10 条成功消息；任何资源不存在或归属不符统一返回 403。
+`read_session_context` 还必须提供本次 Java 请求签发的 capability。Java 在任何业务 Mapper 查询前验证 HMAC 签名、60 秒 TTL、一次性 nonce，以及 requestId、用户/角色、笔记、会话和工具名绑定。随后依次确认用户存在且数据库角色匹配、笔记存在且可阅读、会话属于该用户和笔记，才读取最多 10 条成功消息；任何资源不存在或会话归属不符统一返回 403。当前所有存在的笔记均公开可读，没有私有或可见性字段；不要求当前用户是作者。
 
-该工具只服务现有 C 端 AI 会话。普通笔记浏览及针对共享笔记的本人 AI 会话继续沿用公开 API 权限；内部业务工具额外要求笔记也属于本人，工具拒绝通过安全结果回填给模型，不放宽笔记作者校验。管理员后台没有新增 AI 入口，后台角色也不获得绕过 callback 资源归属的权限。
+该工具只服务现有 C 端 AI 会话。boku 可在 ami 的公开笔记上读取 boku 自己的会话，但不能读取 ami 或其他用户的会话；笔记作者也没有读取其他读者会话的权限。普通用户的 `/api/user/note/**` 编辑与删除操作仍要求作者归属，管理员通过 `/api/admin/note/{id}` 删除任意笔记的既有权限保持不变。管理员后台没有新增 AI 入口，后台角色也不获得绕过 callback 会话归属的权限。
 
 ## 当前已落地的权限事实
 

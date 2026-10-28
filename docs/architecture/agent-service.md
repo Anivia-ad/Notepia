@@ -97,13 +97,13 @@ Python 仍只发送 `chunk`（JSON 字符串）、`done`（空对象）和 `erro
 `agent.service.enabled` 默认关闭。启用后，Story 9.2 的首个非空 token 状态机、一次性 fallback、客户端取消和消息落库逻辑保持不变：连接失败、响应等待超时、HTTP 5xx 或普通 provider 错误可在首 token 前按配置降级；401/403、422、其他协议错误、首 token 后错误和取消不降级。跨网络分片 SSE 与增量 UTF-8 解码仍由 Java 负责。
 ## Story 9.3-B Java 业务工具边界
 
-Story 9.3-B 首个业务工具固定为 `read_session_context`，仅接入现有 C 端用户 AI 会话，不接入管理员后台。Python 通过单次 `POST /internal/v1/agent/tools/execute` 请求 Java，Java 负责用户、笔记和会话归属校验，并读取最多 10 条成功消息；Python 不访问业务数据库。
+Story 9.3-B 首个业务工具固定为 `read_session_context`，仅接入现有 C 端用户 AI 会话，不接入管理员后台。Python 通过单次 `POST /internal/v1/agent/tools/execute` 请求 Java，Java 负责用户身份、笔记阅读权限和会话归属校验，并读取最多 10 条成功消息；Python 不访问业务数据库。
 
 共享 `AGENT_SERVICE_TOKEN` 只证明调用方是 Agent 服务。Java 另外生成按工具绑定的 request-scoped HMAC-SHA256 capability，通过 `AgentRunRequest.toolCapabilities` 传递。capability 使用固定 key set、`aud=agent-tool-callback`、canonical UTF-8 JSON claims、60 秒 TTL、CSPRNG UUIDv4 nonce 和一次性消费，绑定 `requestId`、用户、角色、笔记、会话与工具名；Java 在任何 Mapper 调用前校验签名、有效期、nonce 和字段一致性。回调错误继续映射为既有安全工具错误，不改变前端 `chunk`、`done`、`error` SSE。
 
 Java 已提供 callback Controller、严格请求/响应 DTO、独立服务令牌拦截器、capability 服务和执行服务；Python 通过 `JavaToolClient` 与 `ReadSessionContextTool` 原样转发本次请求的 capability。`toolCapabilities` 为严格字符串映射，键必须属于 `allowedTools`；业务工具缺少对应 capability 时 Python 返回 422，不注册或执行该工具。模型参数只允许严格整数 `limit`（1–10），无法指定其他资源。
 
-Java 先验证服务令牌，再解析请求，随后验证 capability；业务查询固定按用户存在且数据库角色匹配、笔记属于该用户、会话属于该用户与笔记、读取成功消息的顺序执行。未知字段、重复 JSON 键、非整数和非法调用 ID 均被拒绝。callback 错误由专用 handler 返回固定 `{code,message,data:null}`，绕过公开 API 的 `Result` 包装：认证失败 401，协议或参数错误 422，capability 或资源越权 403，执行异常或结果超限 500。
+Java 先验证服务令牌，再解析请求，随后验证 capability；业务查询固定按用户存在且数据库角色匹配、笔记存在且可阅读、会话属于该用户与笔记、读取成功消息的顺序执行。当前所有存在的笔记均公开可读，没有私有或可见性字段，因此不要求提问者是笔记作者；笔记作者也不能借此读取其他用户的会话。`selectByIdForUser(sessionId,noteId,userId)` 的三个约束必须同时满足。未来若新增笔记可见性，应与公开阅读接口同步收紧工具的阅读校验。未知字段、重复 JSON 键、非整数和非法调用 ID 均被拒绝。callback 错误由专用 handler 返回固定 `{code,message,data:null}`，绕过公开 API 的 `Result` 包装：认证失败 401，协议或参数错误 422，capability 或资源越权 403，执行异常或结果超限 500。
 
 HTTP 200 只返回 `v1/succeeded`，包括四个回显字段和 `{messages:[{role,content}]}`。完整紧凑 JSON envelope 按 UTF-8 字节计数，8000 字节成功，8001 字节拒绝，不截断；这是独立于 Python 工具回填字符上限的边界。Python 严格校验结构和回显字段，401/403/422 映射为安全拒绝，其他失败映射为 `Tool result unavailable`，超时沿用 `Tool execution timed out`。同一 Agent request 最多尝试一次 `read_session_context`，同批或后续轮次的重复调用不会发起第二次 callback；失败 callback 不重试。
 

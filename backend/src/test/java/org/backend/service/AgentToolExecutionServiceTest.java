@@ -18,6 +18,7 @@ import org.backend.vo.NoteDetailVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
@@ -92,31 +93,38 @@ class AgentToolExecutionServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 10})
-    void readsExactlyRequestedSuccessfulMessageLimit(int limit) {
-        allowResources();
-        when(messages.selectRecentSuccessful(9, limit)).thenReturn(List.of());
+    @CsvSource({"7, 0", "8, 0", "7, 1", "8, 1"})
+    void allowsReadersToReadTheirOwnSessionOnAnyExistingNote(int noteAuthorId, int role) {
+        when(users.getUserById(7)).thenReturn(User.builder().id(7).role(role).build());
+        when(notes.selectById(3)).thenReturn(note(noteAuthorId));
+        when(sessions.selectByIdForUser(9, 3, 7)).thenReturn(
+                AiChatSession.builder().id(9).noteId(3).userId(7).build());
+        when(messages.selectRecentSuccessful(9, 3)).thenReturn(List.of(
+                new AiChatMessageVO(100, 9, "user", "reader's own history", "success", null)));
+        AgentToolRequest request = request("capability", 3, 9L, role);
 
-        AgentToolResponse response = service.execute(request("capability", limit, 9L));
+        AgentToolResponse response = service.execute(request);
 
-        assertTrue(response.result().messages().isEmpty());
-        verify(messages).selectRecentSuccessful(9, limit);
-        verifyNoMoreInteractions(messages);
+        assertEquals(AgentToolResponse.Status.SUCCEEDED, response.status());
+        assertEquals(List.of(new AgentToolResponse.Message("user", "reader's own history")), response.result().messages());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"user-missing", "role-mismatch", "note-missing", "note-owner-mismatch", "session-missing"})
+    @ValueSource(strings = {"user-missing", "role-mismatch", "note-missing", "session-missing", "admin-session-missing"})
     void resourceDenialStopsAtTheFailedStage(String stage) {
         allowResources();
         switch (stage) {
             case "user-missing" -> when(users.getUserById(7)).thenReturn(null);
             case "role-mismatch" -> when(users.getUserById(7)).thenReturn(User.builder().id(7).role(1).build());
             case "note-missing" -> when(notes.selectById(3)).thenReturn(null);
-            case "note-owner-mismatch" -> when(notes.selectById(3)).thenReturn(note(8));
             case "session-missing" -> when(sessions.selectByIdForUser(9, 3, 7)).thenReturn(null);
+            case "admin-session-missing" -> {
+                when(users.getUserById(7)).thenReturn(User.builder().id(7).role(1).build());
+                when(sessions.selectByIdForUser(9, 3, 7)).thenReturn(null);
+            }
             default -> fail("unexpected stage");
         }
-        AgentToolRequest request = request("capability", 10, 9L);
+        AgentToolRequest request = request("capability", 10, 9L, stage.equals("admin-session-missing") ? 1 : 0);
 
         assertError(AgentToolError.TOOL_FORBIDDEN, () -> service.execute(request));
 
@@ -124,7 +132,7 @@ class AgentToolExecutionServiceTest {
         order.verify(capabilities).verifyAndConsume(request);
         order.verify(users).getUserById(7);
         if (!stage.startsWith("user") && !stage.startsWith("role")) order.verify(notes).selectById(3);
-        if (stage.equals("session-missing")) order.verify(sessions).selectByIdForUser(9, 3, 7);
+        if (stage.endsWith("session-missing")) order.verify(sessions).selectByIdForUser(9, 3, 7);
         order.verifyNoMoreInteractions();
         verifyNoInteractions(messages);
     }
@@ -246,8 +254,12 @@ class AgentToolExecutionServiceTest {
     }
 
     private static AgentToolRequest request(String capability, int limit, long sessionId) {
+        return request(capability, limit, sessionId, 0);
+    }
+
+    private static AgentToolRequest request(String capability, int limit, long sessionId, int role) {
         return new AgentToolRequest("v1", REQUEST_ID.toString(), "call_1", "read_session_context", capability,
-                new AgentToolRequest.Context(new AgentToolRequest.User(7, 0), new AgentToolRequest.Note(3),
+                new AgentToolRequest.Context(new AgentToolRequest.User(7, role), new AgentToolRequest.Note(3),
                         new AgentToolRequest.Session(sessionId)), new AgentToolRequest.Arguments(limit));
     }
 
