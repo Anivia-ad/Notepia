@@ -197,3 +197,12 @@ JustAuth 请求对象继续启用 state 校验。平台回调地址使用服务�
 本次决策不包含账号主动绑定、解绑、按邮箱自动合并、第三方令牌长期保存或刷新，也不改变现有极简角色模型。Google 等平台的具体配置和授权范围在实际接入时确认。
 
 本次决策已在代码库中落地实施（GitHub 策略化重构已完成；新平台待具备真实配置后接入）。
+
+## 架构二次优化与精简记录（2026-10）
+
+在代码初步落地后，针对局部过度设计进行了二次收敛：
+
+1. **剔除无用依赖**：从 `backend/pom.xml` 中彻底删除 `spring-boot-starter-oauth2-client` 依赖，避免未使用的 Spring Security OAuth2 客户端库造成依赖膨胀与默认过滤器拦截冲突。
+2. **去除空壳 Context 类**：删除了 `OAuthLoginContext` 类，将第三方认证响应校验与业务异常转义逻辑内聚到 `OAuthLoginStrategy.executeLogin(AuthCallback)` 默认方法中。
+3. **扁平化控制层**：`OAuthController` 直接依赖 `OAuthLoginStrategyRegistry` 获取策略后调用 `authorize` 与 `executeLogin`，减少了单次请求的对象分配与无状态包装层。
+4. **沉淀标准类图**：已将重构后的类层级、继承与组合关系整理为独立设计文档 `docs/references/oauth-class-diagram.md`。

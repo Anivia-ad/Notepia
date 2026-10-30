@@ -24,10 +24,11 @@
 | 前端登录页 | `frontend/src/views/auth/LoginView.vue` | 展示 GitHub 登录按钮并跳转授权入口 |
 | 前端回调页 | `frontend/src/views/auth/OAuthCallbackView.vue` | 读取 ticket，调用 `/api/oauth/exchange` 交换 `LoginResponse`，保存登录态 |
 | 前端路由 | `frontend/src/router/index.ts` | 注册 `/oauth/callback` 公共回调路由 |
+| 设计图表 | `docs/references/oauth-class-diagram.md` | 记录重构后的 UML 类图、接口与实现继承层级及包含依赖关系 |
 
 ## 依赖与配置
 
-后端依赖 JustAuth：`backend/pom.xml:204` 引入 `me.zhyd.oauth:JustAuth:1.16.7`。项目也引入了 Spring Security 的密码编码能力和 OAuth2 client 依赖，但 GitHub 登录主流程由 JustAuth 控制。
+后端依赖 JustAuth：`backend/pom.xml` 引入 `me.zhyd.oauth:JustAuth:1.16.7`。项目保留了 Spring Security 的密码编码能力（BCrypt），已移除冗余的 `spring-boot-starter-oauth2-client` 依赖；OAuth 多平台登录全流程由 JustAuth 与策略实现控制。
 
 OAuth 配置项位于 `notepia.oauth`：
 
