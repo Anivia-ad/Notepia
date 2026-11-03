@@ -115,6 +115,11 @@ notepia:
       client-secret: ${GITHUB_CLIENT_SECRET:}
       redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/oauth/callback/github}
 
+  wechat:
+    app-id: ${WECHAT_APP_ID:}
+    secret: ${WECHAT_APP_SECRET:}
+    token: ${WECHAT_TOKEN:wechatToken123}
+    aes-key: ${WECHAT_AES_KEY:}
   content-compliance:
     sensitive-words-location: ${SENSITIVE_WORDS_LOCATION:classpath:compliance/sensitive-words.txt}
     split-character-map-location: ${SPLIT_CHARACTER_MAP_LOCATION:classpath:compliance/split-character-map.txt}
