@@ -17,7 +17,9 @@ async def verify_agent_token(
         )
     scheme, separator, token = authorization.partition(" ")
     if (
-        scheme.lower() != "bearer"
+        not settings.agent_service_token.strip()
+        or not token.strip()
+        or scheme.lower() != "bearer"
         or not separator
         or not hmac.compare_digest(token, settings.agent_service_token)
     ):

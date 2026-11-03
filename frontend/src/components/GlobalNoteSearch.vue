@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
+import SearchResultsPanel from '@/components/SearchResultsPanel.tsx'
 import { useNoteSearch } from '@/composables/useNoteSearch'
 
 const route = useRoute()
@@ -152,39 +153,15 @@ function handleSearchFocus() {
     />
 
     <div v-if="showSearchPanel" class="search-panel">
-      <p v-if="searchLoading" class="search-state">正在搜索笔记...</p>
-      <p v-else-if="searchError" class="search-state search-error">{{ searchError }}</p>
-
-      <template v-else-if="searchResults.length">
-        <button
-          v-for="result in searchResults"
-          :key="result.note.id"
-          class="search-result"
-          type="button"
-          @mousedown.prevent
-          @click="openSearchResult(result.note.id)"
-        >
-          <span class="search-result-title">{{ result.note.title }}</span>
-          <span class="search-result-meta">
-            {{ result.note.username }} · {{ result.note.courseName }}
-          </span>
-          <span class="search-result-snippet">{{ result.snippet }}</span>
-        </button>
-
-        <el-pagination
-          v-if="searchTotal > searchPageSize"
-          v-model:current-page="searchPage"
-          small
-          :page-size="searchPageSize"
-          :pager-count="5"
-          :total="searchTotal"
-          layout="prev, pager, next"
-          class="search-pagination"
-          @mousedown.prevent
-        />
-      </template>
-
-      <p v-else class="search-state">没有匹配的笔记</p>
+      <SearchResultsPanel
+        :loading="searchLoading"
+        :error="searchError"
+        :results="searchResults"
+        :total="searchTotal"
+        v-model:page="searchPage"
+        :page-size="searchPageSize"
+        @select="openSearchResult"
+      />
     </div>
   </form>
 </template>

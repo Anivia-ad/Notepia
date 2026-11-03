@@ -9,31 +9,34 @@ import type { LoginUser } from '@/types/user'
 const route = useRoute()
 const router = useRouter()
 
-const resolveTicket = (): string => {
-  const rawTicket = route.query.ticket
-  const ticket = Array.isArray(rawTicket) ? rawTicket[0] : rawTicket
-
-  return typeof ticket === 'string' ? ticket.trim() : ''
+const resolveQueryString = (value: unknown): string => {
+  const item = Array.isArray(value) ? value[0] : value
+  return typeof item === 'string' ? item.trim() : ''
 }
 
 onMounted(async () => {
-  const ticket = resolveTicket()
-
-  if (!ticket) {
-    ElMessage.error('GitHub 登录失败')
+  const errorMessage = resolveQueryString(route.query.error)
+  if (errorMessage) {
+    ElMessage.error(errorMessage)
     await router.replace('/login')
     return
   }
 
+  const ticket = resolveQueryString(route.query.ticket)
+  if (!ticket) {
+    ElMessage.error('第三方登录失败')
+    await router.replace('/login')
+    return
+  }
   try {
-    const loginUser = await post<LoginUser>('/oauth/exchange/github', undefined, {
+    const loginUser = await post<LoginUser>('/oauth/exchange', undefined, {
       params: {
         ticket,
       },
     })
 
     setLoginUser(loginUser)
-    ElMessage.success('GitHub 登录成功')
+    ElMessage.success('登录成功')
     await router.replace('/courses')
   } catch {
     await router.replace('/login')
@@ -45,7 +48,7 @@ onMounted(async () => {
   <main class="oauth-callback-page">
     <section class="oauth-status">
       <h1>正在完成登录</h1>
-      <p>请稍候，正在同步 GitHub 账号信息。</p>
+      <p>请稍候，正在同步第三方账号信息。</p>
     </section>
   </main>
 </template>

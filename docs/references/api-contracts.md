@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-07-20；本轮补充笔记与评论写入前的内容合规失败契约。
+已根据 Story 9.3-B 更新：补充 Java 内部业务工具 callback、capability 与错误分类；前端 AI 契约不变。
 
 ## 响应包裹结构
 
@@ -45,9 +45,9 @@
 | `PUT` | `/api/user/reset-password` | 已实现 | 通过邮箱验证码重置密码，无需登录 |
 | `DELETE` | `/api/user/account` | 已实现 | 注销当前登录账号，请求体提交密码，不再通过查询参数传递敏感信息 |
 | `POST` | `/api/verification/send-code` | 已实现 | 按业务用途发送邮箱验证码，依赖 Redis 保存验证码与发送频率限制 |
-| `GET` | `/api/oauth/authorize/github` | 已实现 | 基于 JustAuth 生成 GitHub 授权地址并重定向，授权请求携带 `prompt=select_account`，避免退出本站后再次点击 GitHub 登录时被 GitHub 会话静默跳回 |
-| `GET` | `/api/oauth/callback/github` | 已实现 | GitHub OAuth 回调入口，由 JustAuth 解析授权结果并完成本地登录，随后跳转前端 `/oauth/callback` |
-| `POST` | `/api/oauth/exchange/github` | 已实现 | 前端携带后端回调签发的一次性 `ticket` 换取本项目 `LoginResponse` |
+| `GET` | `/api/oauth/authorize/{provider}` | 已实现 | 基于策略模式获取指定第三方平台授权地址并重定向（当前已启用 GitHub 策略，携带 `prompt=select_account`，避免退出本站后再次点击登录时被静默跳回） |
+| `GET` | `/api/oauth/callback/{provider}` | 已实现 | 第三方 OAuth 回调入口，由对应策略解析授权结果并完成本地登录映射，随后跳转前端 `/oauth/callback` |
+| `POST` | `/api/oauth/exchange` | 已实现 | 前端携带后端回调签发的一次性 `ticket` 换取本项目 `LoginResponse`（旧 `/api/oauth/exchange/github` 别名已移除） |
 
 认证补充说明：
 - 登录请求使用 `LoginRequest` DTO。
@@ -59,9 +59,9 @@
 - 密码校验使用 BCrypt。
 - JWT 工具类 `JwtUtils` 已存在，认证基础设施已开始落地。
 - Better Auth 不作为当前项目认证方案；第三方登录目标方案为 JustAuth + 项目自签 JWT。
-- 基于 JustAuth 的 GitHub 第三方登录已实现；当前 GitHub 授权入口会追加 `prompt=select_account`，强制进入 GitHub 账号选择 / 授权页面。
-- GitHub 第三方登录创建或同步本地用户时，`username` 优先使用 GitHub 返回的登录名；若该用户名已被其他本地用户占用，则追加短哈希后缀兜底。
-- GitHub 回调不直接把 JWT 暴露在重定向 URL 中；后端先生成一次性登录 `ticket`，前端 `/oauth/callback` 再调用 `/api/oauth/exchange/github` 换取 `LoginResponse`。
+- 基于策略模式的第三方登录已实现（当前已启用 GitHub 策略）；GitHub 授权入口会追加 `prompt=select_account`，强制进入 GitHub 账号选择 / 授权页面。
+- 第三方登录创建或同步本地用户时，`username` 优先使用第三方平台返回的登录名；若该用户名已被其他本地用户占用，则追加短哈希后缀兜底。
+- 第三方回调不直接把 JWT 暴露在重定向 URL 中；后端先生成一次性登录 `ticket`，前端 `/oauth/callback` 再调用 `/api/oauth/exchange` 换取 `LoginResponse`。
 
 个人中心接口补充说明：
 - `/api/user/profile` 必须登录访问，返回 `UserProfileVO`，字段包含 `userId`、`username`、`email`、`avatar`、`role`。
@@ -249,14 +249,14 @@
 | --- | --- | --- |
 | `POST` | `/api/user/login` | 已实现，需继续稳定与联调 |
 | `POST` | `/api/user/register` | 已实现，创建本地账号并使用 BCrypt 保存密码哈希 |
-| `GET` | `/api/oauth/authorize/github` | 已实现，后端基于 JustAuth 发起 GitHub 第三方登录授权 |
-| `GET` | `/api/oauth/callback/github` | 已实现，GitHub 第三方登录回调入口，由 JustAuth 解析授权结果并完成本地登录 |
-| `POST` | `/api/oauth/exchange/github` | 已实现，前端使用一次性 `ticket` 换取本项目登录结果 |
+| `GET` | `/api/oauth/authorize/{provider}` | 已实现，后端基于策略模式发起第三方登录授权（当前已启用 GitHub） |
+| `GET` | `/api/oauth/callback/{provider}` | 已实现，第三方登录回调入口，由对应策略解析授权结果并完成本地登录 |
+| `POST` | `/api/oauth/exchange` | 已实现，前端使用一次性 `ticket` 换取本项目登录结果 |
 
 认证目标补充说明：
 - 本地注册请求字段为 `username`、`email`、`password`；新用户默认 `role = 0`，头像由后端写入默认头像。
 - 第三方登录成功后不返回 Better Auth 会话；后端签发本项目 JWT，前端通过一次性 `ticket` 交换现有 `LoginResponse` 语义：`token`、`userId`、`username`、`email`、`role`、`avatar`。
-- JustAuth 成功处理第三方回调后，目标跳转到前端 `/oauth/callback?ticket=...`，由前端调用 `/api/oauth/exchange/github` 保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
+- JustAuth 成功处理第三方回调后，目标跳转到前端 `/oauth/callback?ticket=...`，由前端调用 `/api/oauth/exchange` 保存 `loginUser`，请求拦截器继续写入 `Authorization: Bearer <token>`。
 - 当前已启用 GitHub 第三方登录；授权入口携带 `prompt=select_account`，退出本站后再次点击 GitHub 登录时必须先进入 GitHub 账号选择 / 授权页面。
 
 ### 课程
@@ -324,7 +324,23 @@ AI 接口补充说明：
 - `chunk` 事件 `data` 为 JSON 字符串片段；`done` 事件 `data` 为 `{ "messageId": number }`；`error` 事件 `data` 为 JSON 字符串错误提示。
 - 问题为空、问题超过 1000 字符或模型调用失败时返回 `error` 事件；模型失败会保存一条 `status = failed` 的 assistant 历史消息，不会作为后续模型记忆。
 - 后端通过 `NoteMapper.selectById()` 读取笔记内容，不调用详情服务，因此 AI 读取笔记不会递增浏览量。
-- 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 12 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
+- 每次模型调用会注入当前笔记 Markdown 正文和当前会话最近 10 条成功消息；完整历史保存于 `ai_chat_message`，但不会全部塞入模型上下文。
+- `agent.service.enabled`（环境变量 `AGENT_SERVICE_ENABLED`，默认 `false`）控制实现选择：启用且 Agent Client 与请求工厂均已装配时，Java 调用内部 Python Agent；关闭时走 Spring AI。选择不改变公开路径、请求体、鉴权边界或 `chunk` / `done` / `error` SSE 契约。
+- `agent.service.fallback-enabled`（环境变量 `AGENT_SERVICE_FALLBACK_ENABLED`，默认 `true`）控制降级。Agent 在发出首个非空白 `chunk` 前遇到连接失败、Java 响应等待超时、HTTP 5xx 或模型/provider 错误时，开启降级后最多切换一次到 Spring AI，并复用本轮已保存的用户消息。
+- 首个非空白 `chunk` 发出后、Agent 进入 `done` 终态后均不再切换实现；认证错误（401/403）、422、其他非 2xx 响应（当前包括 HTTP 408/429）、非法 SSE 及客户端取消均不触发降级。HTTP 408/429 当前由 Java 客户端归类为协议错误，这一点与 PRD 对超时降级的要求存在差异，见 Story 9.2 回顾。降级关闭或错误不符合条件时返回 `error` 事件，并将失败助手消息标记为 `failed`，该消息不会进入后续模型记忆。
+- Agent 成功时，Java 收到有效 `done` 后先持久化助手消息，再发送一次包含真实 `messageId` 的 `done` 事件。
+- chat Agent 请求由 Java 后端派生 `allowedTools = ["summarize", "quiz", "mindmap", "read_session_context"]`，并提供同级 `toolCapabilities` 字符串映射；其中 `read_session_context` 只能在匹配 Java capability 并通过 Java 回调权限校验后执行。不接收前端工具列表、不转发用户 JWT，Python 使用独立服务 token，仍不访问业务库。
+- 内部请求允许 `allowedTools=[]`（普通流式问答，不发送模型工具参数）；非空列表按名称去重，非法元素或未知工具返回 HTTP 422。有效工具必须同时位于请求白名单与注册表内。同一模型回复中的全部调用先校验名称、调用 ID、JSON/Pydantic 参数及权限，任一失败整批不执行。
+- 三个学习工具参数为严格空对象 `{}`，正文只由服务端 `ToolContext` 注入；`read_session_context` 只接受 `{"limit":10}` 这一字段结构，其中 limit 必须是 1–10 的整数。结果通过版本 `v1` 的 `ToolInvocation` 回填模型，包含 `invocationId`、`toolName`、`arguments`、`status`、`error`、`result`；总结非空、测验恰三题且每题 A-D 四选项及唯一答案、思维导图为非空 Markdown。
+- 工具路径使用非流式模型轮次，但对外仍只有最终文本 `chunk` 与既有 `done` / `error`，不暴露 tool-call 或中间结果。默认最多 5 轮编排、每工具 10 秒、完整结果回填最多 8000 字符（可配置范围 256–16000）；不发起第 6 次编排请求。超限、非法结果和原始异常均替换为固定安全摘要。
+- `Tool invocation rejected`、`Tool result unavailable`、`Tool execution timed out`、`Tool execution limit reached` 是 Python 内部固定安全错误；Java 将其归类为协议错误，不触发 Spring AI fallback。工具失败后的 provider 异常也不会绕过该边界；原有取消、消息落库及其他降级条件不变。
+- 工具路径整体复用 30 秒请求预算，在 Java 默认 60 秒响应等待期限前主动终止；已发生工具失败的续轮或同批后续调用耗尽预算时仍输出工具安全错误。最后允许轮次若继续请求工具，不执行无后续消费机会的调用。不完整的非流式 completion 不作为成功答案落库；provider 推理字段仅在本请求内回放，不进入对外 SSE 或历史协议。
+- 契约维护责任：后续修改 AI 接口时同步更新本节。文档验收命令：`rg -n "agent.service.enabled" docs/references/api-contracts.md`。
+- `POST /internal/v1/agent/tools/execute` 已提供 Java 内部业务工具回调，仅由现有 C 端用户 AI 会话间接触发，管理员后台没有该入口。请求严格包括 `toolProtocolVersion`、`requestId`、`invocationId`、`toolName`、`capability`、`context`、`arguments`；所有层级禁止未知字段和重复 JSON 键，资源 ID 为正整数，role 为整数 0/1，requestId 为规范小写 UUID，invocationId 为 1–128 个非空 ASCII 字符。
+- 回调同时要求独立 `AGENT_SERVICE_TOKEN` 和 Java 生成的 request-scoped capability。capability 使用 Java 独立配置 `AGENT_TOOL_CAPABILITY_SECRET` 的 HMAC-SHA256 签名、canonical UTF-8 JSON claims、60 秒 TTL 和一次性 UUIDv4 nonce，绑定 `requestId`、用户、角色、笔记、会话与 `read_session_context`；Python 只能原样转发，Java 在 Mapper 查询前复核签名和字段，再按用户/数据库角色、笔记存在且可阅读、会话归属、成功消息顺序查询。当前笔记均公开可读，提问者不必是作者；会话必须同时匹配 sessionId、当前 noteId 和当前 userId，不能读取笔记作者或其他读者的会话。空 token/secret fail-closed，所有资源不存在或会话归属不符统一返回 403，不暴露存在性。
+- HTTP 200 envelope 严格为 `{"toolProtocolVersion":"v1","requestId":"UUID","invocationId":"call_1","toolName":"read_session_context","status":"succeeded","error":null,"result":{"messages":[{"role":"user","content":"..."}]}}`，最多 10 条 user/assistant 消息。完整紧凑 UTF-8 JSON 上限为 8000 字节，超限不截断，返回 500 `TOOL_RESULT_TOO_LARGE`。Python 校验四个回显字段与本次请求完全一致；结构非法或错配映射为 `Tool result unavailable`。
+- callback 错误不使用公开 `Result` 包装，固定返回 `{"code":"<固定错误码>","message":"<固定安全消息>","data":null}`。认证优先，随后按协议/参数 422、capability/资源 403、执行 500 处理：401 `AGENT_AUTHENTICATION_FAILED`；403 `TOOL_FORBIDDEN`；422 `UNSUPPORTED_TOOL_PROTOCOL`、`UNKNOWN_TOOL`、`INVALID_TOOL_ARGUMENT`、`INVALID_CAPABILITY_FORMAT`；500 `TOOL_EXECUTION_FAILED`、`TOOL_RESULT_TOO_LARGE`。Python 将 401/403/422 回填为 `rejected`，其他错误回填固定安全失败；每次 Agent request 只允许尝试一次业务工具，callback 失败不重试。
+- Python `JAVA_BACKEND_URL` 默认 `http://localhost:8080`，`JAVA_TOOL_CALLBACK_TIMEOUT_SECONDS` 默认 5 秒且范围 1–10；本地超时映射为 `Tool execution timed out`。callback 必须直达签发 capability 的单 Java 实例，进程重启使未消费 nonce 失效，不支持无粘性负载均衡。完整 schema 和跨实现测试向量以 `_bmad-output/implementation-artifacts/spec-9-3b-java-tool-execution-boundary.md` 为准。
 - 学习总结当前复用流式问答接口完成：用户在当前笔记会话中直接要求“总结笔记”，前后端联调测试已通过；后续若需要固定格式或一键总结按钮，再扩展独立 `/summary` 契约。
 - 思维导图接口为无状态生成，不依赖 AI 会话上下文，请求体为空；响应使用 `Result<MindmapResponse>` 包装，`MindmapResponse.markdown` 字段为可被 Markmap.js 直接渲染的层级 Markdown 大纲。
 - 思维导图接口在模型异常、模型返回空结果或笔记内容不足时返回业务失败，由前端 `el-alert` 在面板内提示，不弹全局 toast；后端会剥掉模型可能输出的 ``` 围栏，并在首行不为 `# ` 时自动补一个根节点。

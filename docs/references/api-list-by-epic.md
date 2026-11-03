@@ -27,9 +27,9 @@
 | `DELETE` | `/api/user/account` | 注销当前账号 |
 | `POST` | `/api/verification/send-code` | 发送邮箱验证码 |
 | `POST` | `/api/user/verification/send-code` | 发送邮箱验证码的兼容路径 |
-| `GET` | `/api/oauth/authorize/github` | 发起 GitHub 第三方登录 |
-| `GET` | `/api/oauth/callback/github` | GitHub OAuth 回调 |
-| `POST` | `/api/oauth/exchange/github` | 使用一次性 ticket 换取登录结果 |
+| `GET` | `/api/oauth/authorize/{provider}` | 发起第三方登录授权（当前已启用 github） |
+| `GET` | `/api/oauth/callback/{provider}` | 第三方 OAuth 回调（当前已启用 github） |
+| `POST` | `/api/oauth/exchange` | 使用一次性 ticket 换取登录结果 |
 
 ## Epic 2：课程与笔记公共浏览能力
 

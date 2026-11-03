@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-08-25。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试。
+`/docs` 文档体系已根据当前代码和 active 执行计划复核到 2026-10-14。Epic 1-8 已完成；Story 8.1 / 8.2 的实现、专项测试、独立代码审查和 follow-up 均已收口。Story 9.1 已完成 FastAPI 服务骨架、健康检查、服务认证、Pydantic 请求校验、模拟 SSE 接口和自动化测试；Story 9.2 已完成 Java-Python 对话迁移与 SSE 兼容验收。Story 9.3-A 的学习工具协议与双重白名单已实现，当前为 review；Story 9.3-B 已实现 Java 工具执行边界、一次性 capability 和 Python callback，完成自动化验证和独立审查补丁，当前为 review 待验收；9.3-C/D 仍待开始。
 
 ## 知识地图
 
@@ -34,7 +34,7 @@
 - 看当前前端事实：`docs/architecture/frontend.md`
 - 看当前认证与权限进度：`docs/architecture/auth-and-rbac.md`
 - 看目标产品需求：`docs/product-specs/campus-notes-prd.md`
-- 看接口现状与规划：`docs/references/api-contracts.md`
+- 看 RAG 与划词解释产品规格：`docs/product-specs/rag-knowledge-navigation.md`
 - 看按 Epic 分类的接口列表：`docs/references/api-list-by-epic.md`
 - 看数据库视图设计：`docs/references/database-view-design.md`
 - 看 GitHub 第三方登录实现：`docs/references/github-oauth-login.md`
@@ -46,6 +46,8 @@
 - 看内容合规重载和故障恢复：`docs/references/content-compliance-operations.md`
 - 看按 Story 的演示证据清单（截图 / API 用例 / 单测引用）：`docs/references/testing-report.md`
 - 看前端页面与页面状态设计清单：`docs/references/frontend-page-design-list.md`
+- 看项目进度看板：[`STATUS.md`](STATUS.md)
+- 看项目进度摘要兼容入口：`docs/project-progress.md`
 - 看当前执行计划：`docs/exec-plans/active/README.md`
 - 看数据结构快照：`docs/generated/db-schema.md`
 
@@ -67,13 +69,15 @@
 - 后端已实现 `POST /api/user/note` 发布笔记链路，包含请求 DTO 校验、登录用户上下文、课程存在性校验、插入 SQL 和新笔记 ID 返回；`Story 3.1` 已通过前后端联调验收
 - 后端已实现 `GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}`，编辑回显不递增浏览量，编辑保存会在 Service 层校验当前用户是否为笔记作者；`Story 3.2` 已通过前后端联调验收
 - 当前 `Story 3.4` 前端笔记发布页已完成：`/note/publish` 路由、登录守卫、课程选择、Markdown 编辑、导入 Markdown、发布提交和详情跳转已通过前后端联调；编辑模式拆分到 `Story 3.2`
-- `Story 1.4` 归属校验作为后续写接口安全补强项同步推进；笔记编辑归属校验已随 `Story 3.2` 落地，删除和评论相关归属校验后续继续补齐
+- `Story 1.4` 已按当前接口范围完成：笔记编辑 / 删除校验作者归属，评论发布使用后端登录用户上下文；后续新增写接口继续复用同一 Service 约束
 - 当前 `App.vue` 已展示“发布笔记”入口并指向 `/note/publish`，正式路由和发布页面已注册；原 deferred work 已关闭
 - 当前 `Story 3.5` Markdown 文件导入已在发布页中通过前端 `FileReader` 落地，合法导入并发布主路径已通过前后端联调；非法扩展名、空文件和读取失败提示手工验收均正常
 - 前端已新增 `/notes/:id/edit` 编辑页，接入笔记编辑回显和保存接口；个人中心 `/user/personal-center` 已接入当前用户资料、统计、我的笔记列表和按课程统计的详细数据图表，并提供我的笔记编辑 / 删除入口
 - 当前 `Story 3.3` 删除自己的笔记已按代码事实落地：后端已实现 `DELETE /api/user/note/{id}`、Service 层作者归属校验和按 id 删除；前端个人中心已接入删除确认、真实 API 调用、成功提示和列表刷新
 - 后端已实现手写 `SensitiveWordMatcher`、Markdown 可见文本归一化、严格 UTF-8 配置加载和笔记发布 / 编辑、评论发布写入闸门；Epic 8 专项自动化测试与独立 review 已完成
-- Epic 9 的 Story 9.1 已初始化独立 `agent-service`：提供 `GET /internal/health`、带 `AGENT_SERVICE_TOKEN` 的 `POST /internal/v1/agent/runs/stream`、Pydantic 请求模型和本地 REST Client / pytest 验证入口；Story 9.2、9.3 尚未开始
+- Epic 9 的 Story 9.1 已初始化独立 `agent-service`：提供 `GET /internal/health`、带 `AGENT_SERVICE_TOKEN` 的 `POST /internal/v1/agent/runs/stream`、Pydantic 请求模型和本地 REST Client / pytest 验证入口；Story 9.2 已完成 Java Agent Client、DeepSeek 流式问答迁移、首 token 前安全降级、取消与消息落库验收；原 Story 9.3 已拆为 9.3-A（工具协议与 Python 白名单）、9.3-B（Java 执行边界）、9.3-C（审计与合规）和 9.3-D（熔断与健康路由）
+- Story 9.3-A 已实现 `v1` 工具调用模型、当前笔记强类型学习工具、整批预校验、5 轮/10 秒/8000 字符安全边界和工具路径 30 秒整体预算；Java 后端派生学习工具授权列表，固定安全错误不降级，前端、鉴权、9.2 状态机和数据库不变。
+- Story 9.3-B 新增 `read_session_context` 与 `POST /internal/v1/agent/tools/execute`，通过独立服务认证、Java 独占签名密钥、60 秒 capability、一次性 nonce 和用户/笔记/会话归属校验读取成功消息；完整 callback envelope 限制为 8000 UTF-8 字节，Python 原样转发 capability 并限制每请求只尝试一次业务工具。部署支持单 Java 实例；当前验证使用确定性替身，真实 provider/MySQL 联调尚未执行。
 - 后端当前已新增 `GET /api/note/{noteId}/comments` 和 `POST /api/user/comments`；前端详情页也已通过 `NoteCommentsSection` 接入评论列表、登录后发表评论和提交后刷新
 - 当前 `Story 5.1` 后台路由与布局已完成集中验收：前端已新增 `/admin/login`、`/admin` 路由空间、后台布局骨架、管理员登录页、仪表盘 / 笔记 / 评论 / 课程占位页和前端管理员守卫；管理员不需要普通前台可见后台入口
 - 当前 `Story 5.4` 后台评论治理也已按代码事实落地：后端已实现 `GET /api/admin/comment`、`GET /api/admin/comment/note-titles`、`DELETE /api/admin/comment/{id}`，前端 `/admin/comments` 已接入真实评论列表、按笔记标题筛选、删除确认与删除后刷新

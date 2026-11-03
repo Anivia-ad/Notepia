@@ -1,5 +1,7 @@
 # Story 完成跟踪表
 
+> 最后更新：2026-09-30；Epic 1-8 与 Story 9.1、9.2 已完成，原 Story 9.3 已拆分为 9.3-A 至 9.3-D，下一条为 9.3-A（ready-for-dev）。
+
 ## 目的
 将当前仍需完成的 Story 统一整理为可追踪表格，便于按优先级推进实施。
 
@@ -54,6 +56,8 @@
 - 2026-08-12 Story 8.2 已补齐管理员重载与状态接口、原子切换、观测字段、安全日志、确定性并发测试和运维说明，状态进入待评审；Epic 9 状态不变。
 - 2026-08-25 当前代码复核确认：Story 9.1 已完成可运行的 `agent-service` FastAPI 骨架，包含 `/internal/health`、Bearer Token 服务认证、Pydantic 请求模型、UUID 校验、模拟 SSE 流式接口、`agent-service.http`、pytest 自动化测试和 Ruff 检查；Story 9.2、9.3 继续保持 `待开始`。
 
+- 2026-09-30 状态复核确认：Story 9.2 已于 2026-09-28 完成验收和 P0/P1 回顾收口，Python pytest 12 项、Ruff、Java 定向 21 项和后端全量 83 项通过；浏览器收到 `chunk` / `done`，assistant 消息成功落库。原 Story 9.3 已拆分为 9.3-A 至 9.3-D，正式工具名冻结为 `summarize`、`quiz`、`mindmap`；9.3-A 进入 `ready-for-dev`，其余切片保持 `backlog`，本轮未重跑功能回归。
+
 ## 状态说明
 - `已完成`：当前已完成主要验收目标
 - `进行中`：已落基础设施或部分实现，但未完全满足验收标准
@@ -83,8 +87,11 @@
 | Epic 8 | 8.1 | AC 自动机敏感词检测与写入闸门 | 已完成 | 手写 AC、严格 UTF-8、Markdown 可见文本、统一映射归一化、标题 / 正文 / 评论闸门及专项测试已完成，独立 review follow-up 已关闭 |
 | Epic 8 | 8.2 | 内容合规配置重载与运行保障 | 已完成 | 管理员重载与状态接口、原子替换、失败保留旧实例、非阻塞状态、安全日志、鉴权/并发/非法 UTF-8 测试和运维说明已完成 |
 | Epic 9 | 9.1 | Python Agent 服务基础与内部协议 | 已完成 | 已实现 FastAPI/Pydantic 服务、健康检查、AGENT_SERVICE_TOKEN 认证、UUID/请求字段校验、模拟 SSE、REST Client 示例、pytest 自动化测试和 Ruff 检查 |
-| Epic 9 | 9.2 | Java-Python AI 对话迁移与 SSE 兼容 | 待开始 | 依赖 Story 9.1，当前 Java 侧仍使用 Spring AI 完成现有 AI 能力 |
-| Epic 9 | 9.3 | Agent 工具编排与学习能力扩展 | 待开始 | 依赖 Story 9.2；总结、测验、思维导图工具编排尚未迁移到 Python Agent |
+| Epic 9 | 9.2 | Java-Python AI 对话迁移与 SSE 兼容 | 已完成 | Java Agent Client、UTF-8 SSE 映射、首 token 前安全降级、取消、事务化消息落库与 DeepSeek 配置已落地；Python / Java 定向及全量回归、真实 SSE 联调通过，P0/P1 回顾事项已关闭 |
+| Epic 9 | 9.3-A | 工具协议与 Python 白名单执行 | 可开发 | 正式工具名为 `summarize`、`quiz`、`mindmap`；实现请求与模型调用双重白名单、参数校验、轮次和超时限制 |
+| Epic 9 | 9.3-B | Java 工具执行边界与权限校验 | 待开始 | 依赖 9.3-A；由 Java 负责认证、用户 / 笔记 / 会话归属和业务工具执行 |
+| Epic 9 | 9.3-C | 工具审计、幂等、Prompt 版本与合规闸门 | 待开始 | 依赖 9.3-A、9.3-B；补齐审计追踪、幂等、Prompt 版本和内容合规闸门 |
+| Epic 9 | 9.3-D | Agent 跨请求熔断与健康检查路由 | 待开始 | 依赖 9.2、9.3-B；实现跨请求熔断状态机、健康检查和首 token 前安全降级 |
 
 ## 已完成 Story
 | Epic | Story | 名称 | 当前状态 | 说明 |
@@ -101,8 +108,9 @@
 | Epic 7 | 7.4 | 拖拽式 Markdown 导入 | 已完成 | 发布页导入区域已接入拖拽事件，支持拖入 `.md` / `.markdown` 文件并用 `FileReader` 按 UTF-8 读取后回填编辑器 |
 
 ## 建议下一步
-1. Story 9.1 已完成；下一条按 FastAPI 骨架 → Java Agent Client → 工具编排顺序推进 Story 9.2、9.3。
-2. 2026-08-12 Epic 8 独立代码审查后的内容合规专项回归共 33 条通过；Maven Wrapper 脚本仍存在独立启动问题，本次通过本机 Maven 3.9.12 执行测试。
+1. Story 9.1、9.2 已完成；进入 9.3-A，实现 `summarize` / `quiz` / `mindmap` 工具协议与 Python 双重白名单。
+2. 按 9.3-A → 9.3-B → 9.3-C / 9.3-D 的依赖顺序推进，保留 Story 9.2 的 P2 跟进项但不阻塞 9.3-A。
+3. 每个切片完成后执行对应 Python / Java 回归；Epic 9 收口时重新进行真实登录态联调。
 
 ## Story 2.1 Review Follow-ups
 

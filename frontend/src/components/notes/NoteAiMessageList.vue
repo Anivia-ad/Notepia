@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { MdPreview } from 'md-editor-v3'
-import 'md-editor-v3/lib/style.css'
+import AiMessageItem from '@/components/notes/AiMessageItem.tsx'
 import type { LocalAiChatMessage } from '@/composables/useNoteAiChat'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
@@ -51,29 +50,15 @@ watch(
 
     <el-empty v-else-if="messages.length === 0" description="围绕这篇笔记提出一个问题" :image-size="88" />
 
-    <article
+    <AiMessageItem
       v-for="message in messages"
       v-else
       :key="message.id"
-      class="ai-message"
-      :class="[message.role, message.status]"
-    >
-      <div class="ai-message-role">{{ message.role === 'user' ? '我' : 'AI' }}</div>
-      <p v-if="message.role === 'user'" class="ai-message-content">
-        {{ message.content || (message.pending ? '正在生成...' : '') }}
-      </p>
-      <div v-else class="ai-message-content markdown-answer">
-        <MdPreview
-          v-if="message.content"
-          :model-value="message.content"
-          language="zh-CN"
-          :theme="markdownTheme"
-          :preview-theme="markdownPreviewTheme"
-          :code-theme="markdownCodeTheme"
-        />
-        <span v-else-if="message.pending">正在生成...</span>
-      </div>
-    </article>
+      :message="message"
+      :markdown-theme="markdownTheme"
+      :markdown-preview-theme="markdownPreviewTheme"
+      :markdown-code-theme="markdownCodeTheme"
+    />
   </section>
 </template>
 

@@ -1,297 +1,152 @@
 # Agent Service 架构设计
 
-> 本文档描述 Epic 9 引入的内部 Python Agent 服务的架构边界、职责划分和 Harness Engineering 约束。
+> 当前实现：Story 9.1、9.2、9.3-A、9.3-B。本文区分已实现的内部协议与后续故事，不把规划当作现状。
 
-## 1. 架构定位
+## 服务边界
 
-### 1.1 服务边界
+前端继续使用既有 Java AI 接口；Java 使用 WebClient 调用无状态 Python FastAPI 服务。Python 使用 OpenAI 兼容 SDK，不引入 LangGraph。
 
-```
-前端 (Vue) 
-  ↓ JWT
-Java (Spring Boot)          Python (FastAPI)
-  - JWT 校验                  - 推理编排
-  - 笔记查询                  - 工具调用
-  - 会话持久化         ←内部协议→   - 无状态
-  - 权限校验                  - 不查业务库
-  - 内容合规                  - 不管权限
-  ↓ MySQL
-```
+Java 负责 JWT、用户角色和会话归属校验、笔记读取与 Markdown 截断、历史消息窗口、内容合规、消息落库以及前端 SSE。当前 chat 操作的 `allowedTools` 由 `AgentRequestFactory` 的后端常量派生，恰为 `summarize`、`quiz`、`mindmap`、`read_session_context`，不是前端请求字段。业务工具只能通过 Java 内部 callback 读取本人的笔记会话。
 
-### 1.2 职责划分
+Python 只使用本次请求中的已授权上下文，完成模型调用和学习工具执行；不查询业务数据库、不解析用户 JWT、不保存跨请求会话状态。注册表只保存无状态工具实例。模型不能通过工具参数指定其他笔记、用户或正文。
 
-**Java 侧（不变）：**
-- 用户认证与鉴权（JWT 签发、解析、角色校验）
-- 业务数据访问（`NoteMapper`、`AiChatSessionMapper`、`AiChatMessageMapper`）
-- 会话生命周期管理（创建、查询、删除会话）
-- 消息持久化（用户问题、模型回答、状态标记）
-- 笔记内容截断（结构感知截断，传给 Python 前完成）
-- 内容合规检测（复用 Epic 8 的 `SensitiveWordService`）
-- SSE 事件映射（Python 内部事件 → 前端 `chunk`/`done`/`error`）
+## 内部请求协议
 
-**Python 侧（新增）：**
-- 接收已授权、已截断的上下文（笔记内容、会话历史、用户身份）
-- 多步骤推理与工具编排（LangGraph 或等价框架）
-- 流式输出生成（SSE 事件流）
-- 工具白名单校验（只执行 `allowedTools` 内的工具）
-- 不查数据库、不管权限、不持久化状态
-
-### 1.3 为什么拆分
-
-- **技术栈适配**：Python 生态的 LangChain/LangGraph 工具编排能力成熟，Java 侧无等价方案
-- **安全边界清晰**：Java 继续掌握业务数据和权限，Python 只是"推理引擎"
-- **故障隔离**：Python 服务挂了可以降级到 Spring AI，不影响核心功能
-- **独立演进**：AI 能力升级（模型切换、prompt 优化、工具扩展）不需要重启 Java 服务
-
-## 2. 内部协议
-
-### 2.1 服务间认证
-
-- 使用独立的 `AGENT_SERVICE_TOKEN`（环境变量或配置文件）
-- Java 调 Python 时在请求头带 `Authorization: Bearer ${AGENT_SERVICE_TOKEN}`
-- Python 校验 token，不匹配直接返回 HTTP 401
-- **不转发前端用户的 JWT**，避免 Python 需要理解 JWT 结构和角色体系
-
-### 2.2 请求体结构（Story 9.1）
+`POST /internal/v1/agent/runs/stream` 使用独立的 `Authorization: Bearer ${AGENT_SERVICE_TOKEN}`，不转发前端 JWT。认证失败返回 HTTP 401；请求字段不合法返回 HTTP 422。
 
 ```json
 {
-  "requestId": "uuid-v4",
-  "user": {
-    "userId": 123,
-    "role": 0
-  },
+  "requestId": "d51942dc-fcd7-47a6-a6e5-a2c2ceadbd63",
+  "sessionId": 789,
+  "user": {"userId": 123, "role": 0},
   "note": {
     "noteId": 456,
     "title": "数据结构笔记",
-    "courseName": "计算机科学基础",
-    "content": "已截断的 Markdown 正文..."
+    "courseName": "数据结构",
+    "content": "# 栈\n栈遵循后进先出。"
   },
-  "conversationHistory": [
-    {"role": "user", "content": "什么是栈？"},
-    {"role": "assistant", "content": "栈是后进先出..."}
-  ],
-  "currentQuestion": "栈和队列的区别？",
-  "allowedTools": ["summarize", "quiz", "mindmap"],
+  "conversationHistory": [],
+  "currentQuestion": "总结当前笔记",
+  "allowedTools": ["summarize", "quiz", "mindmap", "read_session_context"],
+  "toolCapabilities": {"read_session_context": "v1.<payload>.<signature>"},
   "promptVersion": "v2-grounding"
 }
 ```
 
-**关键约束（Pydantic 校验）：**
-- `requestId`：必填，UUID 格式
-- `note.content`：必填，min_length=1（Java 侧已保证非空和已截断）
-- `conversationHistory`：可选，最多 N 条（Java 侧已截断）
-- `allowedTools`：必填，非空列表
-- `promptVersion`：必填，用于审计和 A/B 测试
+`requestId` 为 UUID。正文、问题和历史消息保留既有长度校验；Java 截断正文，Python 不再截断或替换正文。`allowedTools` 必填，可以为 `[]`；元素必须是非空字符串，重复项保序去重，未知名称返回 422。实际可用工具必须同时位于请求白名单和 Python 注册表内。
 
-### 2.3 响应格式（SSE 事件流）
+## Story 9.3-A 工具执行
 
-```
-event: chunk
-data: "栈和队列"
+空白名单沿用 `stream=True` 普通问答，请求 provider 时完全不发送 `tools` 或 `tool_choice`。非空白名单使用 `stream=False` 取得完整模型回复；仅向模型公布授权工具，内部 tool-call 和中间结果不直接输出为 SSE。
 
-event: chunk
-data: "的主要区别在于"
+仅接受正常完成的非流式回复，`length`、`content_filter` 等不完整终态不会当作成功答案输出。三个学习工具的内部 JSON completion 必须以 `stop` 正常结束；`finish_reason` 缺失、`length`、`content_filter`、`tool_calls` 或其他非 `stop` 值均按工具失败安全回填，即使回复文本仍是合法 JSON。续轮 assistant 消息保留 provider 返回的 `reasoning_content`（仅在本请求内回放），不发送给前端，不扩展历史消息或持久化协议。工具参数的严格校验在本地完成，不依赖 provider 的 Beta strict 功能。
 
-event: done
-data: {"messageId": 789}
+同一模型回复中的全部 tool-call 先校验函数类型、工具名、白名单、非空且同批唯一的调用 ID、JSON 对象参数和 Pydantic 参数模型；任一失败则整批拒绝，不执行任何同批工具，并以脱敏 `error` / `done` 结束。三个工具的参数均为严格空对象 `{}`，额外字段（包括模型提供的笔记正文）被拒绝。通过预校验后，工具逐个执行，正文只来自服务端构造的不可变 `ToolContext`。
 
-或
+| 工具 | 强类型结果 |
+| --- | --- |
+| `summarize` | `summary` 为非空字符串 |
+| `quiz` | `questions` 恰为 3 题；每题包含非空问题、恰好 A/B/C/D 四个非空选项和一个 A-D 答案 |
+| `mindmap` | `markdown` 为非空 Markmap Markdown；提示词要求标题层级 |
 
-event: error
-data: "AI 服务超时"
-```
+工具结果通过 Pydantic 校验，拒绝未知字段和 `raw_content`，不再返回原始文本兜底。模型生成的结果不保证事实正确，格式不合法会按工具失败处理，而不是伪造成功结果。
 
-**Java 侧映射**：
-- Python `event: chunk` → 前端 `ServerSentEvent.event("chunk")`
-- Python `event: done` → 前端 `ServerSentEvent.event("done")` + 落库 `AiChatMessage`
-- Python `event: error` → 前端 `ServerSentEvent.event("error")` + 落库失败状态
+### 版本化回填
 
-## 3. Harness Engineering 约束
+每条模型 `tool` 消息包含完整 `ToolInvocation`，示例：
 
-### 3.1 模型会犯错 → Pydantic 强类型
-
-**问题**：模型生成的内容可能格式错误、字段缺失。
-
-**约束**：
-- 所有请求/响应模型用 Pydantic v2 定义
-- 设置 `Field(..., min_length=1)` / `conlist(min_length=1)` 等约束
-- 模型输出需要结构化时（如工具调用参数），强制走 JSON Schema validation
-- 格式错误在 Python 边界拦截（HTTP 422），不传播到 Java
-
-**示例（agent-service/app/models.py）：**
-```python
-from pydantic import BaseModel, Field, conlist
-
-class AgentRequest(BaseModel):
-    requestId: str = Field(..., min_length=36, max_length=36)
-    note: NoteContext = Field(...)
-    currentQuestion: str = Field(..., min_length=1, max_length=1000)
-    allowedTools: conlist(str, min_length=1) = Field(...)
-```
-
-### 3.2 工具会扩大错误后果 → 白名单 + 幂等
-
-**问题**：模型可能错误调用工具、重复调用、传错参数。
-
-**约束**：
-- Python 只接受 `allowedTools` 列表内的工具名，白名单外直接拒绝
-- 涉及写操作的工具带 `requestId` 去重（Java 侧落库前检查）
-- 所有工具调用记录审计日志：`userId`、`toolName`、`args`、`timestamp`、`status`
-- 配置 `MAX_TOOL_ROUNDS=5` 和单次 `timeout=10s`，Python 侧用 asyncio timeout 兜底
-
-**示例（agent-service/app/tools.py）：**
-```python
-async def execute_tool(tool_name: str, args: dict, allowed: list[str]) -> str:
-    if tool_name not in allowed:
-        raise ToolNotAllowedError(f"{tool_name} not in {allowed}")
-    # ... 执行工具
-```
-
-### 3.3 上下文会膨胀 → 分段截断 + 显式边界
-
-**问题**：笔记内容可能几万字，会话历史累积后 token 爆炸。
-
-**约束**：
-- Java 侧强制截断：复用 `AiNoteServiceImpl.truncateMarkdownForPrompt()`
-- 截断策略：soft limit 10000 字符 → 向前找段落边界 → 闭合代码块 → 补 `AI_NOTE_TRUNCATED_SUFFIX`
-- Python 只接收已截断的 `note.content`，不自己判断是否需要截断
-- 会话记忆窗口配置化：`MEMORY_MESSAGE_LIMIT` 从硬编码改为 `application.yml` 配置项
-
-**Java 侧示例：**
-```java
-// AiNoteServiceImpl.buildAgentRequest()
-String content = note.getContent();
-if (content.length() > SOFT_LIMIT) {
-    content = truncateMarkdownForPrompt(content);
-    content += AI_NOTE_TRUNCATED_SUFFIX;
+```json
+{
+  "toolProtocolVersion": "v1",
+  "invocationId": "call_123",
+  "toolName": "summarize",
+  "arguments": {},
+  "status": "succeeded",
+  "error": null,
+  "result": {"summary": "栈遵循后进先出。"}
 }
 ```
 
-### 3.4 状态会污染下一轮 → 无状态 Agent
+状态限定为 `requested`、`running`、`succeeded`、`rejected`、`failed`。待执行状态没有错误和结果；成功状态只有匹配工具类型的结果；拒绝或失败状态只有固定安全错误，没有结果。原始异常仅进入带 `requestId` 的日志，不回填异常详情。
 
-**问题**：Python 如果在内存里缓存会话状态，多并发请求会串话。
+| 环境变量 | 默认值 | 允许范围 |
+| --- | --- | --- |
+| `MAX_TOOL_ROUNDS` | 5 | 1–5 |
+| `TOOL_TIMEOUT_SECONDS` | 10 | 大于 0 且不超过 10 秒 |
+| `MAX_TOOL_RESULT_CHARS` | 8000 | 256–16000 |
 
-**约束**：
-- Python 完全无状态：每次 `/internal/v1/agent/runs/stream` 请求独立处理
-- 会话历史、用户上下文全由 Java 传入，Python 用完即弃
-- `ai_chat_session` / `ai_chat_message` 表持久化留在 Java 侧
-- 请求级 `requestId`（UUID）贯穿 Python 日志、Java 日志、审计表
+轮次按编排模型请求计数，包括最后一次生成最终答案的请求；第五轮若仍请求工具，完成批量预校验后直接发送安全错误，不执行无法被后续轮次消费的工具，不发第六次编排请求。每次工具执行由 `asyncio.wait_for` 限时；工具内部模型请求也使用工具超时，取消不会被转成成功或继续生成。
 
-### 3.5 用户会打断你 → 可取消流式 + 超时兜底
+字符上限检查的是实际回填的整个序列化 `ToolInvocation`，包括协议字段，按字符而非 UTF-8 字节计数。超限或工具结果非法时，用固定安全失败摘要替换；如果连带调用 ID 的安全摘要也超过上限，则终止而不发送超限载荷。工具模型调用不使用会截断推理模型 JSON 的低额外 token 上限，仍受上述超时、结果校验和回填长度约束。
 
-**问题**：用户关闭浏览器、点"停止生成"，前端 SSE 连接断了但 Python 可能还在跑。
+工具路径的全部轮次和工具执行共用既有 30 秒请求预算，而不是各轮累计等待；工具失败状态逐项更新，同批后续工具或续轮耗尽总预算时也发送固定工具安全错误。部署时 Java 的响应等待期限应大于该预算并留网络余量（默认 60 秒）；若将 Java 期限缩短到 30 秒以下，仍可能先发生基础设施超时，应同步协调配置。
 
-**约束**：
-- Java 侧检测断连：SSE Flux 被 cancel 时主动关闭 Python HTTP 连接
-- Python 侧超时保护：调模型时设 `timeout=30s`，超时返回 `event: error`
-- Java 侧二次兜底：`WebClient.timeout(60s)`，超过时间主动断开
+## SSE、错误分类与 Story 9.2 兼容性
 
-**Java 侧示例：**
-```java
-return webClient.post()
-    .uri("/internal/v1/agent/runs/stream")
-    .bodyValue(request)
-    .retrieve()
-    .bodyToFlux(ServerSentEvent.class)
-    .timeout(Duration.ofSeconds(60))
-    .doOnCancel(() -> log.info("用户取消请求：{}", requestId));
+Python 仍只发送 `chunk`（JSON 字符串）、`done`（空对象）和 `error`（JSON 字符串）。工具路径仅将最终自然语言回复输出为 `chunk`，内部调用协议不发送给 Java 或前端。Java 持久化成功助手消息后，才将真实 `messageId` 放入前端 `done`。
+
+以下固定工具安全错误由 Java `AgentClientImpl` 归类为 `PROTOCOL`，即使首 token 尚未发送也不触发 Spring AI fallback：
+
+- `Tool invocation rejected`
+- `Tool result unavailable`
+- `Tool execution timed out`
+- `Tool execution limit reached`
+
+工具失败后允许模型根据安全摘要继续回复；若随后 provider 失败，Python 仍发送工具安全错误，不将工具失败转换成可降级的 provider 错误。普通 provider 错误保留原有分类。
+
+`agent.service.enabled` 默认关闭。启用后，Story 9.2 的首个非空 token 状态机、一次性 fallback、客户端取消和消息落库逻辑保持不变：连接失败、响应等待超时、HTTP 5xx 或普通 provider 错误可在首 token 前按配置降级；401/403、422、其他协议错误、首 token 后错误和取消不降级。跨网络分片 SSE 与增量 UTF-8 解码仍由 Java 负责。
+## Story 9.3-B Java 业务工具边界
+
+Story 9.3-B 首个业务工具固定为 `read_session_context`，仅接入现有 C 端用户 AI 会话，不接入管理员后台。Python 通过单次 `POST /internal/v1/agent/tools/execute` 请求 Java，Java 负责用户身份、笔记阅读权限和会话归属校验，并读取最多 10 条成功消息；Python 不访问业务数据库。
+
+共享 `AGENT_SERVICE_TOKEN` 只证明调用方是 Agent 服务。Java 另外生成按工具绑定的 request-scoped HMAC-SHA256 capability，通过 `AgentRunRequest.toolCapabilities` 传递。capability 使用固定 key set、`aud=agent-tool-callback`、canonical UTF-8 JSON claims、60 秒 TTL、CSPRNG UUIDv4 nonce 和一次性消费，绑定 `requestId`、用户、角色、笔记、会话与工具名；Java 在任何 Mapper 调用前校验签名、有效期、nonce 和字段一致性。回调错误继续映射为既有安全工具错误，不改变前端 `chunk`、`done`、`error` SSE。
+
+Java 已提供 callback Controller、严格请求/响应 DTO、独立服务令牌拦截器、capability 服务和执行服务；Python 通过 `JavaToolClient` 与 `ReadSessionContextTool` 原样转发本次请求的 capability。`toolCapabilities` 为严格字符串映射，键必须属于 `allowedTools`；业务工具缺少对应 capability 时 Python 返回 422，不注册或执行该工具。模型参数只允许严格整数 `limit`（1–10），无法指定其他资源。
+
+Java 先验证服务令牌，再解析请求，随后验证 capability；业务查询固定按用户存在且数据库角色匹配、笔记存在且可阅读、会话属于该用户与笔记、读取成功消息的顺序执行。当前所有存在的笔记均公开可读，没有私有或可见性字段，因此不要求提问者是笔记作者；笔记作者也不能借此读取其他用户的会话。`selectByIdForUser(sessionId,noteId,userId)` 的三个约束必须同时满足。未来若新增笔记可见性，应与公开阅读接口同步收紧工具的阅读校验。未知字段、重复 JSON 键、非整数和非法调用 ID 均被拒绝。callback 错误由专用 handler 返回固定 `{code,message,data:null}`，绕过公开 API 的 `Result` 包装：认证失败 401，协议或参数错误 422，capability 或资源越权 403，执行异常或结果超限 500。
+
+HTTP 200 只返回 `v1/succeeded`，包括四个回显字段和 `{messages:[{role,content}]}`。完整紧凑 JSON envelope 按 UTF-8 字节计数，8000 字节成功，8001 字节拒绝，不截断；这是独立于 Python 工具回填字符上限的边界。Python 严格校验结构和回显字段，401/403/422 映射为安全拒绝，其他失败映射为 `Tool result unavailable`，超时沿用 `Tool execution timed out`。同一 Agent request 最多尝试一次 `read_session_context`，同批或后续轮次的重复调用不会发起第二次 callback；失败 callback 不重试。
+
+Java 配置 `agent.service.tool-capability-secret`（`AGENT_TOOL_CAPABILITY_SECRET`）必须由 Java 持有；空 secret 或空服务令牌时 callback fail-closed。Python 使用 `JAVA_BACKEND_URL`（默认 `http://localhost:8080`）与 `JAVA_TOOL_CALLBACK_TIMEOUT_SECONDS`（默认 5 秒，范围 1–10）。nonce grant 只保存在签发 capability 的 Java 进程中，生成/验证时清理过期项，并以原子移除消费；重启后未消费 grant 失效。支持拓扑固定为单 Java 实例直连，callback 不能经无粘性负载均衡分发到其他实例。
+
+完整请求/响应 schema、固定错误载荷、canonical claims 和跨实现测试向量见 [Story 9.3-B 实施规格](../../_bmad-output/implementation-artifacts/spec-9-3b-java-tool-execution-boundary.md)。
+
+## 本地运行与验证
+
+服务配置见 `agent-service/.env.example`。凭据通过本地 `.env` 或环境变量提供，不提交到仓库。
+
+`agent-service/.env` 仅由 Python 读取，不能配置 Java 的 capability secret。启用 Agent 时，给 Java 进程设置以下环境变量；服务令牌与 Python 相同，签名密钥使用独立值，仅提供给 Java。在仓库根目录的 PowerShell 中运行：
+
+```powershell
+$env:AGENT_SERVICE_ENABLED = "true"
+$env:AGENT_SERVICE_TOKEN = "replace-with-the-same-agent-service-token"
+$env:AGENT_TOOL_CAPABILITY_SECRET = "replace-with-an-independent-strong-random-secret"
+mvn -f backend/pom.xml spring-boot:run
 ```
 
-### 3.6 失败会反复出现 → 熔断 + 降级
-
-**问题**：Python 服务挂了、模型 API 限流，不能每次都让用户等到超时。
-
-**约束**：
-- 引入 Resilience4j CircuitBreaker：连续 N 次失败后自动熔断
-- 熔断状态快速返回"AI 服务暂时不可用"，避免雪崩
-- 配置开关选择 Spring AI 或 Python Agent（Story 9.2），Python 挂了就降级
-- Java 定期调 `/internal/health`，连续失败时标记服务不可用
-
-**Java 侧示例：**
-```java
-@CircuitBreaker(name = "agentService", fallbackMethod = "fallbackToSpringAI")
-public Flux<ServerSentEvent<String>> callPythonAgent(...) {
-    // ...
-}
-
-private Flux<ServerSentEvent<String>> fallbackToSpringAI(...) {
-    log.warn("Python Agent 熔断，降级到 Spring AI");
-    return springAiService.chat(...);
-}
-```
-
-### 3.7 System Prompt 是规章制度 → 外置 + 版本化
-
-**问题**：Prompt 硬编码在代码里，Java 和 Python 容易不一致。
-
-**约束**：
-- Prompt 提取到 `application.yml` 或独立的 `prompts.yml`
-- Java 和 Python 共享同一份（或 Java 传给 Python）
-- Prompt 改动纳入 Git，打 tag（如 `prompt-v2-tool-grounding`）
-- 内部协议请求体带 `promptVersion` 字段，审计表记录使用版本
-
-**配置示例（application.yml）：**
-```yaml
-agent:
-  prompts:
-    system: |
-      你是校园 Markdown 笔记学习助手。
-      只能依据当前笔记内容和同一会话内的追问上下文回答。
-      不要把能力扩展成开放域聊天。
-    version: v2-grounding
-```
-
-## 4. 技术栈
-
-### 4.1 Python 侧
-
-- **Web 框架**：FastAPI（异步、类型提示、自动文档）
-- **依赖管理**：uv（快速、可复现）
-- **校验**：Pydantic v2（强类型、自动校验）
-- **模型调用**：OpenAI SDK（兼容 Claude / 本地模型）
-- **工具编排**：LangGraph（多步骤、状态机）
-- **测试**：pytest + pytest-asyncio
-- **代码规范**：ruff（格式化 + lint）
-
-### 4.2 Java 侧（新增部分）
-
-- **HTTP 客户端**：WebClient（Spring WebFlux，支持 SSE）
-- **熔断器**：Resilience4j CircuitBreaker
-- **配置管理**：`application.yml` 新增 `agent.service.url` / `agent.service.token`
-- **降级开关**：`agent.service.enabled=true/false`
-
-## 5. 部署与运维
-
-### 5.1 本地开发
+缺少 secret 时业务请求 fail-closed，并沿公开安全 SSE 错误路径结束，不触发 fallback。需要恢复既有 Spring AI 路径时，将 Java 的 `AGENT_SERVICE_ENABLED` 设为 `false` 并重启。
 
 ```bash
-# Python 侧
 cd agent-service
-uv sync
-uv run uvicorn app.main:app --reload --port 8001
-
-# Java 侧
-cd backend
-./mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--agent.service.url=http://localhost:8001
+uv sync --group dev
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-### 5.2 生产部署（预留）
+在已安装项目 Python 开发依赖的环境中，从仓库根目录执行：
 
-- Python 服务部署为独立容器（Docker）
-- Java 通过内网 URL 调用（`http://agent-service:8001`）
-- `AGENT_SERVICE_TOKEN` 通过环境变量或密钥管理服务注入
-- 健康检查：`/internal/health` 接入监控（Prometheus / 云监控）
+```bash
+mvn -f backend/pom.xml test
+python -m pytest agent-service/tests -v
+python -m ruff check agent-service
+python -m compileall -q agent-service/app
+```
 
-### 5.3 监控指标
+## 未在本故事实现的能力
 
-- Python 侧：请求 QPS、P99 延迟、模型调用成功率、工具调用次数
-- Java 侧：熔断器状态、降级次数、SSE 连接活跃数
-- 审计日志：工具调用记录、prompt 版本分布
+持久化审计、幂等和 Prompt 合规属于 9.3-C，跨请求熔断和健康检查路由属于 9.3-D。受控外部检索与来源展示仍是后续范围；当前三个学习工具仅处理本次笔记，业务工具只读当前授权会话。不引入审计表、共享 grant store、熔断器、前端新页面或新 SSE 事件。
 
-## 6. 参考文档
+## 相关文档
 
-- Epic 9 Story 细节：`docs/exec-plans/active/campus-notes-mvp-epics-stories.md`
-- Epic 9 总览：`docs/exec-plans/active/campus-notes-mvp-epics-overview.md`
-- 现有 AI 能力：`docs/architecture/backend.md` AI 章节
-- 内容合规集成：`docs/exec-plans/completed/story-8.1-sensitive-word-ac-write-gate.md`
+- [接口契约](../references/api-contracts.md)
+- [后端架构](backend.md)
+- [Story 9.3-A 执行边界](../exec-plans/active/story-9.3a-agent-tool-protocol-and-whitelist.md)

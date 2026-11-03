@@ -14,7 +14,7 @@
 
 ## 最后更新
 
-已根据当前代码实现进度更新到 2026-05-17。
+已于 2026-10-26 修正 Story 9.3-B 共享笔记 AI 权限：笔记按阅读权限访问，会话按当前用户与笔记隔离。
 
 ## 角色模型
 
@@ -29,9 +29,10 @@
 | 浏览课程列表 | yes | yes | yes | 已落地 | 后端 API |
 | 浏览笔记列表 | yes | yes | yes | 已落地，`GET /api/note` 公开可访问 | 后端 API |
 | 浏览笔记详情 | yes | yes | yes | 已落地，`GET /api/note/{id}` 公开可访问 | 后端 API |
+| 在可阅读笔记上使用 AI、读取自己的会话 | no | yes | yes | C 端 AI 接口要求登录；笔记作者可以是其他用户，会话必须属于当前用户和当前笔记，管理员仅使用相同 C 端入口 | 后端登录校验 + Service 会话归属校验 |
 | 查看评论 | yes | yes | yes | 已落地，`GET /api/note/{noteId}/comments` 公开可访问 | 后端 API |
 | 登录 | yes | no | no | 已落地 | 后端 API |
-| GitHub 第三方登录 | yes | no | no | 已落地，`GET /api/oauth/authorize/github` 会跳转 GitHub 且携带 `prompt=select_account` | 后端 OAuth 入口 |
+| 第三方 OAuth 登录（如 GitHub） | yes | no | no | 已落地，基于策略模式；`GET /api/oauth/authorize/{provider}` 会跳转第三方授权页（GitHub 策略携带 `prompt=select_account`）；前端通过 `POST /api/oauth/exchange` 换取登录态 | 后端 OAuth 入口 |
 | 注册 | yes | no | no | 已落地，`POST /api/user/register` 创建学生账号并返回登录结果 | 后端 API |
 | 发布笔记 | no | yes | yes | 业务接口已实现并通过前后端联调验收，`POST /api/user/note` 由 `JwtTokenUserInterceptor` 保护并复用当前用户上下文；前端 `/note/publish` 已通过登录守卫保护 | 后端登录校验 + Service |
 | 编辑自己的笔记 | no | yes | yes | 已落地，`GET /api/user/note/{id}/edit` 和 `PUT /api/user/note/{id}` 均会校验登录态和作者归属；前端 `/notes/:id/edit` 已通过联调 | 后端登录校验 + Service 归属校验 |
@@ -46,12 +47,21 @@
 | 查看后台统计 | no | no | yes | 已落地，`GET /api/admin/stats` 与后台仪表盘统计卡片 / 图表已接通 | 后端 `/api/admin/**` |
 | 重载内容合规配置 | no | no | yes | 已落地，`POST /api/admin/content-compliance/reload` 仅提供运行期重载命令，不提供词库管理页面 | 后端 `/api/admin/**` + Service |
 | 在后台管理课程 | no | no | yes | 未落地 | 后端 `/api/admin/**` |
+| 浏览器直接调用 Agent 工具 callback | no | no | no | 已落地，用户 JWT 不授权内部 callback | 独立服务令牌拦截器 + capability |
+
+## 内部 Agent callback 权限
+
+`POST /internal/v1/agent/tools/execute` 只接受 Agent 服务的独立 Bearer token；服务身份不替代用户授权。匿名请求、学生或管理员的用户 JWT 均无法直接访问此接口。缺少服务令牌、令牌错误或 Java capability secret 为空时，在解析请求体前返回固定 401。
+
+`read_session_context` 还必须提供本次 Java 请求签发的 capability。Java 在任何业务 Mapper 查询前验证 HMAC 签名、60 秒 TTL、一次性 nonce，以及 requestId、用户/角色、笔记、会话和工具名绑定。随后依次确认用户存在且数据库角色匹配、笔记存在且可阅读、会话属于该用户和笔记，才读取最多 10 条成功消息；任何资源不存在或会话归属不符统一返回 403。当前所有存在的笔记均公开可读，没有私有或可见性字段；不要求当前用户是作者。
+
+该工具只服务现有 C 端 AI 会话。boku 可在 ami 的公开笔记上读取 boku 自己的会话，但不能读取 ami 或其他用户的会话；笔记作者也没有读取其他读者会话的权限。普通用户的 `/api/user/note/**` 编辑与删除操作仍要求作者归属，管理员通过 `/api/admin/note/{id}` 删除任意笔记的既有权限保持不变。管理员后台没有新增 AI 入口，后台角色也不获得绕过 callback 会话归属的权限。
 
 ## 当前已落地的权限事实
 
 - `POST /api/user/login` 已实现。
 - `POST /api/user/register` 已实现，新用户默认 `role = 0`。
-- `GET /api/oauth/authorize/github` 和 `GET /api/oauth/callback/github` 已实现；GitHub 授权入口携带 `prompt=select_account`，退出本站登录后再次点击 GitHub 登录会进入 GitHub 账号选择 / 授权页面。
+- 基于策略模式的多平台第三方登录体系已落地（当前已启用 GitHub 策略）：`GET /api/oauth/authorize/{provider}`、`GET /api/oauth/callback/{provider}` 与 `POST /api/oauth/exchange`；GitHub 授权入口携带 `prompt=select_account`，退出本站登录后再次点击 GitHub 登录会进入 GitHub 账号选择 / 授权页面。
 - `JwtTokenUserInterceptor` 已对 `/api/user/**` 建立普通用户登录拦截基础，并排除 `/api/user/login`、`/api/user/register`、`/api/user/reset-password`。
 - 当前学生侧写接口已收敛到 `/api/user/note/**` 与 `/api/user/comments`，由同一条用户端 JWT 链路保护。
 - `GET /api/note` 笔记列表查询已落地，匿名、学生和管理员均可访问。

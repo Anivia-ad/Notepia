@@ -240,8 +240,10 @@
 验收标准：
 
 - 提供 `/api/user/note/{id}/ai/sessions/**` 会话接口与 `POST /api/user/note/{id}/ai/sessions/{sessionId}/chat` 流式问答接口
-- AI 输入上下文来自当前笔记内容
-- 上下文不足时明确提示而非编造答案
+- 既有基线：AI 输入上下文来自当前笔记内容
+- 既有基线：内部上下文不足时明确提示而非编造答案
+
+Story 6.1 的上述验收描述的是既有“当前笔记限定”基线；后续 RAG、划词解释和外部资料兜底以 [RAG 知识导航与划词解释](../../product-specs/rag-knowledge-navigation.md) 为准，不得把外部补充实现成无来源的开放域聊天。
 
 ### Story 6.2 笔记总结接口
 
@@ -345,30 +347,69 @@ Harness Engineering 约束（结构维持秩序）：
 
 Harness Engineering 约束：
 
-- **笔记内容截断在 Java 侧完成**：复用 `AiNoteServiceImpl.truncateMarkdownForPrompt()` 的结构感知截断逻辑（段落边界 + 代码块闭合），在组装内部协议请求体前统一截断 `note.content`，Python 只接收已截断的内容；截断后在末尾补 `AI_NOTE_TRUNCATED_SUFFIX` 显式标记
+- **笔记内容截断在 Java 侧完成**：复用 `MarkdownPromptTruncator` 的结构感知截断逻辑（段落边界 + 代码块闭合），Python Agent 与 Spring AI fallback 使用相同的笔记正文和截断标记
 - **会话记忆窗口配置化**：当前 `MEMORY_MESSAGE_LIMIT=12` 改为配置项（`application.yml` 或环境变量），Java 传给 Python 时只带最近 N 条消息，避免上下文膨胀
-- **熔断与降级**：引入 Resilience4j CircuitBreaker，连续 N 次调 Python 失败后自动熔断并切回 Spring AI，快速返回"AI 服务暂时不可用"，避免雪崩
+- **单次请求降级**：仅在首 token 前按错误类别和配置执行一次 fallback；首 token 后不切换。跨请求熔断归 Story 9.3-D
 - **取消信号传播**：当 SSE Flux 被 cancel（前端断开）时，Java 主动关闭 Python HTTP 连接或发取消信号，避免 Python 继续消耗 token
 - **Java 管状态，Python 无状态**：`ai_chat_session` / `ai_chat_message` 表持久化继续留在 Java 侧，Python 只负责"接收上下文 + 当前问题 → 返回推理结果"
 
-### Story 9.3 Agent 工具编排与学习能力扩展
+### Story 9.3-A：工具协议与 Python 白名单执行
 
-目标：在 Python Agent 中加入受控学习工具，并复用 Java 的业务权限和内容合规能力。
+目标：冻结并实现 Python 侧三个纯学习工具的调用协议和白名单执行器。正式工具名称固定为 `summarize`、`quiz`、`mindmap`。
+
+状态：`ready-for-dev`。
 
 验收标准：
 
-- 支持总结、测验、思维导图等白名单工具
-- 涉及业务数据的工具由 Java 校验权限并执行，Python 不直接查业务库
-- 用户问题在转发 Agent 前可复用 Epic 8 的合规服务
-- 非流式最终结果可执行合规检查；流式输出治理作为独立后续设计，不在本 Story 中伪装为已解决
-- 工具调用具备超时、最大轮次和审计字段
+- 请求的 `allowedTools` 只允许正式工具名；空列表保持 Story 9.2 的普通问答行为
+- Python 注册三个正式工具，并对请求白名单和模型返回工具调用执行双重校验
+- 未知工具、白名单外工具和非法参数不会进入执行器，并返回脱敏 `error`
+- 工具执行具备配置化最大轮次（默认 5）和单次超时（默认 10 秒）
+- 工具结果回填有限轮次模型上下文，前端继续只接收 `chunk`、`done`、`error`
+- Python pytest 覆盖白名单、越权调用、参数错误、超时、轮次上限和普通问答回归
 
-Harness Engineering 约束：
+范围边界：本 Story 不新增 Java 业务工具回调、审计表、幂等写入、Prompt 合规闸门或跨请求熔断。
 
-- **白名单强制约束**：Python Agent 只接受请求体 `allowedTools` 列表内的工具名，模型调用白名单外的工具直接拒绝并返回 `event: error`，不给模型"试探"权限边界的机会
-- **幂等 + 审计**：涉及写操作的工具（如"保存学习笔记"）必须带 `requestId` 去重，Java 侧落库前检查是否重复调用；所有工具调用记录 `userId`、`toolName`、`args`、`timestamp`、`status` 到审计表
-- **超时 + 最大轮次硬限**：配置 `MAX_TOOL_ROUNDS=5`（环境变量或 `application.yml`）和单次工具 `timeout=10s`，Python 侧用 asyncio timeout 兜底，避免模型陷入工具调用死循环
-- **Prompt 配置外置 + 版本化**：把 system prompt 从代码提取到 `application.yml` 或独立的 `prompts.yml`，Java 和 Python 共享同一份；Prompt 改动纳入 Git 并打 tag（如 `prompt-v2-tool-grounding`），内部协议请求体带 `promptVersion` 字段，审计表记录使用的 prompt 版本
+### Story 9.3-B：Java 工具执行边界与权限校验
+
+目标：为需要业务数据或业务写入的工具建立 Java 内部执行入口，由 Java 负责服务认证、用户上下文、笔记和会话归属、参数校验及实际业务执行。
+
+状态：`backlog`，依赖 Story 9.3-A。
+
+验收标准：
+
+- Python 不直接访问 MySQL、Redis 或其他业务数据源
+- Java 对工具名、调用 ID、用户身份、笔记归属和会话归属执行校验
+- 未知工具、越权、非法参数和认证失败不会触发实际业务写入
+- 业务结果和错误可以回传 Python，并最终映射为现有 SSE 事件
+
+### Story 9.3-C：工具审计、幂等、Prompt 版本与合规闸门
+
+目标：为工具调用提供可追踪、可去重、可审查的运行记录，并复用 Epic 8 内容合规能力。
+
+状态：`backlog`，依赖 Story 9.3-A、9.3-B。
+
+验收标准：
+
+- Prompt 外置并携带明确 `promptVersion`，请求、日志和审计记录该版本
+- 审计至少记录 `requestId`、`invocationId`、`userId`、`toolName`、安全参数摘要、状态和耗时
+- 可能产生写入的工具具备幂等控制，重复调用不会重复写入
+- 用户问题转发前及非流式最终结果落库前经过内容合规检查
+- 日志和审计不记录完整笔记正文、JWT、服务 token 或具体敏感词
+
+### Story 9.3-D：Agent 跨请求熔断与健康检查路由
+
+目标：在 Java Agent 调用边界增加跨请求故障保护，避免 Python 服务连续不可用时每次请求都等待超时。
+
+状态：`backlog`，依赖 Story 9.2、9.3-B。
+
+验收标准：
+
+- 熔断器具备 `CLOSED`、`OPEN`、`HALF_OPEN` 三态
+- 失败阈值、恢复等待、半开探测并发数和失败类型可配置
+- 明确 `/internal/health` 只用于观测或参与熔断恢复路由，并覆盖对应测试
+- 熔断打开时首 token 前按配置快速失败或安全降级到 Spring AI
+- 首 token 后发生故障只返回 `error`，不得切换第二个实现
 
 ## 13. 推荐实施顺序
 
@@ -398,9 +439,12 @@ Harness Engineering 约束：
 22. 8.2 内容合规配置重载与运行保障
 23. 9.1 Python Agent 服务基础与内部协议
 24. 9.2 Java-Python AI 对话迁移与 SSE 兼容
-25. 9.3 Agent 工具编排与学习能力扩展
+25. 9.3-A 工具协议与 Python 白名单执行
+26. 9.3-B Java 工具执行边界与权限校验
+27. 9.3-C 工具审计、幂等、Prompt 版本与合规闸门
+28. 9.3-D Agent 跨请求熔断与健康检查路由
 
-当前下一条 Story：`Story 8.1`。
+当前下一条 Story：`Story 9.3-A`。
 
 ## 14. Definition of Done
 

@@ -86,7 +86,7 @@ if (body && body.code === 1 && body.data && body.data.token) {
 }
 ```
 
-> 选填：如果你常用 GitHub ticket 兑换登录，给 `POST /api/oauth/exchange/github` 也挂一份相同的脚本（写入 `token`），三种登录入口共享同一个变量。
+> 选填：如果你常用第三方 OAuth ticket 兑换登录，给 `POST /api/oauth/exchange` 也挂一份相同的脚本（写入 `token`），三种登录入口共享同一个变量。
 
 ## 联调一次
 

@@ -52,8 +52,8 @@ const handleLogin = async () => {
   }
 }
 
-const handleGithubLogin = () => {
-  window.location.href = '/api/oauth/authorize/github'
+const handleOAuthLogin = (provider = 'github') => {
+  window.location.href = `/api/oauth/authorize/${encodeURIComponent(provider)}`
 }
 </script>
 
@@ -79,7 +79,7 @@ const handleGithubLogin = () => {
         </el-form-item>
 
         <el-form-item label="密码" prop="password">
-          <el-input
+            <el-input
             v-model="form.password"
             placeholder="请输入密码"
             size="large"
@@ -104,7 +104,7 @@ const handleGithubLogin = () => {
           <span>或使用第三方账号登录</span>
         </div>
 
-        <el-button class="github-button" size="large" @click="handleGithubLogin">
+        <el-button class="github-button" size="large" @click="handleOAuthLogin('github')">
           <svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path
               fill="currentColor"

@@ -3,16 +3,20 @@ package org.backend.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 
 public record AgentRunRequest(
-        String requestId,
+        UUID requestId,
+        Long sessionId,
         UserContext user,
         NoteContext note,
         List<ConversationMessage> conversationHistory,
         String currentQuestion,
         List<String> allowedTools,
-        String promptVersion
+        String promptVersion,
+        Map<String, String> toolCapabilities
 ) {
     public record UserContext(
             @JsonProperty("userId")
@@ -22,10 +26,8 @@ public record AgentRunRequest(
     }
 
     public record NoteContext(
-            @JsonProperty("noteId")
             Integer noteId,
             String title,
-            @JsonProperty("courseName")
             String courseName,
             String content
     ) {

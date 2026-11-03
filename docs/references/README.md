@@ -39,6 +39,7 @@ This directory stores lookup material for APIs, permissions, testing, database r
 | Document | Purpose |
 | --- | --- |
 | [github-oauth-login.md](./github-oauth-login.md) | GitHub OAuth login implementation reference. |
+| [oauth-class-diagram.md](./oauth-class-diagram.md) | OAuth multi-platform login UML class diagram and relationship specification. |
 | [verification-code-technical-report.md](./verification-code-technical-report.md) | Email verification-code design and implementation notes. |
 | [个人中心安全设置技术报告.md](./个人中心安全设置技术报告.md) | Personal center and security-settings technical report. |
 | [spring-cache-note-list-pagination.md](./spring-cache-note-list-pagination.md) | Spring Cache notes for list pagination and invalidation. |

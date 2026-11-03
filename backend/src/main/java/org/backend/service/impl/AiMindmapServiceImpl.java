@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.AiMindmapService;
+import org.backend.utils.MarkdownPromptTruncator;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.MindmapResponse;
 import org.backend.vo.NoteDetailVO;
@@ -19,8 +20,6 @@ import static org.backend.constant.MessageConstant.*;
 public class AiMindmapServiceImpl implements AiMindmapService {
     private static final int MIN_MINDMAP_LENGTH = 4;
     private static final int NOTE_CONTENT_SOFT_LIMIT = 10000;
-    private static final int NOTE_CONTENT_HARD_LIMIT = 12000;
-    private static final int TRUNCATION_LOOKBACK = 1500;
 
     private static final String MINDMAP_SYSTEM_PROMPT = """
             你是 Markdown 笔记结构化助手，专门把笔记内容转换为 Markmap.js 可直接渲染的层级 Markdown 大纲。
@@ -57,7 +56,7 @@ public class AiMindmapServiceImpl implements AiMindmapService {
         String content = note.getContent() == null ? "" : note.getContent();
         String suffix = "";
         if (content.length() > NOTE_CONTENT_SOFT_LIMIT) {
-            content = truncateMarkdownForPrompt(content);
+            content = MarkdownPromptTruncator.truncate(content);
             suffix = AI_NOTE_TRUNCATED_SUFFIX;
         }
 
@@ -96,30 +95,6 @@ public class AiMindmapServiceImpl implements AiMindmapService {
         return userId;
     }
 
-    private String truncateMarkdownForPrompt(String content) {
-        int hardCut = Math.min(content.length(), NOTE_CONTENT_HARD_LIMIT);
-        String capped = content.substring(0, hardCut);
-        int searchStart = Math.max(0, hardCut - TRUNCATION_LOOKBACK);
-        int paragraphBreak = capped.lastIndexOf("\n\n", hardCut);
-        int cutAt = paragraphBreak >= searchStart ? paragraphBreak : -1;
-        if (cutAt < 0) {
-            int lineBreak = capped.lastIndexOf('\n', hardCut);
-            cutAt = lineBreak >= searchStart ? lineBreak : hardCut;
-        }
-        String truncated = capped.substring(0, cutAt);
-        if (countOccurrences(truncated, "```") % 2 != 0) truncated += "\n```";
-        return truncated;
-    }
-
-    private int countOccurrences(String haystack, String needle) {
-        int count = 0;
-        int idx = 0;
-        while ((idx = haystack.indexOf(needle, idx)) != -1) {
-            count++;
-            idx += needle.length();
-        }
-        return count;
-    }
 
     private String sanitizeMindmapMarkdown(String raw) {
         if (StrUtil.isBlank(raw)) return "";

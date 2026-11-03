@@ -4,6 +4,7 @@ import static org.backend.constant.MessageConstant.*;
 
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.crypto.SecureUtil;
 import me.zhyd.oauth.model.AuthUser;
 import org.backend.entity.User;
@@ -14,6 +15,7 @@ import org.backend.mapper.UserOauthAccountMapper;
 import org.backend.service.OAuthLoginService;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,10 +27,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 
+import java.util.Locale;
 @Service
 public class OAuthLoginServiceImpl implements OAuthLoginService {
 
-    private static final String PROVIDER_GITHUB = "github";
     private static final String DEFAULT_AVATAR = "/images/default-avatar.png";
     private static final int USERNAME_MAX_LENGTH = 50;
     public static final String OAUTH_LOGIN_TICKET_PREFIX = "oauth:login-ticket:";
@@ -51,13 +53,17 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public LoginResponse loginWithGithub(AuthUser authUser) {
-        String providerUserId = authUser.getUuid();
-        if (StrUtil.isBlank(providerUserId)) {
-            throw new BusinessException(GITHUB_USER_ID_EMPTY);
+    public LoginResponse login(String provider, AuthUser identity) {
+        if (StrUtil.isBlank(provider)) {
+            throw new BusinessException(OAUTH_PROVIDER_REQUIRED);
         }
+        String normalizedProvider = provider.trim().toLowerCase(Locale.ROOT);
+        if (identity == null || StrUtil.isBlank(identity.getUuid())) {
+            throw new BusinessException(OAUTH_USER_ID_EMPTY);
+        }
+        String providerUserId = identity.getUuid().trim();
 
-        UserOauthAccount account = oauthAccountMapper.findByProviderAndProviderUserId(PROVIDER_GITHUB, providerUserId);
+        UserOauthAccount account = oauthAccountMapper.findByProviderAndProviderUserId(normalizedProvider, providerUserId);
 
         if (account != null) {
             User user = userMapper.getUserById(account.getUserId());
@@ -65,38 +71,49 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             if (user == null) {
                 throw new BusinessException(OAUTH_BOUND_USER_NOT_FOUND);
             }
-            syncGithubProfile(user, authUser, providerUserId);
+            syncProfile(user, normalizedProvider, identity, providerUserId);
+            syncOauthAccount(account, identity);
             return buildLoginResponse(user);
         }
 
         LocalDateTime now = LocalDateTime.now();
-        String username = resolveGithubUsername(authUser, providerUserId, null);
+        String username = resolveUsername(normalizedProvider, identity, providerUserId, null);
         User user = User.builder()
                 .username(username)
-                .email(resolveEmail(authUser.getEmail(), providerUserId))
+                .email(resolveEmail(normalizedProvider, identity.getEmail(), providerUserId))
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .avatar(StrUtil.blankToDefault(authUser.getAvatar(), DEFAULT_AVATAR))
-                .nickname(resolveDisplayName(authUser))
+                .avatar(StrUtil.blankToDefault(identity.getAvatar(), DEFAULT_AVATAR))
+                .nickname(resolveDisplayName(identity))
                 .role(0)
                 .createTime(now)
                 .updateTime(now)
                 .build();
-        userMapper.insert(user);
+        try {
+            userMapper.insert(user);
 
-        UserOauthAccount newAccount = UserOauthAccount.builder()
-                .userId(user.getId())
-                .provider(PROVIDER_GITHUB)
-                .providerUserId(providerUserId)
-                .providerUsername(authUser.getUsername())
-                .email(authUser.getEmail())
-                .emailVerified(false)
-                .avatar(authUser.getAvatar())
-                .createTime(now)
-                .updateTime(now)
-                .build();
+            UserOauthAccount newAccount = UserOauthAccount.builder()
+                    .userId(user.getId())
+                    .provider(normalizedProvider)
+                    .providerUserId(providerUserId)
+                    .providerUsername(identity.getUsername())
+                    .email(identity.getEmail())
+                    .emailVerified(false)
+                    .avatar(identity.getAvatar())
+                    .createTime(now)
+                    .updateTime(now)
+                    .build();
 
-        oauthAccountMapper.insert(newAccount);
-
+            oauthAccountMapper.insert(newAccount);
+        } catch (DuplicateKeyException e) {
+            UserOauthAccount existingAccount = oauthAccountMapper.findByProviderAndProviderUserId(normalizedProvider, providerUserId);
+            if (existingAccount != null) {
+                User existingUser = userMapper.getUserById(existingAccount.getUserId());
+                if (existingUser != null) {
+                    return buildLoginResponse(existingUser);
+                }
+            }
+            throw e;
+        }
         return buildLoginResponse(user);
     }
 
@@ -109,38 +126,39 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             stringRedisTemplate.opsForValue().set(key, payload, OAUTH_LOGIN_TICKET_TTL);
             return ticket;
         } catch (JsonProcessingException e) {
-            throw new BusinessException(GITHUB_LOGIN_SERIALIZE_FAILED, e);
+            throw new BusinessException(OAUTH_LOGIN_SERIALIZE_FAILED, e);
         }
     }
 
     @Override
     public LoginResponse exchangeLoginTicket(String ticket) {
         if (StrUtil.isBlank(ticket)){
-            throw new BusinessException(GITHUB_TICKET_REQUIRED);
+            throw new BusinessException(LOGIN_TICKET_REQUIRED);
         }
         String key = OAUTH_LOGIN_TICKET_PREFIX + ticket;
         String payload = stringRedisTemplate.opsForValue().getAndDelete(key);
 
         if (StrUtil.isBlank(payload)){
-            throw new BusinessException(GITHUB_TICKET_EXPIRED);
+            throw new BusinessException(OAUTH_TICKET_EXPIRED);
         }
 
         try {
             return objectMapper.readValue(payload, LoginResponse.class);
         } catch (JsonProcessingException e) {
-            throw new BusinessException(GITHUB_LOGIN_PARSE_FAILED, e);
+            throw new BusinessException(OAUTH_LOGIN_PARSE_FAILED, e);
         }
     }
 
-    private String generateUsername(String providerUserId) {
-        String hash = SecureUtil.sha256(PROVIDER_GITHUB + ":" + providerUserId).substring(0, 12);
-        return "github_" + hash;
+    private String generateUsername(String provider, String providerUserId) {
+        String suffix = "_" + providerHash(provider, providerUserId, 12);
+        int maxProviderLength = Math.max(1, USERNAME_MAX_LENGTH - suffix.length());
+        return StrUtil.sub(provider, 0, maxProviderLength) + suffix;
     }
 
-    private void syncGithubProfile(User user, AuthUser authUser, String providerUserId) {
-        String username = resolveGithubUsername(authUser, providerUserId, user.getId());
-        String avatar = StrUtil.blankToDefault(authUser.getAvatar(), DEFAULT_AVATAR);
-        String nickname = resolveDisplayName(authUser);
+    private void syncProfile(User user, String provider, AuthUser identity, String providerUserId) {
+        String username = resolveUsername(provider, identity, providerUserId, user.getId());
+        String avatar = StrUtil.blankToDefault(identity.getAvatar(), DEFAULT_AVATAR);
+        String nickname = resolveDisplayName(identity);
 
         if (StrUtil.equals(user.getUsername(), username)
                 && StrUtil.equals(user.getAvatar(), avatar)
@@ -156,30 +174,51 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         userMapper.updateOAuthProfile(user);
     }
 
-    private String resolveGithubUsername(AuthUser authUser, String providerUserId, Integer currentUserId) {
-        String preferredUsername = normalizeUsername(authUser.getUsername());
+    private void syncOauthAccount(UserOauthAccount account, AuthUser identity) {
+        if (StrUtil.equals(account.getProviderUsername(), identity.getUsername())
+                && StrUtil.equals(account.getEmail(), identity.getEmail())
+                && StrUtil.equals(account.getAvatar(), identity.getAvatar())) {
+            return;
+        }
+        account.setProviderUsername(identity.getUsername());
+        account.setEmail(identity.getEmail());
+        account.setAvatar(identity.getAvatar());
+        account.setUpdateTime(LocalDateTime.now());
+        oauthAccountMapper.update(account);
+    }
+
+    private String resolveUsername(String provider, AuthUser identity, String providerUserId, Integer currentUserId) {
+        String preferredUsername = normalizeUsername(identity.getUsername());
         if (StrUtil.isBlank(preferredUsername)) {
-            preferredUsername = generateUsername(providerUserId);
+            preferredUsername = generateUsername(provider, providerUserId);
         }
 
         if (isUsernameAvailable(preferredUsername, currentUserId)) {
             return preferredUsername;
         }
 
-        String hash = SecureUtil.sha256(PROVIDER_GITHUB + ":" + providerUserId).substring(0, 8);
-        String suffix = "_" + hash;
+        String suffix = "_" + providerHash(provider, providerUserId, 8);
         int baseMaxLength = USERNAME_MAX_LENGTH - suffix.length();
         String candidate = StrUtil.sub(preferredUsername, 0, baseMaxLength) + suffix;
         if (isUsernameAvailable(candidate, currentUserId)) {
             return candidate;
         }
 
-        String fallbackUsername = generateUsername(providerUserId);
+        String fallbackUsername = generateUsername(provider, providerUserId);
         if (isUsernameAvailable(fallbackUsername, currentUserId)) {
             return fallbackUsername;
         }
 
-        throw new BusinessException(GITHUB_USERNAME_USED);
+        for (int i = 0; i < 5; i++) {
+            String randomSuffix = "_" + RandomUtil.randomString(6);
+            int maxPrefixLength = USERNAME_MAX_LENGTH - randomSuffix.length();
+            String randomCandidate = StrUtil.sub(preferredUsername, 0, maxPrefixLength) + randomSuffix;
+            if (isUsernameAvailable(randomCandidate, currentUserId)) {
+                return randomCandidate;
+            }
+        }
+
+        throw new BusinessException(OAUTH_USERNAME_USED);
     }
 
     private boolean isUsernameAvailable(String username, Integer currentUserId) {
@@ -194,23 +233,37 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         return StrUtil.sub(username.trim(), 0, USERNAME_MAX_LENGTH);
     }
 
-    private String resolveEmail(String githubEmail, String providerUserId) {
-        if (StrUtil.isNotBlank(githubEmail) && userMapper.countByEmail(githubEmail) == 0) {
-            return githubEmail;
+    /**
+     * 平台邮箱未被占用时直接使用；已被占用时生成占位邮箱，不与已有账号合并。
+     */
+    private String resolveEmail(String provider, String providerEmail, String providerUserId) {
+        if (StrUtil.isNotBlank(providerEmail) && userMapper.countByEmail(providerEmail) == 0) {
+            return providerEmail;
         }
 
-        String hash = SecureUtil.sha256(PROVIDER_GITHUB + ":" + providerUserId).substring(0, 16);
-        return "github_" + hash + "@oauth.local";
+        String baseLocalPart = StrUtil.sub(provider, 0, 20) + "_" + providerHash(provider, providerUserId, 16);
+        String candidate = baseLocalPart + "@oauth.local";
+        int attempt = 0;
+        while (userMapper.countByEmail(candidate) > 0 && attempt < 5) {
+            attempt++;
+            candidate = baseLocalPart + "_" + RandomUtil.randomString(4) + "@oauth.local";
+        }
+        return candidate;
     }
 
-    private String resolveDisplayName(AuthUser authUser) {
-        if (StrUtil.isNotBlank(authUser.getNickname())) {
-            return authUser.getNickname();
+    /** provider 纳入哈希输入，保证不同平台相同用户 ID 生成的用户名与占位邮箱互不冲突。 */
+    private String providerHash(String provider, String providerUserId, int length) {
+        return SecureUtil.sha256(provider + ":" + providerUserId).substring(0, length);
+    }
+
+    private String resolveDisplayName(AuthUser identity) {
+        if (StrUtil.isNotBlank(identity.getNickname())) {
+            return identity.getNickname();
         }
-        if (StrUtil.isNotBlank(authUser.getUsername())) {
-            return authUser.getUsername();
+        if (StrUtil.isNotBlank(identity.getUsername())) {
+            return identity.getUsername();
         }
-        return GITHUB_DEFAULT_USERNAME;
+        return OAUTH_DEFAULT_NICKNAME;
     }
 
     private LoginResponse buildLoginResponse(User user) {

@@ -177,35 +177,56 @@
         "security": []
       }
     },
-    "/api/oauth/authorize/github": {
+    "/api/oauth/authorize/{provider}": {
       "get": {
-        "summary": "发起 GitHub OAuth 授权（302 跳转 GitHub）",
+        "summary": "发起第三方 OAuth 授权（302 跳转第三方授权页）",
         "deprecated": false,
-        "description": "",
-        "operationId": "githubAuthorize",
+        "description": "根据 provider 路径参数获取登录策略并重定向至第三方授权页（当前已启用 github，携带 prompt=select_account）。",
+        "operationId": "oauthAuthorize",
         "tags": [
           "认证"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "description": "第三方平台标识（如 github）",
+            "required": true,
+            "example": "github",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "302": {
-            "description": "重定向至 GitHub 授权页（携带 prompt=select_account）",
+            "description": "重定向至第三方平台授权页",
             "headers": {}
           }
         },
         "security": []
       }
     },
-    "/api/oauth/callback/github": {
+    "/api/oauth/callback/{provider}": {
       "get": {
-        "summary": "GitHub OAuth 回调",
+        "summary": "第三方 OAuth 回调",
         "deprecated": false,
-        "description": "由 JustAuth 解析授权结果完成本地登录，并 302 跳转前端 /oauth/callback?ticket=...。",
-        "operationId": "githubCallback",
+        "description": "由对应平台的策略解析授权结果完成本地登录，并 302 跳转前端 /oauth/callback?ticket=...。",
+        "operationId": "oauthCallback",
         "tags": [
           "认证"
         ],
         "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "description": "第三方平台标识（如 github）",
+            "required": true,
+            "example": "github",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "code",
             "in": "query",
@@ -236,12 +257,12 @@
         "security": []
       }
     },
-    "/api/oauth/exchange/github": {
+    "/api/oauth/exchange": {
       "post": {
         "summary": "使用一次性 ticket 换取登录响应",
         "deprecated": false,
-        "description": "前端在 GitHub 回调页用一次性 ticket 换 LoginResponse。\n\n## Apifox 一键登录联动\n\n该接口同样会返回普通用户 JWT。如需在 Apifox 用 GitHub ticket 走联调，可在「后置操作 → 自定义脚本」粘贴：\n\n```javascript\nconst body = pm.response.json();\nif (body && body.code === 1 && body.data && body.data.token) {\n  pm.environment.set('token', body.data.token);\n  pm.environment.set('userId', body.data.userId);\n}\n```",
-        "operationId": "githubExchange",
+        "description": "前端在 OAuth 回调页用一次性 ticket 换 LoginResponse。\n\n## Apifox 一键登录联动\n\n该接口同样会返回普通用户 JWT。如需在 Apifox 用 ticket 走联调，可在「后置操作 → 自定义脚本」粘贴：\n\n```javascript\nconst body = pm.response.json();\nif (body && body.code === 1 && body.data && body.data.token) {\n  pm.environment.set('token', body.data.token);\n  pm.environment.set('userId', body.data.userId);\n}\n```",
+        "operationId": "oauthExchange",
         "tags": [
           "认证"
         ],

@@ -1,0 +1,8 @@
+# Local development overrides. Keep credentials in environment variables.
+agent:
+  service:
+    enabled: ${AGENT_SERVICE_ENABLED:false}
+    url: ${AGENT_SERVICE_URL:http://localhost:8001}
+    token: ${AGENT_SERVICE_TOKEN:}
+    response-timeout: ${AGENT_SERVICE_TIMEOUT:60s}
+    fallback-enabled: ${AGENT_SERVICE_FALLBACK_ENABLED:true}

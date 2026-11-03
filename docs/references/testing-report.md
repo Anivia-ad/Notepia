@@ -320,6 +320,33 @@ pnpm test:run
 
 ---
 
+### Story 9.2：Java-Python AI 对话迁移与 SSE 兼容
+
+**状态**：review
+**关键代码**：`AgentClientImpl`、`AgentRequestFactory`、`AiNoteServiceImpl`、`agent-service/app/routers/agent.py`
+
+#### 后端 API 测试（ApiFox）
+
+— 本地已完成 Agent `/internal/health` 与 `/internal/v1/agent/runs/stream` 联调；Spring Boot 真实用户问答因当前数据库无可用测试账号未形成 ApiFox 截图。
+
+#### 前端页面测试（浏览器）
+
+— 前端 API、路由和 AI 面板未修改；可复用现有 Story 6.1 浏览器路径进行最终演示。
+
+#### 后端单元测试
+
+- `AgentRequestFactoryTest`：真实 role、历史上限、Markdown 截断和 prompt 配置。
+- `AgentSseParserTest`：任意分片、CRLF、非法事件、非法 JSON、done 顺序和缺失 done。
+- `AiNoteServiceImplAgentTest`：Agent 成功、首 token 前 fallback、首 token 后失败、空答案和取消。
+- 跑测：`cd backend && .\\mvnw.cmd -q test`；结果通过（Story 9.2 专项 Java 测试 16 条）。
+
+#### Python pytest / Ruff
+
+- `agent-service/tests/test_agent_service.py`：10 条通过，覆盖健康检查、Bearer 认证、请求校验、JSON SSE、空白问题和历史上限。
+- 跑测：`uv run --group dev pytest -q`、`uv run --group dev ruff check .`；均通过。
+
+---
+
 ## Epic 3：笔记创作与 Markdown 导入
 
 **业务定位**：面向已登录学生的笔记生产链路，覆盖发布、编辑、删除和本地 Markdown 文件导入。是把消费者转化为创作者的核心路径，也是社区内容供给的源头。
