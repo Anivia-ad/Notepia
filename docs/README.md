@@ -24,11 +24,13 @@
 - `exec-plans/`：进行中的计划、已完成计划与技术债记录
 - `generated/`：可由代码或 schema 再生成的事实快照
 - `archive/`：保留历史资料，不作为主导航入口
+- `决策/`：系统技术选型与重大架构决策知识库（ADR）
 
 ## 按任务查找文档
 
 - 看项目详细设计说明书：`docs/项目详细设计说明书.md`
 - 看当前系统结构：`docs/architecture/index.md`
+- 看系统重大技术与架构决策：`docs/决策/README.md`
 - 看参考资料总索引：`docs/references/README.md`
 - 看当前后端事实：`docs/architecture/backend.md`
 - 看当前前端事实：`docs/architecture/frontend.md`

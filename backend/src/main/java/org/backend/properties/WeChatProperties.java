@@ -26,12 +26,21 @@ public class WeChatProperties {
     /**
      * 接口配置信息 Token
      */
-    private String token = "wechatToken123";
+    private String token = "";
 
     /**
      * 消息加解密密钥 EncodingAESKey (安全模式)
      */
     private String aesKey = "";
+
+    /**
+     * 前端访问根路径，用于 view 类型菜单跳转拼接，如 http://localhost:5173 或内网穿透域名
+     */
+    private String frontendUrl = "http://localhost:5173";
+    /**
+     * 后端访问根路径，用于网页授权回调与重定向，如 http://3e0b37ca.r33.cpolar.top 或 http://localhost:8080
+     */
+    private String backendUrl = "http://localhost:8080";
 
     public String getAppId() {
         return appId;
@@ -63,5 +72,20 @@ public class WeChatProperties {
 
     public void setAesKey(String aesKey) {
         this.aesKey = aesKey;
+    }
+
+    public String getFrontendUrl() {
+        return frontendUrl;
+    }
+
+    public void setFrontendUrl(String frontendUrl) {
+        this.frontendUrl = frontendUrl;
+    }
+    public String getBackendUrl() {
+        return backendUrl;
+    }
+
+    public void setBackendUrl(String backendUrl) {
+        this.backendUrl = backendUrl;
     }
 }

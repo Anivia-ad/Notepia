@@ -9,6 +9,7 @@ import type { NoteDetail } from '@/types/note'
 import NoteAiPanel from '@/components/notes/NoteAiPanel.vue'
 import NoteCommentsSection from '@/components/notes/NoteCommentsSection.vue'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
+import { initWeChatShare } from '@/utils/wechat'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,6 +74,12 @@ async function loadNote() {
 
   try {
     note.value = await getNoteDetail(noteId.value)
+    if (note.value) {
+      void initWeChatShare({
+        title: note.value.title || 'NotePia 校园精选笔记',
+        desc: note.value.content?.slice(0, 60) || '点击阅读同学分享的 Markdown 笔记',
+      })
+    }
   } catch (error) {
     note.value = undefined
     errorMessage.value = error instanceof Error ? error.message : '笔记详情加载失败'

@@ -1,6 +1,7 @@
 import { isAdminLoggedIn, isLoggedIn } from '@/utils/auth'
 import { createRouter, createWebHistory } from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
+import { initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -197,6 +198,12 @@ router.beforeEach((to) => {
   // 只给未登录用户看的页面，已登录就去课程页
   if (to.meta.publicOnly && isLoggedIn()) {
     return '/courses'
+  }
+})
+
+router.afterEach(() => {
+  if (isWeChatBrowser()) {
+    void initWeChatShare()
   }
 })
 

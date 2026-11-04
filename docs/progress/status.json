@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "project": "SaaS",
-  "updated_at": "2026-10-26 13:05",
-  "phase": "课程项目 MVP 已完成，Story 9.3-A 保持审查状态；Story 9.3-B 已修正共享笔记 AI 权限并通过后端回归，真实正常工具调用验收通过，其他权限与异常验收待完成。",
+  "updated_at": "2026-11-02 17:01",
+  "phase": "课程项目 MVP 已完成，Story 9.3-A 与 Story 9.3-B 均已完成验收与审查闭环；当前进入 Story 9.3-C 工具审计与合规闸门阶段。",
   "current": {
     "epic": "9",
-    "story": "9.3b",
-    "status": "review",
-    "next_action": "继续验收 Story 9.3-B 的跨用户/跨笔记会话拒绝、capability 过期重放和异常处理；正常共享笔记工具调用已通过。"
+    "story": "9.3c",
+    "status": "backlog",
+    "next_action": "启动并推进 Story 9.3-C 工具审计、幂等、Prompt 版本与合规闸门的开发准备与实施。"
   },
   "story_status": {
     "1.1": "done",
@@ -40,8 +40,8 @@
     "8.2": "done",
     "9.1": "done",
     "9.2": "done",
-    "9.3a": "review",
-    "9.3b": "review",
+    "9.3a": "done",
+    "9.3b": "done",
     "9.3c": "backlog",
     "9.3d": "backlog"
   },

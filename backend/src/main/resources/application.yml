@@ -118,8 +118,10 @@ notepia:
   wechat:
     app-id: ${WECHAT_APP_ID:}
     secret: ${WECHAT_APP_SECRET:}
-    token: ${WECHAT_TOKEN:wechatToken123}
+    token: ${WECHAT_TOKEN:}
     aes-key: ${WECHAT_AES_KEY:}
+    frontend-url: ${FRONTEND_URL:http://5bf0c8d3.r33.cpolar.top}
+    backend-url: ${BACKEND_URL:http://localhost:8080}
   content-compliance:
     sensitive-words-location: ${SENSITIVE_WORDS_LOCATION:classpath:compliance/sensitive-words.txt}
     split-character-map-location: ${SPLIT_CHARACTER_MAP_LOCATION:classpath:compliance/split-character-map.txt}

@@ -20,6 +20,8 @@ entities.json
 
 # Windows console device alias accidentally written as a file
 CONOUT$
+# Office temporary lock files
+~$*
 /.agent/
 /.omp/
 

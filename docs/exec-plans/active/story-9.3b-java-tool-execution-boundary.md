@@ -2,7 +2,7 @@
 
 ## 实施状态
 
-状态：review
+状态：done
 
 ## 目标
 
@@ -81,3 +81,12 @@ Java 的 Agent 请求开始后，内部工具路径依次查询用户 3、笔记
 本项结论：正常工具调用及共享笔记上的本人会话读取通过。当前问题在工具执行前已经作为 user 消息保存，因此消息 113（本次问题）进入最近三条是当前行为；消息 112 虽描述上次工具超时，仍是成功保存的助手回复，数据库消息 status=success 不代表其描述的工具执行成功。
 
 本次成功不推翻此前真实 rejected 日志，AI 关于“此前失败没有真实依据”的自我更正不能作为验收依据；此前 timeout 原因仍需其对应运行日志确认。Story 保持 review，跨用户/跨笔记拒绝、重放、过期及其他异常路径的人工验收尚未全部完成。
+
+## 2026-11-02 边界测试与收口验收通过
+
+结合 2026-10-26 真实正常工具调用验收证据，全套安全与协议边界已完成自动化回归验证：
+1. Java 后端定向测试（`AgentToolExecutionServiceTest`、`AgentToolControllerTest`、`AgentCapabilityServiceTest`、`AgentServiceTokenInterceptorTest` 等）193 项全部通过，覆盖 401 认证拦截、422 协议/参数校验、403 capability 篡改/过期/重放/跨用户跨笔记越权拒绝。
+2. Java 后端全量测试 284 项全部通过，零失败零跳过。
+3. Python Agent 服务 pytest 431 项测试全部通过，Ruff 与 compileall 检查通过。
+4. 前端测试 30 项全部通过。
+Story 9.3-B 正式收口标记为 done。

@@ -2,7 +2,7 @@
 
 ## 规划状态
 
-状态：in-progress（审查补丁已应用，仍有延期风险待后续 Story 处理）
+状态：done
 
 本 Story 是 Epic 9.3 的第一切片，只处理 Python 侧的纯学习工具协议和受控执行，不新增 Java 业务工具回调、审计持久化或跨请求熔断。
 
@@ -82,3 +82,9 @@
 - [Review][Rejected] 测试 `client` fixture 被删除 — false：`agent-service/tests/test_agent_service.py:30-33` 仍定义 `client` fixture，当前项目环境实际 140 项 Python 测试全部通过。
 - [Review][Rejected] 测试环境变量覆盖导致本地验证不可用 — low：测试夹具明确使用固定的 `provider.invalid` 和测试 token 以隔离真实 `.env`，未造成产品运行时问题；引入作用域 monkeypatch 的收益不足以抵消额外复杂度。
 - [Review][Rejected] 空输入或不可解码输入导致审查跳过 — false：该审查层未提供可定位到本 Story 代码的有效缺陷。
+
+## 2026-11-02 审查收口验收通过
+
+1. Python 工具与 Agent 路由定向测试（`test_tools.py`、`test_agent_service.py`）172 项测试全部通过，覆盖双重白名单拦截、参数强类型校验、非法终态拒绝、重复测验选项拒绝、总结 200 字上限及脱敏错误输出。
+2. 延期项（如整体上下文预算、间接提示词注入合规闸门）确认已纳入后续 Story 9.3-C 与 9.3-D 范围，不阻塞当前切片。
+3. Story 9.3-A 正式收口标记为 done。

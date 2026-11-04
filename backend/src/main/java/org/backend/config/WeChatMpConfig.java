@@ -1,9 +1,12 @@
 package org.backend.config;
 
+import me.chanjar.weixin.common.api.WxConsts;
+import me.chanjar.weixin.mp.api.WxMpMessageRouter;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 import org.backend.properties.WeChatProperties;
+import org.backend.service.wechat.MenuClickHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -31,5 +34,18 @@ public class WeChatMpConfig {
 
         log.info("WxJava WxMpService 初始化完成, Token 配置状态: {}", properties.getToken() != null && !properties.getToken().isBlank());
         return service;
+    }
+
+    @Bean
+    public WxMpMessageRouter messageRouter(WxMpService wxMpService, MenuClickHandler
+            menuClickHandler) {
+        WxMpMessageRouter router = new WxMpMessageRouter(wxMpService);
+        router.rule()
+                .async(false)
+                .msgType(WxConsts.XmlMsgType.EVENT)
+                .event(WxConsts.EventType.CLICK)
+                .handler(menuClickHandler)
+                .end();
+        return router;
     }
 }
