@@ -8,10 +8,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 微信自定义菜单管理端控制器
- * 同时支持管理员端点 /api/admin/wechat/menu 与调试端点 /api/wechat/menu
+ * 仅支持管理员端点 /api/admin/wechat/menu，由 JwtTokenAdminInterceptor 保护
  */
 @RestController
-@RequestMapping({"/api/admin/wechat/menu", "/api/wechat/menu"})
+@RequestMapping("/api/admin/wechat/menu")
 public class AdminWeChatMenuController {
 
     private final WeChatMenuService weChatMenuService;
