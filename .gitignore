@@ -49,3 +49,7 @@ replay_pid*.log
 /docs/**/screenshots/
 /docs/**/效果截图/
 /docs/**/screenshot.zip
+
+# ub-mode metrics and local skills lock
+/.metrics/
+/skills-lock.json

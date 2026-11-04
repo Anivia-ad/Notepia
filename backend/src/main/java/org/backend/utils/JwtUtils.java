@@ -103,31 +103,32 @@ public class JwtUtils {
     }
 
     private Integer getUserId(Claims claims) {
-        Object userId = claims.get("userId");
-        if (userId == null) {
-            return null;
-        }
-        if (userId instanceof Integer) {
-            return (Integer) userId;
-        }
-        if (userId instanceof Number) {
-            return ((Number) userId).intValue();
-        }
-        return Integer.valueOf(userId.toString());
+        return extractInteger(claims, "userId");
     }
 
     private Integer getRole(Claims claims) {
-        Object role = claims.get("role");
-        if (role == null) {
+        return extractInteger(claims, "role");
+    }
+
+    private Integer extractInteger(Claims claims, String claimKey) {
+        Object value = claims.get(claimKey);
+        if (value == null) {
             return null;
         }
-        if (role instanceof Integer) {
-            return (Integer) role;
+        if (value instanceof Integer) {
+            return (Integer) value;
         }
-        if (role instanceof Number) {
-            return ((Number) role).intValue();
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
         }
-        throw new IllegalArgumentException("JWT 中 role 类型不合法: " + role.getClass().getName());
+        if (value instanceof String str) {
+            try {
+                return Integer.valueOf(str);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("JWT 中 " + claimKey + " 必须为有效数字格式: " + str);
+            }
+        }
+        throw new IllegalArgumentException("JWT 中 " + claimKey + " 类型不合法: " + value.getClass().getName());
     }
 
     private void validateSecret(String secret, String tokenSide) {
