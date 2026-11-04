@@ -54,28 +54,37 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LoginResponse login(String provider, AuthUser identity) {
-        if (StrUtil.isBlank(provider)) {
-            throw new BusinessException(OAUTH_PROVIDER_REQUIRED);
-        }
+        validateLoginParameters(provider, identity);
         String normalizedProvider = provider.trim().toLowerCase(Locale.ROOT);
-        if (identity == null || StrUtil.isBlank(identity.getUuid())) {
-            throw new BusinessException(OAUTH_USER_ID_EMPTY);
-        }
         String providerUserId = identity.getUuid().trim();
 
         UserOauthAccount account = oauthAccountMapper.findByProviderAndProviderUserId(normalizedProvider, providerUserId);
-
         if (account != null) {
-            User user = userMapper.getUserById(account.getUserId());
-
-            if (user == null) {
-                throw new BusinessException(OAUTH_BOUND_USER_NOT_FOUND);
-            }
-            syncProfile(user, normalizedProvider, identity, providerUserId);
-            syncOauthAccount(account, identity);
-            return buildLoginResponse(user);
+            return loginExistingUser(account, normalizedProvider, identity, providerUserId);
         }
+        return registerAndLoginNewUser(normalizedProvider, identity, providerUserId);
+    }
 
+    private void validateLoginParameters(String provider, AuthUser identity) {
+        if (StrUtil.isBlank(provider)) {
+            throw new BusinessException(OAUTH_PROVIDER_REQUIRED);
+        }
+        if (identity == null || StrUtil.isBlank(identity.getUuid())) {
+            throw new BusinessException(OAUTH_USER_ID_EMPTY);
+        }
+    }
+
+    private LoginResponse loginExistingUser(UserOauthAccount account, String normalizedProvider, AuthUser identity, String providerUserId) {
+        User user = userMapper.getUserById(account.getUserId());
+        if (user == null) {
+            throw new BusinessException(OAUTH_BOUND_USER_NOT_FOUND);
+        }
+        syncProfile(user, normalizedProvider, identity, providerUserId);
+        syncOauthAccount(account, identity);
+        return buildLoginResponse(user);
+    }
+
+    private LoginResponse registerAndLoginNewUser(String normalizedProvider, AuthUser identity, String providerUserId) {
         LocalDateTime now = LocalDateTime.now();
         String username = resolveUsername(normalizedProvider, identity, providerUserId, null);
         User user = User.builder()
@@ -104,17 +113,21 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
                     .build();
 
             oauthAccountMapper.insert(newAccount);
+            return buildLoginResponse(user);
         } catch (DuplicateKeyException e) {
-            UserOauthAccount existingAccount = oauthAccountMapper.findByProviderAndProviderUserId(normalizedProvider, providerUserId);
-            if (existingAccount != null) {
-                User existingUser = userMapper.getUserById(existingAccount.getUserId());
-                if (existingUser != null) {
-                    return buildLoginResponse(existingUser);
-                }
-            }
-            throw e;
+            return resolveConcurrentRegistrationConflict(normalizedProvider, providerUserId, e);
         }
-        return buildLoginResponse(user);
+    }
+
+    private LoginResponse resolveConcurrentRegistrationConflict(String normalizedProvider, String providerUserId, DuplicateKeyException originalException) {
+        UserOauthAccount existingAccount = oauthAccountMapper.findByProviderAndProviderUserId(normalizedProvider, providerUserId);
+        if (existingAccount != null) {
+            User existingUser = userMapper.getUserById(existingAccount.getUserId());
+            if (existingUser != null) {
+                return buildLoginResponse(existingUser);
+            }
+        }
+        throw originalException;
     }
 
     @Override
