@@ -73,10 +73,10 @@
                   type="primary"
                   plain
                   :loading="sendingCode"
-                  :disabled="codeSent && countdown > 0"
+                  :disabled="sendDisabled"
                   @click="handleSendCode"
                 >
-                  {{ codeSent && countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+                  {{ buttonText }}
                 </el-button>
               </div>
             </el-form-item>
@@ -220,9 +220,11 @@ import {
   Clock,
   WarningFilled
 } from '@element-plus/icons-vue'
-import { getUserProfile, sendVerificationCode, deleteAccount, updateUserProfile } from '@/api/user'
+import { getUserProfile, deleteAccount, updateUserProfile } from '@/api/user'
+import { useVerificationCode } from '@/composables/useVerificationCode'
 import type { UserProfile } from '@/types/user'
 import { useAuthStore } from '@/stores/auth'
+import { createVerificationCodeRules, type FormFieldValidator } from '@/utils/validation'
 
 const authStore = useAuthStore()
 
@@ -233,8 +235,6 @@ interface PasswordForm {
   verificationCode: string
 }
 
-type FormFieldValidator = (_rule: unknown, value: string, callback: (error?: Error) => void) => void
-
 const router = useRouter()
 const passwordFormRef = ref<FormInstance>()
 
@@ -244,9 +244,6 @@ const deleting = ref(false)
 const errorMessage = ref('')
 const deleteDialogVisible = ref(false)
 const deletePassword = ref('')
-const sendingCode = ref(false)
-const codeSent = ref(false)
-const countdown = ref(0)
 
 const userInfo = reactive<UserProfile & { createTime?: string; lastLoginTime?: string }>({
   userId: 0,
@@ -267,17 +264,20 @@ const passwordForm = reactive<PasswordForm>({
   verificationCode: ''
 })
 
-// 表单验证规则
-const validateVerificationCode: FormFieldValidator = (_rule, value, callback) => {
-  if (!value) {
-    callback(new Error('请输入验证码'))
-  } else if (!/^\d{6}$/.test(value)) {
-    callback(new Error('验证码格式不正确'))
-  } else {
-    callback()
-  }
-}
+const {
+  sendingCode,
+  codeSent,
+  sendDisabled,
+  buttonText,
+  sendCode: handleSendCode,
+  reset: resetVerification,
+} = useVerificationCode({
+  purpose: 'PASSWORD_CHANGE',
+  getEmail: () => userInfo.email,
+  missingEmailMessage: '当前账号未绑定邮箱',
+})
 
+// 表单验证规则
 const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback) => {
   if (passwordForm.newPassword && value !== passwordForm.newPassword) {
     callback(new Error('两次输入的密码不一致'))
@@ -298,10 +298,7 @@ const passwordRules: FormRules<PasswordForm> = {
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
     { validator: validatePasswordConfirmation, trigger: 'blur' }
   ],
-  verificationCode: [
-    { required: true, message: '请输入验证码', trigger: 'blur' },
-    { validator: validateVerificationCode, trigger: 'blur' }
-  ]
+  verificationCode: createVerificationCodeRules(),
 }
 
 // 加载用户信息
@@ -327,34 +324,6 @@ async function loadUserInfo() {
     errorMessage.value = error instanceof Error ? error.message : '加载用户信息失败'
   } finally {
     loading.value = false
-  }
-}
-
-// 发送验证码
-async function handleSendCode() {
-  if (!userInfo.email) {
-    ElMessage.error('当前账号未绑定邮箱')
-    return
-  }
-
-  sendingCode.value = true
-  try {
-    await sendVerificationCode('PASSWORD_CHANGE')
-    ElMessage.success('验证码已发送，请查收邮件')
-    codeSent.value = true
-    
-    // 开始倒计时
-    countdown.value = 60
-    const timer = setInterval(() => {
-      countdown.value--
-      if (countdown.value <= 0) {
-        clearInterval(timer)
-      }
-    }, 1000)
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '发送验证码失败')
-  } finally {
-    sendingCode.value = false
   }
 }
 
@@ -396,8 +365,7 @@ function resetPasswordForm() {
   passwordForm.newPassword = ''
   passwordForm.confirmPassword = ''
   passwordForm.verificationCode = ''
-  codeSent.value = false
-  countdown.value = 0
+  resetVerification()
   passwordFormRef.value?.clearValidate()
 }
 
