@@ -1,4 +1,4 @@
-import { isAdminLoggedIn, isLoggedIn } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 import { createRouter, createWebHistory } from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
 import { initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
@@ -170,33 +170,34 @@ const router = createRouter({
 
 // 每次页面跳转前，先检查用户是否有权限进入目标页面。
 router.beforeEach((to) => {
+  const authStore = useAuthStore()
   const isAdminRoute = to.path.startsWith('/admin')
 
   // 需要登录的页面，未登录就去登录页
-  if (to.meta.requireAuth && isAdminRoute && !isAdminLoggedIn()) {
+  if (to.meta.requireAuth && isAdminRoute && !authStore.isAdminLoggedIn) {
     return {
       path: '/admin/login',
       query: { redirect: to.fullPath },
     }
   }
 
-  if (to.meta.requireAuth && !isAdminRoute && !isLoggedIn()) {
+  if (to.meta.requireAuth && !isAdminRoute && !authStore.isLoggedIn) {
     return {
       path: '/login',
       query: { redirect: to.fullPath },
     }
   }
 
-  if (to.meta.adminPublicOnly && isAdminLoggedIn()) {
+  if (to.meta.adminPublicOnly && authStore.isAdminLoggedIn) {
     return '/admin/dashboard'
   }
 
-  if (to.meta.requireAdmin && !isAdminLoggedIn()) {
+  if (to.meta.requireAdmin && !authStore.isAdminLoggedIn) {
     return '/admin/login'
   }
 
   // 只给未登录用户看的页面，已登录就去课程页
-  if (to.meta.publicOnly && isLoggedIn()) {
+  if (to.meta.publicOnly && authStore.isLoggedIn) {
     return '/courses'
   }
 })

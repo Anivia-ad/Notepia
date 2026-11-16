@@ -222,7 +222,9 @@ import {
 } from '@element-plus/icons-vue'
 import { getUserProfile, sendVerificationCode, deleteAccount, updateUserProfile } from '@/api/user'
 import type { UserProfile } from '@/types/user'
-import { removeLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
 
 interface PasswordForm {
   oldPassword: string
@@ -374,7 +376,7 @@ async function handlePasswordChange() {
     
     ElMessage.success('密码修改成功，请重新登录')
     resetPasswordForm()
-    removeLoginUser()
+    authStore.clearLoginUser()
     
     // 跳转到登录页
     setTimeout(() => {
@@ -422,7 +424,7 @@ async function confirmDelete() {
     deleteDialogVisible.value = false
     
     // 清除登录状态
-    removeLoginUser()
+    authStore.clearLoginUser()
     
     // 跳转到首页（未登录状态）
     setTimeout(() => {

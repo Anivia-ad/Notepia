@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ChatDotRound, Minus } from '@element-plus/icons-vue'
 import NoteAiMessageList from '@/components/notes/NoteAiMessageList.vue'
 import NoteAiSessionList from '@/components/notes/NoteAiSessionList.vue'
 import NoteMindmapPanel from '@/components/notes/NoteMindmapPanel.vue'
 import { useNoteAiChat } from '@/composables/useNoteAiChat'
-import { getLoginUser, isLoggedIn } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
   noteId: number
@@ -17,8 +18,7 @@ const route = useRoute()
 const minimized = ref(false)
 const activeTab = ref<'chat' | 'mindmap'>('chat')
 
-const loggedIn = computed(() => isLoggedIn())
-const loginUser = computed(() => getLoginUser())
+const { isLoggedIn: loggedIn, loginUser } = storeToRefs(useAuthStore())
 
 function handleRequireLogin() {
   void router.push({

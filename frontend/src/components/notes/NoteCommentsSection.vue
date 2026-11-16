@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createComment, getNoteComments } from '@/api/comment'
 import type { CommentItem } from '@/types/comment'
-import { getLoginUser, isLoggedIn } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
   noteId: number
@@ -19,8 +20,7 @@ const errorMessage = ref('')
 const submitting = ref(false)
 const commentContent = ref('')
 
-const loggedIn = computed(() => isLoggedIn())
-const loginUser = computed(() => getLoginUser())
+const { isLoggedIn: loggedIn, loginUser } = storeToRefs(useAuthStore())
 
 function formatTime(value?: string) {
   return value ? value.replace('T', ' ') : ''

@@ -6,7 +6,7 @@ import type {
   MindmapResponse,
 } from '@/types/ai'
 import { del, get, handleAuthErrorStatus, post } from '@/utils/request'
-import { getLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 export const createAiChatSession = (noteId: number) =>
   post<AiChatSession>(`/user/note/${noteId}/ai/sessions`)
@@ -51,7 +51,7 @@ export async function streamAiChat(
   data: AiChatRequest,
   handlers: StreamAiChatHandlers,
 ) {
-  const loginUser = getLoginUser()
+  const { loginUser } = useAuthStore()
   const response = await fetch(`/api/user/note/${noteId}/ai/sessions/${sessionId}/chat`, {
     method: 'POST',
     headers: {

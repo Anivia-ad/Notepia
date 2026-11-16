@@ -3,10 +3,11 @@ import { computed } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ChatDotRound, DataLine, Document, Reading, SwitchButton } from '@element-plus/icons-vue'
-import { removeAdminUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const activeMenu = computed(() => route.path)
 
@@ -22,7 +23,7 @@ function handleSelect(path: string) {
 }
 
 async function handleLogout() {
-  removeAdminUser()
+  authStore.clearAdminUser()
   ElMessage.success('已退出后台登录')
   await router.push('/admin/login')
 }

@@ -1,7 +1,9 @@
 import axios from 'axios'
 import type { AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
+import { getActivePinia } from 'pinia'
 import router from '@/router'
+import { useAuthStore } from '@/stores/auth'
 import type { ApiResult } from '@/types/apiResult'
 import { getAdminUser, getLoginUser, removeAdminUser, removeLoginUser } from '@/utils/auth'
 
@@ -74,8 +76,17 @@ export function handleAuthErrorStatus(status: number) {
     const currentPath = router.currentRoute.value.fullPath
     const isAdminRoute = currentPath.startsWith('/admin')
 
+    const activePinia = getActivePinia()
+    const authStore = activePinia ? useAuthStore(activePinia) : null
+
     if (isAdminRoute) {
-      removeAdminUser()
+      if (authStore) {
+        authStore.clearAdminUser()
+      } else {
+        removeAdminUser()
+      }
+    } else if (authStore) {
+      authStore.clearLoginUser()
     } else {
       removeLoginUser()
     }
@@ -101,7 +112,11 @@ export function handleAuthErrorStatus(status: number) {
 request.interceptors.request.use(
   (config) => {
     const requestUrl = config.url || ''
-    const loginUser = requestUrl.startsWith('/admin/') ? getAdminUser() : getLoginUser()
+    const activePinia = getActivePinia()
+    const authStore = activePinia ? useAuthStore(activePinia) : null
+    const loginUser = requestUrl.startsWith('/admin/')
+      ? (authStore ? authStore.adminUser : getAdminUser())
+      : (authStore ? authStore.loginUser : getLoginUser())
 
     if (loginUser?.token) {
       config.headers.Authorization = `Bearer ${loginUser.token}`

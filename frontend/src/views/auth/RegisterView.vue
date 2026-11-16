@@ -5,13 +5,14 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { register, sendVerificationCode } from '@/api/user'
 import type { RegisterRequest } from '@/types/user'
-import { setLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 interface RegisterForm extends RegisterRequest {
   confirmPassword: string
 }
 
 const router = useRouter()
+const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const sendingCode = ref(false)
@@ -131,7 +132,7 @@ const handleRegister = async () => {
       password: form.password,
       verificationCode: form.verificationCode.trim(),
     })
-    setLoginUser(loginUser)
+    authStore.setLoginUser(loginUser)
     ElMessage.success('注册成功')
     await router.push('/courses')
   } finally {

@@ -2,12 +2,13 @@
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { setLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 import { post } from '@/utils/request'
 import type { LoginUser } from '@/types/user'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const resolveQueryString = (value: unknown): string => {
   const item = Array.isArray(value) ? value[0] : value
@@ -35,7 +36,7 @@ onMounted(async () => {
       },
     })
 
-    setLoginUser(loginUser)
+    authStore.setLoginUser(loginUser)
     ElMessage.success('登录成功')
     await router.replace('/courses')
   } catch {
