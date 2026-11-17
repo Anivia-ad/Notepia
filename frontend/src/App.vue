@@ -32,21 +32,25 @@ const avatarText = computed(() => {
 })
 
 watch(
-  () => [loginUser.value?.token, loginUser.value?.nickname, isAdminRoute.value] as const,
-  async ([token, nickname, adminRoute]) => {
-    if (!token || adminRoute || nickname !== undefined || !loginUser.value) {
+  () => [loginUser.value?.token, isAdminRoute.value] as const,
+  async ([token, adminRoute]) => {
+    if (!token || adminRoute || !loginUser.value) {
       return
     }
     try {
       const profile = await getUserProfile()
-      if (authStore.loginUser?.userId === profile.userId) {
+      const nextNickname = profile.nickname ?? null
+      if (
+        authStore.loginUser?.userId === profile.userId &&
+        authStore.loginUser.nickname !== nextNickname
+      ) {
         authStore.setLoginUser({
           ...authStore.loginUser,
-          nickname: profile.nickname ?? null,
+          nickname: nextNickname,
         })
       }
     } catch {
-      // 忽略静默补全失败，保留用户名回退显示
+      // 忽略静默同步失败，保留用户名回退显示
     }
   },
   { immediate: true },

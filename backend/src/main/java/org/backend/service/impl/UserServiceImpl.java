@@ -178,7 +178,8 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
             @CacheEvict(cacheNames = "note:list", allEntries = true, condition = "#request.nickname != null"),
-            @CacheEvict(cacheNames = "note:comments", allEntries = true, condition = "#request.nickname != null")
+            @CacheEvict(cacheNames = "note:comments", allEntries = true, condition = "#request.nickname != null"),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true, condition = "#request.nickname != null")
     })
     public void updateUser(Integer userId, UpdateUserRequest request) {
         User user = userMapper.getUserById(userId);
