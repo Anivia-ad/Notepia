@@ -25,26 +25,30 @@
     </insert>
 
     <select id="selectByNoteId" resultType="org.backend.vo.CommentItemVO">
-        select id,
-        note_id,
-        user_id,
-        username,
-        content,
-        create_time
-        from v_comment_list
-        where note_id = #{noteId}
-        order by create_time asc, id asc
+        select cm.id,
+        cm.note_id,
+        cm.user_id,
+        u.username,
+        u.nickname,
+        cm.content,
+        cm.create_time
+        from comment cm
+        join user u on cm.user_id = u.id
+        where cm.note_id = #{noteId}
+        order by cm.create_time asc, cm.id asc
     </select>
 
     <select id="selectItemById" resultType="org.backend.vo.CommentItemVO">
-        select id,
-        note_id,
-        user_id,
-        username,
-        content,
-        create_time
-        from v_comment_list
-        where id = #{id}
+        select cm.id,
+        cm.note_id,
+        cm.user_id,
+        u.username,
+        u.nickname,
+        cm.content,
+        cm.create_time
+        from comment cm
+        join user u on cm.user_id = u.id
+        where cm.id = #{id}
     </select>
 
     <select id="selectAdminPage" resultType="org.backend.vo.AdminCommentItemVO">

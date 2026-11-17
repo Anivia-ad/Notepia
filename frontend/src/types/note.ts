@@ -10,6 +10,7 @@ export interface NoteListItem {
 }
 
 export interface NoteDetail extends NoteListItem {
+  nickname?: string | null
   content: string
   updateTime: string
 }

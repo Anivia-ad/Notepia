@@ -3,6 +3,7 @@ export interface CommentItem {
   noteId: number
   userId: number
   username: string
+  nickname?: string | null
   content: string
   createTime: string
 }
