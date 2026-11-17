@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
@@ -7,13 +7,13 @@ import AppFloatingTools from '@/components/AppFloatingTools.vue'
 import GlobalNoteSearch from '@/components/GlobalNoteSearch.vue'
 import { useChineseConversion } from '@/composables/useChineseConversion'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
-import { getLoginUser, removeLoginUser } from '@/utils/auth'
-import type { LoginUser } from '@/types/user'
+import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
 
 const route = useRoute()
 const router = useRouter()
-const loginUser = ref<LoginUser | null>(getLoginUser())
+const authStore = useAuthStore()
+const { loginUser } = storeToRefs(authStore)
 const uiPreferences = useUiPreferencesStore()
 const { chineseMode } = storeToRefs(uiPreferences)
 
@@ -21,12 +21,6 @@ const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 
 useChineseConversion(chineseMode)
 
-watch(
-  () => route.fullPath,
-  () => {
-    loginUser.value = getLoginUser()
-  },
-)
 
 const avatarText = computed(() => {
   return loginUser.value?.username?.slice(0, 1).toUpperCase() || 'U'
@@ -39,8 +33,7 @@ async function handleUserCommand(command: string) {
   }
 
   if (command === 'logout') {
-    removeLoginUser()
-    loginUser.value = null
+    authStore.clearLoginUser()
     ElMessage.success('已退出登录')
     await router.push('/login')
   }

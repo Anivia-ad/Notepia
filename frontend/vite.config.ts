@@ -66,6 +66,8 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
+    allowedHosts: true,
     open: true, // 自动在浏览器打开 http://localhost:5173
     proxy: {
       '/api': {

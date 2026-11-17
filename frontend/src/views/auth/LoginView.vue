@@ -5,10 +5,12 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { login } from '@/api/user'
 import type { LoginRequest } from '@/types/user'
-import { isAdminUser, setLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
+import { isAdminUser } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
+const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 
@@ -35,7 +37,7 @@ const handleLogin = async () => {
   loading.value = true
   try {
     const loginUser = await login(form)
-    setLoginUser(loginUser)
+    authStore.setLoginUser(loginUser)
     ElMessage.success('登录成功')
 
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/courses'
@@ -79,7 +81,7 @@ const handleOAuthLogin = (provider = 'github') => {
         </el-form-item>
 
         <el-form-item label="密码" prop="password">
-            <el-input
+          <el-input
             v-model="form.password"
             placeholder="请输入密码"
             size="large"

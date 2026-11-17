@@ -24,6 +24,7 @@
         <opencc4j.version>1.8.1</opencc4j.version>
         <knife4j.version>4.5.0</knife4j.version>
         <justauth.version>1.16.7</justauth.version>
+        <weixin-java-mp.version>4.7.0</weixin-java-mp.version>
     </properties>
 
     <dependencyManagement>
@@ -217,6 +218,12 @@
         <dependency>
             <groupId>com.github.houbb</groupId>
             <artifactId>opencc4j</artifactId>
+        </dependency>
+        <!-- 微信公众号开发 SDK (WxJava) -->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-mp</artifactId>
+            <version>${weixin-java-mp.version}</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

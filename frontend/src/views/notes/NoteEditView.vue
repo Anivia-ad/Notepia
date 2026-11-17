@@ -10,11 +10,12 @@ import { listCourse } from '@/api/course'
 import { getNoteEditDetail, updateNote } from '@/api/note'
 import type { Course } from '@/types/course'
 import type { NoteDetail, NoteUpdateRequest } from '@/types/note'
-import { getLoginUser } from '@/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
 
 const formRef = ref<FormInstance>()
@@ -94,7 +95,7 @@ async function loadNote() {
 
   try {
     const detail = await getNoteEditDetail(id)
-    const loginUser = getLoginUser()
+    const loginUser = authStore.loginUser
 
     if (!loginUser || loginUser.userId !== detail.userId) {
       errorMessage.value = '只能编辑自己发布的笔记'
