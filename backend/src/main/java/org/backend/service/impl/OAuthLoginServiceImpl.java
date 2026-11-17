@@ -1,11 +1,11 @@
 package org.backend.service.impl;
 
-import static org.backend.constant.MessageConstant.*;
-
 import cn.hutool.core.lang.UUID;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import me.zhyd.oauth.model.AuthUser;
 import org.backend.entity.User;
 import org.backend.entity.UserOauthAccount;
@@ -20,14 +20,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-
 import java.util.Locale;
+
+import static org.backend.constant.MessageConstant.*;
+
 @Service
 public class OAuthLoginServiceImpl implements OAuthLoginService {
 
@@ -145,13 +145,13 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
 
     @Override
     public LoginResponse exchangeLoginTicket(String ticket) {
-        if (StrUtil.isBlank(ticket)){
+        if (StrUtil.isBlank(ticket)) {
             throw new BusinessException(LOGIN_TICKET_REQUIRED);
         }
         String key = OAUTH_LOGIN_TICKET_PREFIX + ticket;
         String payload = stringRedisTemplate.opsForValue().getAndDelete(key);
 
-        if (StrUtil.isBlank(payload)){
+        if (StrUtil.isBlank(payload)) {
             throw new BusinessException(OAUTH_TICKET_EXPIRED);
         }
 
@@ -264,7 +264,9 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         return candidate;
     }
 
-    /** provider 纳入哈希输入，保证不同平台相同用户 ID 生成的用户名与占位邮箱互不冲突。 */
+    /**
+     * provider 纳入哈希输入，保证不同平台相同用户 ID 生成的用户名与占位邮箱互不冲突。
+     */
     private String providerHash(String provider, String providerUserId, int length) {
         return SecureUtil.sha256(provider + ":" + providerUserId).substring(0, length);
     }
