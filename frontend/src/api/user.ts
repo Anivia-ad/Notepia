@@ -9,6 +9,7 @@ import type {
   VerificationPurpose,
 } from '@/types/user'
 import type { NoteListItem } from '@/types/note'
+import { useAuthStore } from '@/stores/auth'
 import { get, post, put, del } from '@/utils/request'
 
 export interface GetUserNotesParams {
@@ -37,8 +38,17 @@ export const getUserNotes = (params?: GetUserNotesParams) => {
   })
 }
 
-export const updateUserProfile = (data: UpdateUserRequest) => {
-  return put<void, UpdateUserRequest>('/user/profile', data)
+export const updateUserProfile = async (data: UpdateUserRequest) => {
+  await put<void, UpdateUserRequest>('/user/profile', data)
+  if (data.nickname !== undefined) {
+    const authStore = useAuthStore()
+    if (authStore.loginUser) {
+      authStore.setLoginUser({
+        ...authStore.loginUser,
+        nickname: data.nickname.trim() || null,
+      })
+    }
+  }
 }
 
 export const changeUserEmail = (data: ChangeEmailRequest) => {

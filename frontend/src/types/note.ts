@@ -5,6 +5,7 @@ export interface NoteListItem {
   courseName: string
   userId: number
   username: string
+  nickname?: string | null
   viewCount: number
   createTime: string
 }

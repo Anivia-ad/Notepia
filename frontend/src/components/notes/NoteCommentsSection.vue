@@ -106,7 +106,7 @@ onMounted(() => {
 
     <div v-if="loggedIn" class="comment-editor">
       <div class="comment-editor-meta">
-        <span>当前用户：{{ loginUser?.username }}</span>
+        <span>当前用户：{{ loginUser?.nickname?.trim() || loginUser?.username }}</span>
       </div>
 
       <el-input
@@ -148,7 +148,7 @@ onMounted(() => {
     <div v-else class="comment-list">
       <article v-for="comment in comments" :key="comment.id" class="comment-card">
         <div class="comment-card-meta">
-          <span class="comment-author">{{ comment.username }}</span>
+          <span class="comment-author">{{ comment.nickname?.trim() || comment.username }}</span>
           <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
         </div>
 

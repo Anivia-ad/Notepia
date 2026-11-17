@@ -29,6 +29,7 @@ export interface LoginUser {
   email: string
   role: number
   avatar?: string | null
+  nickname?: string | null
 }
 
 export interface UserProfile {

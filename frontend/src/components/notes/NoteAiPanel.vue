@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
     <header class="ai-panel-header">
       <div class="ai-panel-title">
         <h2>AI 学习助手</h2>
-        <span v-if="loggedIn" class="ai-current-user">{{ loginUser?.username }}</span>
+        <span v-if="loggedIn" class="ai-current-user">{{ loginUser?.nickname?.trim() || loginUser?.username }}</span>
       </div>
       <div class="ai-window-actions">
         <el-button

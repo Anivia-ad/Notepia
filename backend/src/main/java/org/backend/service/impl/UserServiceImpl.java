@@ -176,6 +176,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "note:list", allEntries = true, condition = "#request.nickname != null"),
+            @CacheEvict(cacheNames = "note:comments", allEntries = true, condition = "#request.nickname != null"),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true, condition = "#request.nickname != null")
+    })
     public void updateUser(Integer userId, UpdateUserRequest request) {
         User user = userMapper.getUserById(userId);
         if (ObjectUtil.isNull(user)) {
@@ -373,7 +378,8 @@ public class UserServiceImpl implements UserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getRole(),
-                user.getAvatar()
+                user.getAvatar(),
+                user.getNickname()
         );
 
     }

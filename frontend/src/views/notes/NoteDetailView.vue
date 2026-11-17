@@ -119,7 +119,7 @@ watch(
           <h1>{{ note.title }}</h1>
 
           <div class="note-meta">
-            <span>{{ note.username }}</span>
+            <span>{{ note.nickname?.trim() || note.username }}</span>
             <span>{{ formatTime(note.createTime) }}</span>
             <span>浏览 {{ note.viewCount }}</span>
           </div>

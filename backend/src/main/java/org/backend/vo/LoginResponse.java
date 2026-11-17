@@ -18,4 +18,15 @@ public class LoginResponse {
     private String email;
     private Integer role;
     private String avatar;
+    private String nickname;
+
+    public LoginResponse(
+            String token,
+            Integer userId,
+            String username,
+            String email,
+            Integer role,
+            String avatar) {
+        this(token, userId, username, email, role, avatar, null);
+    }
 }

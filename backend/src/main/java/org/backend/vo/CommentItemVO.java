@@ -15,6 +15,7 @@ public class CommentItemVO {
     private Integer noteId;
     private Integer userId;
     private String username;
+    private String nickname;
     private String content;
     private LocalDateTime createTime;
 }
