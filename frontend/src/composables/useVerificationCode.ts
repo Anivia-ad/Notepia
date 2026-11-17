@@ -57,6 +57,7 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
 
   let timer: ReturnType<typeof window.setInterval> | undefined
   let isUnmounted = false
+  let requestSeq = 0
 
   const isCountingDown = computed(() => countdown.value > 0)
   const sendDisabled = computed(() => sendingCode.value || isCountingDown.value)
@@ -99,13 +100,14 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
       return false
     }
 
+    const seq = ++requestSeq
     sendingCode.value = true
     try {
       await (options.purpose === 'PASSWORD_CHANGE'
         ? sendVerificationCode(options.purpose)
         : sendVerificationCode(options.purpose, target.email))
 
-      if (isUnmounted) {
+      if (isUnmounted || seq !== requestSeq) {
         return false
       }
 
@@ -117,11 +119,14 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
       // 错误提示已由 request.ts 统一处理，此处避免重复弹窗或未捕获异常
       return false
     } finally {
-      sendingCode.value = false
+      if (seq === requestSeq) {
+        sendingCode.value = false
+      }
     }
   }
 
   function reset() {
+    requestSeq += 1
     clearTimer()
     sendingCode.value = false
     codeSent.value = false

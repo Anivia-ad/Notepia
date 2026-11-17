@@ -232,6 +232,47 @@ describe('useVerificationCode', () => {
     unmount()
   })
 
+  it('ignores stale in-flight resolution and preserves newer send state after reset()', async () => {
+    const first = createDeferred<void>()
+    const second = createDeferred<void>()
+    mockedSendVerificationCode
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+
+    const { result, unmount } = mountComposable({
+      purpose: 'REGISTER',
+      getEmail: () => 'alice@example.com',
+    })
+
+    const firstSend = result.sendCode()
+    expect(result.sendingCode.value).toBe(true)
+
+    result.reset()
+    expect(result.sendingCode.value).toBe(false)
+    expect(result.codeSent.value).toBe(false)
+    expect(result.countdown.value).toBe(0)
+
+    const secondSend = result.sendCode()
+    expect(result.sendingCode.value).toBe(true)
+
+    // 第一次请求晚于 reset 和第二次发起才完成，不应污染状态或提前清掉第二次的 sendingCode
+    first.resolve(undefined)
+    expect(await firstSend).toBe(false)
+    expect(result.sendingCode.value).toBe(true)
+    expect(result.codeSent.value).toBe(false)
+    expect(result.countdown.value).toBe(0)
+    expect(mockedElMessageSuccess).not.toHaveBeenCalled()
+
+    second.resolve(undefined)
+    expect(await secondSend).toBe(true)
+    expect(result.sendingCode.value).toBe(false)
+    expect(result.codeSent.value).toBe(true)
+    expect(result.countdown.value).toBe(60)
+    expect(mockedElMessageSuccess).toHaveBeenCalledTimes(1)
+
+    unmount()
+  })
+
   it('clears active timer on unmount and ignores late resolution after unmount', async () => {
     const clearIntervalSpy = vi.spyOn(window, 'clearInterval')
     mockedSendVerificationCode.mockResolvedValueOnce(undefined)
