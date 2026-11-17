@@ -7,8 +7,8 @@
       </div>
       <div class="user-details">
         <p class="profile-kicker">个人中心</p>
-        <h1 class="nickname">{{ userInfo.username }}</h1>
-        <p class="profile-email">{{ userInfo.email || '邮箱暂未设置' }}</p>
+        <h1 class="nickname">{{ displayName }}</h1>
+        <p v-if="displayBio" class="profile-bio">{{ displayBio }}</p>
         <div class="profile-stats">
           <span>{{ roleLabel }}</span>
           <span>笔记 {{ userStats.totalNotes }}</span>
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Edit, Lock } from '@element-plus/icons-vue'
 import type { UserProfile, UserStats } from '@/types/user'
 import { formatCompactNumber } from '@/utils/format'
@@ -31,11 +32,14 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-defineProps<{
+const props = defineProps<{
   roleLabel: string
   userInfo: UserProfile
   userStats: UserStats
 }>()
+
+const displayName = computed(() => props.userInfo.nickname?.trim() || props.userInfo.username)
+const displayBio = computed(() => props.userInfo.bio?.trim() ?? '')
 
 const emit = defineEmits<{
   'edit-avatar': []
@@ -119,12 +123,14 @@ const handleSecuritySettings = () => {
   overflow-wrap: anywhere;
 }
 
-.user-details .profile-email {
+.user-details .profile-bio {
   max-width: 620px;
   margin: 12px 0 0;
   color: var(--pc-muted);
   font-size: 15px;
-  line-height: 1.8;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .profile-stats {
