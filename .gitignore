@@ -25,6 +25,7 @@ CONOUT$
 /.agent/
 /.omp/
 
+
 # Python runtime caches
 **/__pycache__/
 **/.pytest_cache/
@@ -53,3 +54,6 @@ replay_pid*.log
 # ub-mode metrics and local skills lock
 /.metrics/
 /skills-lock.json
+
+/docs/
+/tools/

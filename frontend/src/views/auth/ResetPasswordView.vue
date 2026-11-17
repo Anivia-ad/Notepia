@@ -3,15 +3,17 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
-import { sendVerificationCode } from '@/api/user'
+import { useVerificationCode } from '@/composables/useVerificationCode'
 import { put } from '@/utils/request'
+import {
+  createVerificationCodeRules,
+  emailValidator,
+  type FormFieldValidator,
+} from '@/utils/validation'
 
 const router = useRouter()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
-const sendingCode = ref(false)
-const codeSent = ref(false)
-const countdown = ref(0)
 
 interface ResetPasswordForm {
   email: string
@@ -20,8 +22,6 @@ interface ResetPasswordForm {
   confirmPassword: string
 }
 
-type FormFieldValidator = (_rule: unknown, value: string, callback: (error?: Error) => void) => void
-
 const form = reactive<ResetPasswordForm>({
   email: '',
   verificationCode: '',
@@ -29,28 +29,15 @@ const form = reactive<ResetPasswordForm>({
   confirmPassword: '',
 })
 
-const validateEmail: FormFieldValidator = (_rule, value, callback) => {
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!value) {
-    callback(new Error('请输入邮箱'))
-  } else if (!emailPattern.test(value)) {
-    callback(new Error('邮箱格式不正确'))
-  } else if (value.length > 191) {
-    callback(new Error('邮箱长度不能超过191个字符'))
-  } else {
-    callback()
-  }
-}
-
-const validateVerificationCode: FormFieldValidator = (_rule, value, callback) => {
-  if (!value) {
-    callback(new Error('请输入验证码'))
-  } else if (!/^\d{6}$/.test(value)) {
-    callback(new Error('验证码格式不正确'))
-  } else {
-    callback()
-  }
-}
+const {
+  sendingCode,
+  sendDisabled,
+  buttonText,
+  sendCode: handleSendCode,
+} = useVerificationCode({
+  purpose: 'PASSWORD_RESET',
+  getEmail: () => form.email,
+})
 
 const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback) => {
   if (form.newPassword && value !== form.newPassword) {
@@ -63,48 +50,17 @@ const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback
 const rules: FormRules<ResetPasswordForm> = {
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { validator: validateEmail, trigger: ['blur', 'change'] }
+    { validator: emailValidator, trigger: ['blur', 'change'] },
   ],
-  verificationCode: [
-    { required: true, message: '请输入验证码', trigger: 'blur' },
-    { validator: validateVerificationCode, trigger: 'blur' }
-  ],
+  verificationCode: createVerificationCodeRules(),
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' }
+    { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
-    { validator: validatePasswordConfirmation, trigger: 'blur' }
-  ]
-}
-
-// 发送验证码
-async function handleSendCode() {
-  if (!form.email) {
-    ElMessage.error('请先输入邮箱')
-    return
-  }
-
-  sendingCode.value = true
-  try {
-    await sendVerificationCode('PASSWORD_RESET', form.email)
-    ElMessage.success('验证码已发送，请查收邮件')
-    codeSent.value = true
-
-    // 开始倒计时
-    countdown.value = 60
-    const timer = setInterval(() => {
-      countdown.value--
-      if (countdown.value <= 0) {
-        clearInterval(timer)
-      }
-    }, 1000)
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '发送验证码失败')
-  } finally {
-    sendingCode.value = false
-  }
+    { validator: validatePasswordConfirmation, trigger: 'blur' },
+  ],
 }
 
 // 重置密码
@@ -180,10 +136,10 @@ async function handleResetPassword() {
               plain
               size="large"
               :loading="sendingCode"
-              :disabled="codeSent && countdown > 0"
+              :disabled="sendDisabled"
               @click="handleSendCode"
             >
-              {{ codeSent && countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+              {{ buttonText }}
             </el-button>
           </div>
           <p class="form-hint">验证码有效期5分钟</p>

@@ -3,9 +3,11 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
-import { register, sendVerificationCode } from '@/api/user'
+import { register } from '@/api/user'
+import { useVerificationCode } from '@/composables/useVerificationCode'
 import type { RegisterRequest } from '@/types/user'
 import { useAuthStore } from '@/stores/auth'
+import { createVerificationCodeRules, emailValidator } from '@/utils/validation'
 
 interface RegisterForm extends RegisterRequest {
   confirmPassword: string
@@ -15,9 +17,6 @@ const router = useRouter()
 const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
-const sendingCode = ref(false)
-const codeSent = ref(false)
-const countdown = ref(0)
 
 const form = reactive<RegisterForm>({
   username: '',
@@ -25,6 +24,16 @@ const form = reactive<RegisterForm>({
   password: '',
   verificationCode: '',
   confirmPassword: '',
+})
+
+const {
+  sendingCode,
+  sendDisabled,
+  buttonText,
+  sendCode: handleSendCode,
+} = useVerificationCode({
+  purpose: 'REGISTER',
+  getEmail: () => form.email,
 })
 
 const validateConfirmPassword = (
@@ -45,73 +54,18 @@ const validateConfirmPassword = (
   callback()
 }
 
-const validateEmail = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
-  const email = value.trim()
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-  if (!email) {
-    callback(new Error('请输入邮箱'))
-    return
-  }
-
-  if (email.length > 191) {
-    callback(new Error('邮箱长度不能超过191个字符'))
-    return
-  }
-
-  if (!emailPattern.test(email)) {
-    callback(new Error('邮箱格式不正确'))
-    return
-  }
-
-  callback()
-}
-
 const rules: FormRules<RegisterForm> = {
   username: [
     { required: true, message: '请输入账号', trigger: 'blur' },
     { min: 3, max: 50, message: '账号长度应为3到50个字符', trigger: 'blur' },
   ],
-  email: [{ validator: validateEmail, trigger: ['blur', 'change'] }],
+  email: [{ validator: emailValidator, trigger: ['blur', 'change'] }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' },
   ],
-  verificationCode: [
-    { required: true, message: '请输入验证码', trigger: 'blur' },
-    { pattern: /^\d{6}$/, message: '验证码必须为6位数字', trigger: 'blur' },
-  ],
+  verificationCode: createVerificationCodeRules(),
   confirmPassword: [{ validator: validateConfirmPassword, trigger: 'blur' }],
-}
-
-const handleSendCode = async () => {
-  const email = form.email.trim()
-  if (!email) {
-    ElMessage.error('请先输入邮箱')
-    return
-  }
-
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!emailPattern.test(email)) {
-    ElMessage.error('请输入正确的邮箱地址')
-    return
-  }
-
-  sendingCode.value = true
-  try {
-    await sendVerificationCode('REGISTER', email)
-    ElMessage.success('验证码已发送，请查收邮件')
-    codeSent.value = true
-    countdown.value = 60
-    const timer = setInterval(() => {
-      countdown.value--
-      if (countdown.value <= 0) {
-        clearInterval(timer)
-      }
-    }, 1000)
-  } finally {
-    sendingCode.value = false
-  }
 }
 
 const handleRegister = async () => {
@@ -203,10 +157,10 @@ const handleRegister = async () => {
               plain
               size="large"
               :loading="sendingCode"
-              :disabled="codeSent && countdown > 0"
+              :disabled="sendDisabled"
               @click="handleSendCode"
             >
-              {{ codeSent && countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+              {{ buttonText }}
             </el-button>
           </div>
           <p class="form-hint">验证码将发送到你填写的邮箱，有效期5分钟</p>
