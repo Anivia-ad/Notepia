@@ -46,24 +46,27 @@
 
     <!--查询笔记列表页需要展示的数据，并按条件分页筛选课程笔记-->
     <select id="list" resultType="org.backend.vo.NoteListItemVO">
-        select id,
-        title,
-        course_id,
-        course_name,
-        user_id,
-        username,
-        view_count,
-        create_time
-        from v_note_list
+        select n.id,
+        n.title,
+        n.course_id,
+        c.name as course_name,
+        n.user_id,
+        u.username,
+        u.nickname,
+        n.view_count,
+        n.create_time
+        from note n
+        join course c on n.course_id = c.id
+        join user u on n.user_id = u.id
         <where>
             <if test="courseId != null">
-                course_id = #{courseId}
+                n.course_id = #{courseId}
             </if>
             <if test="username != null and username != ''">
-                and username like concat('%', #{username}, '%')
+                and u.username like concat('%', #{username}, '%')
             </if>
         </where>
-        order by create_time desc, id desc
+        order by n.create_time desc, n.id desc
     </select>
 
     <!--顶部搜索结果需要正文生成摘要，但不能调用详情接口，避免递增浏览量-->
