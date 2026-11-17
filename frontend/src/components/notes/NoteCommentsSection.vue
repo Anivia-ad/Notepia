@@ -106,7 +106,7 @@ onMounted(() => {
 
     <div v-if="loggedIn" class="comment-editor">
       <div class="comment-editor-meta">
-        <span>当前用户：{{ loginUser?.username }}</span>
+        <span>当前用户：{{ loginUser?.nickname?.trim() || loginUser?.username }}</span>
       </div>
 
       <el-input

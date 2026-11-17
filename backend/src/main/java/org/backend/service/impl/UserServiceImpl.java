@@ -377,7 +377,8 @@ public class UserServiceImpl implements UserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getRole(),
-                user.getAvatar()
+                user.getAvatar(),
+                user.getNickname()
         );
 
     }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
 import AppFloatingTools from '@/components/AppFloatingTools.vue'
 import GlobalNoteSearch from '@/components/GlobalNoteSearch.vue'
+import { getUserProfile } from '@/api/user'
 import { useChineseConversion } from '@/composables/useChineseConversion'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import { useAuthStore } from '@/stores/auth'
@@ -22,9 +23,34 @@ const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 useChineseConversion(chineseMode)
 
 
-const avatarText = computed(() => {
-  return loginUser.value?.username?.slice(0, 1).toUpperCase() || 'U'
+const displayName = computed(() => {
+  return loginUser.value?.nickname?.trim() || loginUser.value?.username || ''
 })
+
+const avatarText = computed(() => {
+  return displayName.value.slice(0, 1).toUpperCase() || 'U'
+})
+
+watch(
+  () => [loginUser.value?.token, loginUser.value?.nickname, isAdminRoute.value] as const,
+  async ([token, nickname, adminRoute]) => {
+    if (!token || adminRoute || nickname !== undefined || !loginUser.value) {
+      return
+    }
+    try {
+      const profile = await getUserProfile()
+      if (authStore.loginUser?.userId === profile.userId) {
+        authStore.setLoginUser({
+          ...authStore.loginUser,
+          nickname: profile.nickname ?? null,
+        })
+      }
+    } catch {
+      // 忽略静默补全失败，保留用户名回退显示
+    }
+  },
+  { immediate: true },
+)
 
 async function handleUserCommand(command: string) {
   if (command === 'profile') {
@@ -64,7 +90,7 @@ async function handleUserCommand(command: string) {
           <button class="user-profile" type="button">
             <el-avatar v-if="loginUser.avatar" :size="34" :src="loginUser.avatar" />
             <el-avatar v-else :size="34" class="user-avatar">{{ avatarText }}</el-avatar>
-            <span class="username">{{ loginUser.username }}</span>
+            <span class="username">{{ displayName }}</span>
             <el-icon class="dropdown-arrow">
               <ArrowDown />
             </el-icon>
