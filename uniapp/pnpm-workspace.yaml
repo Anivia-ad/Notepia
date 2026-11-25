@@ -1,7 +1,7 @@
 allowBuilds:
+  '@tailwindcss/oxide': set this to true or false
   core-js: true
   core-js-pure: true
   esbuild: true
-  '@tailwindcss/oxide': true
   vue-demi: true
   weapp-tailwindcss: true

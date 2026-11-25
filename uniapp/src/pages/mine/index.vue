@@ -1,5 +1,5 @@
 <template>
-  <view class="min-h-screen bg-canvas px-4 pt-4 pb-[env(safe-area-inset-bottom)] text-ink">
+  <view class="min-h-screen bg-canvas px-4 pb-[env(safe-area-inset-bottom)] pt-4 text-ink">
     <view class="flex flex-col gap-4 pb-6">
       <AppCard padding="md">
         <view class="flex flex-col gap-3">

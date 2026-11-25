@@ -1,5 +1,5 @@
 <template>
-  <view class="min-h-screen bg-canvas px-4 pt-6 pb-[env(safe-area-inset-bottom)] text-ink">
+  <view class="min-h-screen bg-canvas px-4 pb-[env(safe-area-inset-bottom)] pt-6 text-ink">
     <AppCard padding="lg">
       <view class="flex flex-col gap-3">
         <AppTag variant="subtle" size="sm" custom-class="self-start">user 分包</AppTag>
