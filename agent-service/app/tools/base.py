@@ -27,6 +27,7 @@ class ToolContext:
     user_role: int = 0
     tool_capabilities: Mapping[str, str] = field(default_factory=dict)
     invocation_id: str | None = None
+    prompt_version: str = "v2-grounding"
 
 
 class ToolError(Exception):
@@ -105,17 +106,19 @@ class BaseTool(ABC):
             )
             raise ToolTimeoutError("tool provider timed out") from exc
         except ValidationError as exc:
-            logger.exception(
-                "tool result invalid requestId=%s toolName=%s",
+            logger.warning(
+                "tool result invalid requestId=%s toolName=%s errorType=%s",
                 ctx.request_id,
                 self.name,
+                type(exc).__name__,
             )
             raise ToolResultError("tool result validation failed") from exc
         except Exception as exc:
-            logger.exception(
-                "tool execution failed requestId=%s toolName=%s",
+            logger.warning(
+                "tool execution failed requestId=%s toolName=%s errorType=%s",
                 ctx.request_id,
                 self.name,
+                type(exc).__name__,
             )
             raise ToolExecutionError("tool execution failed") from exc
 

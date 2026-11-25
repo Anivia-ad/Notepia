@@ -1,10 +1,12 @@
 package org.backend.service;
 
+import org.backend.config.AgentServiceProperties;
 import org.backend.dto.AgentRunRequest;
 import org.backend.utils.MarkdownPromptTruncator;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AiChatMessageVO;
 import org.backend.vo.NoteDetailVO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,13 +20,27 @@ import java.util.UUID;
 public class AgentRequestFactory {
 
     private static final int MEMORY_MESSAGE_LIMIT = 10;
-    private static final String PROMPT_VERSION = "v2-grounding";
+    public static final String DEFAULT_PROMPT_VERSION = AgentServiceProperties.DEFAULT_PROMPT_VERSION;
     private static final List<String> LEARNING_TOOL_NAMES =
             List.of("summarize", "quiz", "mindmap", "read_session_context");
 
     private final AgentCapabilityService capabilities;
+    private final AgentServiceProperties properties;
+    private final AgentToolAuditService auditService;
 
-    public AgentRequestFactory(AgentCapabilityService capabilities) { this.capabilities = capabilities; }
+    public AgentRequestFactory(AgentCapabilityService capabilities) {
+        this(capabilities, null, null);
+    }
+
+    @Autowired
+    public AgentRequestFactory(
+            AgentCapabilityService capabilities,
+            @Autowired(required = false) AgentServiceProperties properties,
+            @Autowired(required = false) AgentToolAuditService auditService) {
+        this.capabilities = capabilities;
+        this.properties = properties;
+        this.auditService = auditService;
+    }
 
     public AgentRunRequest create(
             NoteDetailVO note,
@@ -50,7 +66,11 @@ public class AgentRequestFactory {
         Integer role = UserContextHolder.getRole();
         UUID requestId = UUID.randomUUID();
         int userRole = role == null ? 0 : role;
+        String effectivePromptVersion = AgentServiceProperties.resolvePromptVersion(properties);
         String capability = capabilities.issue(requestId, userId, userRole, note.getId(), sessionId.longValue());
+        if (auditService != null) {
+            auditService.registerPromptVersion(requestId.toString(), effectivePromptVersion);
+        }
         return new AgentRunRequest(
                 requestId,
                 sessionId.longValue(),
@@ -60,7 +80,7 @@ public class AgentRequestFactory {
                 history,
                 question,
                 LEARNING_TOOL_NAMES,
-                PROMPT_VERSION,
+                effectivePromptVersion,
                 Map.of("read_session_context", capability)
         );
     }

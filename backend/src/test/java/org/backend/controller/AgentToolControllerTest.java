@@ -186,6 +186,7 @@ class AgentToolControllerTest {
 
             String foreignCapability = capabilities.issue(UUID.fromString(REQUEST_ID), 7, 0, 3, 10L);
             String foreignBody = BODY.replace("v1.cGF5bG9hZA.c2lnbmF0dXJl", foreignCapability)
+                    .replace("\"invocationId\":\"call_1\"", "\"invocationId\":\"call_2\"")
                     .replace("\"sessionId\":9", "\"sessionId\":10");
             assertError(production.perform(post(PATH).header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON).content(foreignBody)).andReturn(),

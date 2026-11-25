@@ -1,13 +1,22 @@
+from collections.abc import Callable
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.capability import (
     BUSINESS_TOOL_NAME,
     canonical_uuid,
     validate_capability_binding,
 )
+from app.prompts.registry import is_supported_prompt_version
 
 MAX_NOTE_CONTENT_LENGTH = 16_000
 MAX_HISTORY_MESSAGE_LENGTH = 8_000
@@ -57,33 +66,34 @@ class EmptyToolArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _strip_non_blank(field_name: str) -> Callable[[str], str]:
+    def _validate(value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError(f"{field_name} must not be blank")
+        return stripped
+
+    return _validate
+
+
 class SummaryResult(BaseModel):
-    summary: str = Field(..., min_length=1, max_length=200)
+    summary: Annotated[
+        str,
+        Field(..., min_length=1, max_length=200),
+        AfterValidator(_strip_non_blank("summary")),
+    ]
 
-
-    @field_validator("summary")
-    @classmethod
-    def normalize_summary(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("summary must not be blank")
-        return value
-
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class QuizQuestion(BaseModel):
-    question: str = Field(..., min_length=1)
+    question: Annotated[
+        str,
+        Field(..., min_length=1),
+        AfterValidator(_strip_non_blank("question")),
+    ]
     options: dict[Literal["A", "B", "C", "D"], str]
     answer: Literal["A", "B", "C", "D"]
-
-    @field_validator("question")
-    @classmethod
-    def normalize_question(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("question must not be blank")
-        return value
 
     @field_validator("options")
     @classmethod
@@ -98,27 +108,23 @@ class QuizQuestion(BaseModel):
         return normalized
 
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class QuizResult(BaseModel):
     questions: list[QuizQuestion] = Field(..., min_length=3, max_length=3)
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class MindmapResult(BaseModel):
-    markdown: str = Field(..., min_length=1)
+    markdown: Annotated[
+        str,
+        Field(..., min_length=1),
+        AfterValidator(_strip_non_blank("markdown")),
+    ]
 
-    @field_validator("markdown")
-    @classmethod
-    def normalize_markdown(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("markdown must not be blank")
-        return value
-
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class ReadSessionContextArguments(BaseModel):
@@ -131,13 +137,13 @@ class SessionContextMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str
 
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
 
 class SessionContextResult(BaseModel):
     messages: list[SessionContextMessage] = Field(..., max_length=10)
 
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
 
 class AgentToolUserContext(BaseModel):
@@ -215,6 +221,21 @@ class AgentToolResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=False, extra="forbid", strict=True)
 
 
+_STATUS_PAYLOAD_EXPECTATIONS: dict[str, tuple[bool, bool, str]] = {
+    "succeeded": (True, False, "succeeded invocation must contain only a result"),
+    "rejected": (False, True, "rejected or failed invocation must contain only an error"),
+    "failed": (False, True, "rejected or failed invocation must contain only an error"),
+    "requested": (False, False, "non-terminal invocation cannot contain error or result"),
+    "running": (False, False, "non-terminal invocation cannot contain error or result"),
+}
+_TOOL_RESULT_MODELS: dict[str, type[BaseModel]] = {
+    "summarize": SummaryResult,
+    "quiz": QuizResult,
+    "mindmap": MindmapResult,
+    BUSINESS_TOOL_NAME: SessionContextResult,
+}
+
+
 class ToolInvocation(BaseModel):
     tool_protocol_version: Literal["v1"] = Field(
         default=TOOL_PROTOCOL_VERSION,
@@ -231,32 +252,30 @@ class ToolInvocation(BaseModel):
     ] | None = None
     result: SummaryResult | QuizResult | MindmapResult | SessionContextResult | None = None
 
-    @model_validator(mode="after")
-    def validate_safe_terminal_state(self) -> "ToolInvocation":
-        if self.status == "succeeded":
-            if self.result is None or self.error is not None:
-                raise ValueError("succeeded invocation must contain only a result")
-        elif self.status in {"rejected", "failed"}:
-            if not self.error or self.result is not None:
-                raise ValueError("rejected or failed invocation must contain only an error")
-        elif self.error is not None or self.result is not None:
-            raise ValueError("non-terminal invocation cannot contain error or result")
+    def _validate_status_payload_exclusivity(self) -> None:
+        expect_result, expect_error, message = _STATUS_PAYLOAD_EXPECTATIONS[self.status]
+        has_result = self.result is not None
+        has_error = self.error is not None
+        if has_result is not expect_result or has_error is not expect_error:
+            raise ValueError(message)
 
-        expected_result = {
-            "summarize": SummaryResult,
-            "quiz": QuizResult,
-            "mindmap": MindmapResult,
-            "read_session_context": SessionContextResult,
-        }[self.tool_name]
+    def _validate_tool_contract_types(self) -> None:
+        expected_result = _TOOL_RESULT_MODELS[self.tool_name]
         if self.result is not None and not isinstance(self.result, expected_result):
             raise ValueError("tool result does not match its tool name")
         expected_arguments = (
             ReadSessionContextArguments
-            if self.tool_name == BUSINESS_TOOL_NAME else EmptyToolArguments
+            if self.tool_name == BUSINESS_TOOL_NAME
+            else EmptyToolArguments
         )
         if not isinstance(self.arguments, expected_arguments):
             # Pydantic converts ValueError into the protocol's safe validation failure.
             raise ValueError("tool arguments do not match its tool name")  # noqa: TRY004
+
+    @model_validator(mode="after")
+    def validate_safe_terminal_state(self) -> "ToolInvocation":
+        self._validate_status_payload_exclusivity()
+        self._validate_tool_contract_types()
         return self
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
@@ -306,6 +325,13 @@ class AgentRunRequest(BaseModel):
     @classmethod
     def validate_canonical_request_id(cls, value: str | UUID) -> str | UUID:
         canonical_uuid(str(value))
+        return value
+
+    @field_validator("prompt_version")
+    @classmethod
+    def validate_prompt_version(cls, value: str) -> str:
+        if not is_supported_prompt_version(value):
+            raise ValueError("unsupported promptVersion")
         return value
 
     @model_validator(mode="after")

@@ -138,3 +138,4 @@ agent:
     tool-capability-secret: ${AGENT_TOOL_CAPABILITY_SECRET:}
     response-timeout: ${AGENT_SERVICE_TIMEOUT:60s}
     fallback-enabled: ${AGENT_SERVICE_FALLBACK_ENABLED:true}
+    prompt-version: ${AGENT_PROMPT_VERSION:v2-grounding}
