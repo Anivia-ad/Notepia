@@ -1,16 +1,89 @@
 {
-	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
-		{
-			"path": "pages/index/index",
-			"style": {
-				"navigationBarTitleText": "uni-app"
-			}
-		}
-	],
-	"globalStyle": {
-		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "uni-app",
-		"navigationBarBackgroundColor": "#F8F8F8",
-		"backgroundColor": "#F8F8F8"
-	}
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^App(.*)": "@/components/App$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/courses/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 课程"
+      }
+    },
+    {
+      "path": "pages/notes/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 笔记"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 我的"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "subpackages/auth",
+      "pages": [
+        {
+          "path": "login",
+          "style": {
+            "navigationBarTitleText": "登录 Notepia"
+          }
+        }
+      ]
+    },
+    {
+      "root": "subpackages/note",
+      "pages": [
+        {
+          "path": "detail",
+          "style": {
+            "navigationBarTitleText": "笔记详情"
+          }
+        }
+      ]
+    },
+    {
+      "root": "subpackages/user",
+      "pages": [
+        {
+          "path": "profile-edit",
+          "style": {
+            "navigationBarTitleText": "资料与设置"
+          }
+        }
+      ]
+    }
+  ],
+  "tabBar": {
+    "color": "#87867f",
+    "selectedColor": "#c96442",
+    "backgroundColor": "#faf9f5",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/courses/index",
+        "text": "课程"
+      },
+      {
+        "pagePath": "pages/notes/index",
+        "text": "笔记"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Notepia",
+    "navigationBarBackgroundColor": "#f5f4ed",
+    "backgroundColor": "#f5f4ed"
+  }
 }

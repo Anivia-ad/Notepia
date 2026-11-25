@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
+import { onHide, onLaunch, onShow } from '@dcloudio/uni-app'
+
 onLaunch(() => {
-  console.log("App Launch");
-});
+  // 应用启动
+})
+
 onShow(() => {
-  console.log("App Show");
-});
+  // 应用切入前台
+})
+
 onHide(() => {
-  console.log("App Hide");
-});
+  // 应用切入后台
+})
 </script>
+
 <style></style>
