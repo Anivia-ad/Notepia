@@ -1,9 +1,15 @@
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 import { clearAuthSession, getStoredToken } from '@/utils/auth'
+import {
+  LOGIN_PAGE_URL,
+  buildAuthPageUrl,
+  getCurrentPageRedirectPath,
+  isAuthSubpackageRoute,
+} from '@/utils/authRedirect'
 
 export const AUTH_REDIRECT_FALLBACK_MS = 1500
-export const LOGIN_PAGE_URL = '/subpackages/auth/login'
+export { LOGIN_PAGE_URL }
 
 const STATUS_FALLBACK_MESSAGES: Record<number, string> = {
   502: '网关异常，请稍后重试',
@@ -173,15 +179,15 @@ export function extractErrorMessage(error: unknown): string {
   return '请求失败，请稍后重试'
 }
 
-function isAlreadyOnLoginPage(): boolean {
+function isAlreadyInAuthSubpackage(): boolean {
   if (typeof getCurrentPages !== 'function') {
     return false
   }
   try {
     const pages = getCurrentPages()
     const topPage = pages[pages.length - 1]
-    const route = typeof topPage?.route === 'string' ? topPage.route.replace(/^\/+/, '') : ''
-    return route === LOGIN_PAGE_URL.slice(1)
+    const route = typeof topPage?.route === 'string' ? topPage.route : ''
+    return isAuthSubpackageRoute(route)
   } catch {
     return false
   }
@@ -228,18 +234,23 @@ export function handleAuthErrorStatus(status: number): boolean {
         icon: 'none',
       })
 
-      if (isAlreadyOnLoginPage()) {
+      if (isAlreadyInAuthSubpackage()) {
         releaseLock()
         return true
       }
 
+      const currentRedirect = getCurrentPageRedirectPath()
+      const targetUrl = currentRedirect
+        ? buildAuthPageUrl(LOGIN_PAGE_URL, currentRedirect)
+        : LOGIN_PAGE_URL
+
       uni.navigateTo({
-        url: LOGIN_PAGE_URL,
+        url: targetUrl,
         success: releaseLock,
         fail: () => {
           try {
             uni.reLaunch({
-              url: LOGIN_PAGE_URL,
+              url: targetUrl,
               complete: releaseLock,
             })
           } catch {

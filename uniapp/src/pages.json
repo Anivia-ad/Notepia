@@ -39,6 +39,18 @@
           "style": {
             "navigationBarTitleText": "登录 Notepia"
           }
+        },
+        {
+          "path": "register",
+          "style": {
+            "navigationBarTitleText": "注册 Notepia"
+          }
+        },
+        {
+          "path": "reset-password",
+          "style": {
+            "navigationBarTitleText": "重置密码"
+          }
         }
       ]
     },

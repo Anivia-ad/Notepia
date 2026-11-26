@@ -18,6 +18,24 @@ export interface UniNavigateMockOptions {
   complete?: (res: { errMsg: string }) => void
 }
 
+export interface UniNavigateBackMockOptions {
+  delta?: number
+  success?: (res: { errMsg: string }) => void
+  fail?: (err: { errMsg: string }) => void
+  complete?: (res: { errMsg: string }) => void
+}
+
+export interface UniModalMockOptions {
+  title?: string
+  content?: string
+  showCancel?: boolean
+  confirmText?: string
+  cancelText?: string
+  success?: (res: { confirm: boolean; cancel: boolean }) => void
+  fail?: (err: { errMsg: string }) => void
+  complete?: (res: { errMsg: string }) => void
+}
+
 export interface UniToastMockOptions {
   title: string
   icon?: string
@@ -31,7 +49,10 @@ export interface UniMockController {
   removeStorageSync: ReturnType<typeof vi.fn<(key: string) => void>>
   clearStorageSync: ReturnType<typeof vi.fn<() => void>>
   showToast: ReturnType<typeof vi.fn<(options: UniToastMockOptions) => void>>
+  showModal: ReturnType<typeof vi.fn<(options: UniModalMockOptions) => void>>
   navigateTo: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
+  redirectTo: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
+  navigateBack: ReturnType<typeof vi.fn<(options?: UniNavigateBackMockOptions) => void>>
   switchTab: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   reLaunch: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   stopPullDownRefresh: ReturnType<typeof vi.fn<() => void>>
@@ -53,10 +74,24 @@ export function installUniMock(): UniMockController {
     storage.clear()
   })
   const showToast = vi.fn<(options: UniToastMockOptions) => void>()
+  const showModal = vi.fn<(options: UniModalMockOptions) => void>((options) => {
+    options.success?.({ confirm: false, cancel: true })
+    options.complete?.({ errMsg: 'showModal:ok' })
+  })
   const navigateTo = vi.fn<(options: UniNavigateMockOptions) => void>((options) => {
     const ok = { errMsg: 'navigateTo:ok' }
     options.success?.(ok)
     options.complete?.(ok)
+  })
+  const redirectTo = vi.fn<(options: UniNavigateMockOptions) => void>((options) => {
+    const ok = { errMsg: 'redirectTo:ok' }
+    options.success?.(ok)
+    options.complete?.(ok)
+  })
+  const navigateBack = vi.fn<(options?: UniNavigateBackMockOptions) => void>((options) => {
+    const ok = { errMsg: 'navigateBack:ok' }
+    options?.success?.(ok)
+    options?.complete?.(ok)
   })
   const switchTab = vi.fn<(options: UniNavigateMockOptions) => void>((options) => {
     const ok = { errMsg: 'switchTab:ok' }
@@ -77,7 +112,10 @@ export function installUniMock(): UniMockController {
     removeStorageSync,
     clearStorageSync,
     showToast,
+    showModal,
     navigateTo,
+    redirectTo,
+    navigateBack,
     switchTab,
     reLaunch,
     stopPullDownRefresh,
@@ -97,7 +135,10 @@ export function installUniMock(): UniMockController {
     removeStorageSync,
     clearStorageSync,
     showToast,
+    showModal,
     navigateTo,
+    redirectTo,
+    navigateBack,
     switchTab,
     reLaunch,
     stopPullDownRefresh,
@@ -109,7 +150,10 @@ export function installUniMock(): UniMockController {
       removeStorageSync.mockClear()
       clearStorageSync.mockClear()
       showToast.mockClear()
+      showModal.mockClear()
       navigateTo.mockClear()
+      redirectTo.mockClear()
+      navigateBack.mockClear()
       switchTab.mockClear()
       reLaunch.mockClear()
       stopPullDownRefresh.mockClear()

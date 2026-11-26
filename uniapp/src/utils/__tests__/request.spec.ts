@@ -321,6 +321,31 @@ describe('uniapp request primitives and client', () => {
       authStore.setLoginUser(sampleUser)
       await expect(get('/user/profile')).rejects.toThrow('登录已过期，请重新登录')
       expect(uniMock.navigateTo).toHaveBeenCalledTimes(1)
+
+      // 位于任意认证分包子页面（如 register）时同样不重复压栈跳转
+      Object.defineProperty(globalThis, 'getCurrentPages', {
+        value: () => [{ route: 'subpackages/auth/register' }],
+        writable: true,
+        configurable: true,
+      })
+      authStore.setLoginUser(sampleUser)
+      await expect(get('/user/profile')).rejects.toThrow('登录已过期，请重新登录')
+      expect(uniMock.navigateTo).toHaveBeenCalledTimes(1)
+
+      vi.runAllTimers()
+
+      // 位于普通业务页时，401 携带当前页安全 redirect 跳转登录页
+      Object.defineProperty(globalThis, 'getCurrentPages', {
+        value: () => [{ route: 'subpackages/note/detail', options: { id: '42' } }],
+        writable: true,
+        configurable: true,
+      })
+      authStore.setLoginUser(sampleUser)
+      await expect(get('/user/profile')).rejects.toThrow('登录已过期，请重新登录')
+      expect(uniMock.navigateTo).toHaveBeenCalledTimes(2)
+      expect(uniMock.navigateTo.mock.calls[1]?.[0].url).toBe(
+        '/subpackages/auth/login?redirect=%2Fsubpackages%2Fnote%2Fdetail%3Fid%3D42',
+      )
     } finally {
       Object.defineProperty(globalThis, 'getCurrentPages', {
         value: originalGetCurrentPages,
@@ -367,6 +392,35 @@ describe('uniapp request primitives and client', () => {
     vi.advanceTimersByTime(AUTH_REDIRECT_FALLBACK_MS)
     await expect(get('/user/profile')).rejects.toThrow('登录已过期，请重新登录')
     expect(uniMock.navigateTo).toHaveBeenCalledTimes(3)
+
+    vi.runAllTimers()
+
+    // 非认证页触发 401 且 navigateTo 失败时，reLaunch 仍携带当前页安全 redirect
+    const originalGetCurrentPages = (globalThis as { getCurrentPages?: unknown }).getCurrentPages
+    Object.defineProperty(globalThis, 'getCurrentPages', {
+      value: () => [{ route: 'subpackages/note/detail', options: { id: '88' } }],
+      writable: true,
+      configurable: true,
+    })
+    try {
+      uniMock.navigateTo.mockImplementationOnce((options) => {
+        const failRes = { errMsg: 'navigateTo:fail page stack limit' }
+        options.fail?.(failRes)
+        options.complete?.(failRes)
+      })
+      authStore.setLoginUser(sampleUser)
+      await expect(get('/user/profile')).rejects.toThrow('登录已过期，请重新登录')
+      expect(uniMock.reLaunch).toHaveBeenCalledTimes(2)
+      expect(uniMock.reLaunch.mock.calls[1]?.[0].url).toBe(
+        '/subpackages/auth/login?redirect=%2Fsubpackages%2Fnote%2Fdetail%3Fid%3D88',
+      )
+    } finally {
+      Object.defineProperty(globalThis, 'getCurrentPages', {
+        value: originalGetCurrentPages,
+        writable: true,
+        configurable: true,
+      })
+    }
   })
 
   it('handles HTTP 403 without clearing auth session or redirecting', async () => {
