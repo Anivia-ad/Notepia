@@ -32,7 +32,9 @@ export interface UniMockController {
   clearStorageSync: ReturnType<typeof vi.fn<() => void>>
   showToast: ReturnType<typeof vi.fn<(options: UniToastMockOptions) => void>>
   navigateTo: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
+  switchTab: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   reLaunch: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
+  stopPullDownRefresh: ReturnType<typeof vi.fn<() => void>>
   reset: () => void
 }
 
@@ -56,11 +58,17 @@ export function installUniMock(): UniMockController {
     options.success?.(ok)
     options.complete?.(ok)
   })
+  const switchTab = vi.fn<(options: UniNavigateMockOptions) => void>((options) => {
+    const ok = { errMsg: 'switchTab:ok' }
+    options.success?.(ok)
+    options.complete?.(ok)
+  })
   const reLaunch = vi.fn<(options: UniNavigateMockOptions) => void>((options) => {
     const ok = { errMsg: 'reLaunch:ok' }
     options.success?.(ok)
     options.complete?.(ok)
   })
+  const stopPullDownRefresh = vi.fn<() => void>()
 
   const uniStub = {
     request,
@@ -70,7 +78,9 @@ export function installUniMock(): UniMockController {
     clearStorageSync,
     showToast,
     navigateTo,
+    switchTab,
     reLaunch,
+    stopPullDownRefresh,
   }
 
   Object.defineProperty(globalThis, 'uni', {
@@ -88,7 +98,9 @@ export function installUniMock(): UniMockController {
     clearStorageSync,
     showToast,
     navigateTo,
+    switchTab,
     reLaunch,
+    stopPullDownRefresh,
     reset() {
       storage.clear()
       request.mockReset()
@@ -98,7 +110,9 @@ export function installUniMock(): UniMockController {
       clearStorageSync.mockClear()
       showToast.mockClear()
       navigateTo.mockClear()
+      switchTab.mockClear()
       reLaunch.mockClear()
+      stopPullDownRefresh.mockClear()
     },
   }
 }

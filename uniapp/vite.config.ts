@@ -6,7 +6,9 @@ import { defineConfig } from 'vite'
 import { UnifiedViteWeappTailwindcssPlugin } from 'weapp-tailwindcss/vite'
 
 export default defineConfig(() => {
-  const isH5OrApp = ['h5', 'app', 'app-plus'].includes(process.env.UNI_PLATFORM ?? '')
+  const platform = process.env.UNI_PLATFORM ?? ''
+  const isH5OrApp = ['h5', 'app', 'app-plus'].includes(platform)
+  const isH5 = platform === 'h5'
 
   return {
     css: {
@@ -26,5 +28,17 @@ export default defineConfig(() => {
         rem2rpx: true,
       }),
     ],
+    ...(isH5
+      ? {
+          server: {
+            proxy: {
+              '/api': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+              },
+            },
+          },
+        }
+      : {}),
   }
 })

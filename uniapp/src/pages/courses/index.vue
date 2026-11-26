@@ -2,60 +2,87 @@
   <view class="min-h-screen bg-canvas px-4 pb-[env(safe-area-inset-bottom)] pt-4 text-ink">
     <view class="flex flex-col gap-4 pb-6">
       <view class="flex flex-col gap-1.5">
-        <AppTag variant="sand" size="sm" custom-class="self-start"> Notepia 校园笔记社区 </AppTag>
-        <text class="text-xl font-medium text-ink">暖羊皮纸设计底座冒烟页</text>
+        <AppTag variant="sand" size="sm" custom-class="self-start">Notepia · 课程广场</AppTag>
+        <text class="text-xl font-medium text-ink">探索校园课程笔记</text>
         <text class="text-sm leading-relaxed text-muted">
-          主包与分包路由、Tailwind 语义 Token、virtualHost 原子组件及请求原语已完成初始化。
+          选择任意课程，匿名浏览同学分享的 Markdown 学习资料。
+        </text>
+        <text v-if="initialized && courses.length > 0" class="text-xs text-subtle">
+          共 {{ courses.length }} 门课程
         </text>
       </view>
 
-      <AppCard padding="md" :elevated="true">
-        <view class="flex flex-col gap-3">
+      <view v-if="loading && courses.length === 0" class="flex flex-col gap-3">
+        <view
+          v-for="item in SKELETON_COUNT"
+          :key="item"
+          class="flex min-h-[144rpx] flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-4"
+        >
+          <view class="h-5 w-3/4 rounded-md bg-surface-sand" />
           <view class="flex flex-row items-center justify-between gap-2">
-            <text class="text-base font-medium text-ink">高等数学（上）</text>
-            <AppTag variant="brand" size="sm">主包 TabBar</AppTag>
-          </view>
-          <text class="text-sm leading-relaxed text-muted">
-            当前页面画布采用羊皮纸 #f5f4ed，卡片采用象牙白 #faf9f5，品牌行动色为陶土棕 #c96442。
-          </text>
-          <view class="flex flex-row items-center gap-3 pt-1">
-            <AppButton variant="primary" size="md" custom-class="flex-1" @click="goToAuthLogin">
-              体验登录分包
-            </AppButton>
-            <AppButton variant="secondary" size="md" custom-class="flex-1" @click="showSmokeToast">
-              校验视觉交互
-            </AppButton>
+            <view class="h-6 w-24 rounded-full bg-surface-sand" />
+            <view class="h-4 w-16 rounded-md bg-surface-sand" />
           </view>
         </view>
-      </AppCard>
+      </view>
 
       <AppEmptyState
-        title="课程列表将在 Story 10.2 接入"
-        description="后续将直接复用 GET /api/course，支持匿名浏览与课程筛选。"
-        action-text="前往笔记详情占位页"
-        @action="goToNoteDetail"
+        v-else-if="errorMessage && courses.length === 0"
+        title="课程加载失败"
+        :description="errorMessage"
+        action-text="重新加载"
+        @action="loadCourses()"
       />
+
+      <AppEmptyState
+        v-else-if="initialized && !loading && courses.length === 0"
+        title="暂无课程"
+        description="当前还没有公开课程，请下拉刷新或稍后再试。"
+        action-text="重新加载"
+        @action="loadCourses()"
+      />
+
+      <view v-else class="flex flex-col gap-3">
+        <CourseCard
+          v-for="course in courses"
+          :key="course.id"
+          :course="course"
+          @select="handleSelectCourse"
+        />
+      </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-function goToAuthLogin(): void {
-  uni.navigateTo({
-    url: '/subpackages/auth/login',
-  })
-}
+import { onLoad, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
+import AppEmptyState from '@/components/AppEmptyState.vue'
+import AppTag from '@/components/AppTag.vue'
+import CourseCard from '@/components/CourseCard.vue'
+import { useCoursesPage } from '@/composables/useCoursesPage'
 
-function goToNoteDetail(): void {
-  uni.navigateTo({
-    url: '/subpackages/note/detail?id=1',
-  })
-}
+const SKELETON_COUNT = 4
 
-function showSmokeToast(): void {
-  uni.showToast({
-    title: '语义 Token 与 virtualHost 布局正常',
-    icon: 'none',
-  })
-}
+const {
+  courses,
+  loading,
+  errorMessage,
+  initialized,
+  loadCourses,
+  handleShow,
+  handlePullDownRefresh,
+  handleSelectCourse,
+} = useCoursesPage()
+
+onLoad(() => {
+  void loadCourses()
+})
+
+onShow(() => {
+  handleShow()
+})
+
+onPullDownRefresh(() => {
+  return handlePullDownRefresh()
+})
 </script>

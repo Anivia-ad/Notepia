@@ -1,0 +1,347 @@
+import { effectScope } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useCoursesPage } from '@/composables/useCoursesPage'
+import { formatLoadMoreRetryText, useNotesPage } from '@/composables/useNotesPage'
+import { useNoteFilterStore } from '@/stores/noteFilter'
+import { installUniMock, type UniMockController } from '@/test/uniMock'
+import type { Course } from '@/types/course'
+import { resetNavigationLock } from '@/utils/navigation'
+
+const sampleCourses: Course[] = [
+  {
+    id: 5,
+    name: '操作系统',
+    department: '计算机学院',
+    createTime: '2026-05-01 10:00:00',
+    updateTime: '2026-05-01 10:00:00',
+  },
+]
+
+describe('useCoursesPage and useNotesPage orchestration', () => {
+  let uniMock: UniMockController
+
+  beforeEach(() => {
+    uniMock = installUniMock()
+    setActivePinia(createPinia())
+    resetNavigationLock()
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    resetNavigationLock()
+    vi.useRealTimers()
+  })
+
+  it('courses page hands off selected course to notes page, clears search, and rolls back on switchTab failure', async () => {
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: sampleCourses },
+        })
+        return
+      }
+
+      if (options.url.startsWith('/api/note/search')) {
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: {
+              total: 1,
+              rows: [
+                {
+                  id: 201,
+                  title: '搜索命中笔记',
+                  content: '正文内容',
+                  courseId: 5,
+                  courseName: '操作系统',
+                  userId: 1,
+                  username: 'alice',
+                  viewCount: 3,
+                  createTime: '2026-05-10 10:00:00',
+                },
+              ],
+            },
+          },
+        })
+        return
+      }
+
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            total: 1,
+            rows: [
+              {
+                id: 11,
+                title: '进程调度实验',
+                courseId: 5,
+                courseName: '操作系统',
+                userId: 2,
+                username: 'bob',
+                nickname: '鲍同学',
+                viewCount: 18,
+                createTime: '2026-05-12 09:30:00',
+              },
+            ],
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const coursesPage = scope.run(() => useCoursesPage())!
+    const notesPage = scope.run(() => useNotesPage())!
+    const filterStore = useNoteFilterStore()
+
+    await coursesPage.loadCourses()
+    expect(coursesPage.courses.value).toHaveLength(1)
+
+    // 非法课程 ID 禁止切换 Tab
+    expect(coursesPage.handleSelectCourse({ ...sampleCourses[0]!, id: 0 })).toBe(false)
+    expect(uniMock.switchTab).not.toHaveBeenCalled()
+
+    // switchTab 失败时回滚 pendingCourseId
+    uniMock.switchTab.mockImplementationOnce((opts) => {
+      opts.fail?.({ errMsg: 'switchTab:fail' })
+    })
+    coursesPage.handleSelectCourse(sampleCourses[0]!)
+    expect(filterStore.pendingCourseId).toBeUndefined()
+
+    // 正常点击课程并切 Tab：笔记页消费 pendingCourseId 并清空原有搜索
+    notesPage.keyword.value = '进程'
+    await vi.advanceTimersByTimeAsync(350)
+    expect(notesPage.isSearchActive.value).toBe(true)
+
+    coursesPage.handleSelectCourse(sampleCourses[0]!)
+    expect(uniMock.switchTab).toHaveBeenCalledTimes(2)
+    expect(filterStore.pendingCourseId).toBe(5)
+
+    notesPage.handleShow()
+    await vi.runAllTicks()
+    await Promise.resolve()
+
+    expect(notesPage.isSearchActive.value).toBe(false)
+    expect(notesPage.selectedCourseId.value).toBe(5)
+    expect(notesPage.activeCourseName.value).toBe('操作系统')
+    expect(notesPage.scrollIntoCourseId.value).toBe('course-pill-5')
+    expect(
+      uniMock.request.mock.calls.some(
+        ([req]) => req.url === '/api/note?page=1&pageSize=10&courseId=5',
+      ),
+    ).toBe(true)
+
+    scope.stop()
+  })
+
+  it('refreshes regular list when notesDirty was consumed in search mode and search is later cleared', async () => {
+    let listFetchCount = 0
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: sampleCourses },
+        })
+        return
+      }
+
+      if (options.url.startsWith('/api/note/search')) {
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: { total: 0, rows: [] },
+          },
+        })
+        return
+      }
+
+      listFetchCount += 1
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            total: 1,
+            rows: [
+              {
+                id: listFetchCount,
+                title: `第${listFetchCount}次拉取`,
+                courseId: 5,
+                courseName: '操作系统',
+                userId: 1,
+                username: 'alice',
+                viewCount: 1,
+                createTime: '2026-05-12 09:30:00',
+              },
+            ],
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const notesPage = scope.run(() => useNotesPage())!
+    const filterStore = useNoteFilterStore()
+
+    notesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.noteItems.value[0]?.title).toBe('第1次拉取')
+
+    notesPage.handleSearchSubmit('死锁')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.isSearchActive.value).toBe(true)
+
+    filterStore.markNotesDirty()
+    notesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.regularListStale.value).toBe(true)
+
+    notesPage.handleClearSearch()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.regularListStale.value).toBe(false)
+    expect(notesPage.noteItems.value[0]?.title).toBe('第2次拉取')
+
+    scope.stop()
+  })
+
+  it('always stops pullDownRefresh in finally, shows toast when refresh fails on populated list, and gates failed reachBottom', async () => {
+    let failNotes = false
+    let failSearch = false
+    let failCourses = false
+
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        if (failCourses) {
+          options.fail?.({ errMsg: 'request:fail timeout' })
+          return
+        }
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: sampleCourses },
+        })
+        return
+      }
+
+      if (options.url.startsWith('/api/note/search')) {
+        if (failSearch) {
+          options.fail?.({ errMsg: 'request:fail timeout' })
+          return
+        }
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: {
+              total: 1,
+              rows: [
+                {
+                  id: 300,
+                  title: '搜索结果',
+                  content: '内容',
+                  courseId: 5,
+                  courseName: '操作系统',
+                  userId: 1,
+                  username: 'alice',
+                  viewCount: 5,
+                  createTime: '2026-05-12 09:30:00',
+                },
+              ],
+            },
+          },
+        })
+        return
+      }
+
+      if (failNotes) {
+        options.fail?.({ errMsg: 'request:fail timeout' })
+        return
+      }
+
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            total: 25,
+            rows: [
+              {
+                id: 1,
+                title: '常规笔记',
+                courseId: 5,
+                courseName: '操作系统',
+                userId: 1,
+                username: 'alice',
+                viewCount: 5,
+                createTime: '2026-05-12 09:30:00',
+              },
+            ],
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const coursesPage = scope.run(() => useCoursesPage())!
+    const notesPage = scope.run(() => useNotesPage())!
+
+    await coursesPage.loadCourses()
+    failCourses = true
+    await coursesPage.handlePullDownRefresh()
+    expect(uniMock.stopPullDownRefresh).toHaveBeenCalledTimes(1)
+
+    notesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.noteItems.value).toHaveLength(1)
+
+    // 有数据时下拉刷新失败，提示 toast 且停止刷新动画
+    uniMock.showToast.mockClear()
+    failNotes = true
+    await notesPage.handlePullDownRefresh()
+    expect(uniMock.stopPullDownRefresh).toHaveBeenCalledTimes(2)
+    expect(uniMock.showToast).toHaveBeenCalledWith({
+      title: '请求超时，请稍后重试',
+      icon: 'none',
+    })
+
+    // 触底加载失败后，再次滚动触底不重复请求，直到点击重试
+    const callsBeforeReach = uniMock.request.mock.calls.length
+    notesPage.handleReachBottom()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.noteLoadMoreError.value).toBe('请求超时，请稍后重试')
+    expect(formatLoadMoreRetryText(notesPage.noteLoadMoreError.value)).toBe(
+      '请求超时，请稍后重试，点击重试',
+    )
+    expect(uniMock.request.mock.calls.length).toBe(callsBeforeReach + 1)
+
+    notesPage.handleReachBottom()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(uniMock.request.mock.calls.length).toBe(callsBeforeReach + 1)
+
+    // 搜索态下下拉刷新失败也必调 stopPullDownRefresh 并提示 toast
+    notesPage.handleSearchSubmit('搜索')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.searchResults.value).toHaveLength(1)
+
+    uniMock.showToast.mockClear()
+    failSearch = true
+    await notesPage.handlePullDownRefresh()
+    expect(uniMock.stopPullDownRefresh).toHaveBeenCalledTimes(3)
+    expect(uniMock.showToast).toHaveBeenCalledWith({
+      title: '请求超时，请稍后重试',
+      icon: 'none',
+    })
+
+    scope.stop()
+  })
+})
