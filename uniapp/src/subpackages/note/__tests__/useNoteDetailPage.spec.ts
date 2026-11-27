@@ -452,7 +452,7 @@ describe('useNoteDetailPage', () => {
     })
   })
 
-  it('rejects non-author handleEditNoteTap and shows author toast when unlocked', async () => {
+  it('rejects non-author handleEditNoteTap and navigates author to editor?id=42 when unlocked', async () => {
     uniMock.request.mockImplementation((options) => {
       if (options.url === '/api/note/42') {
         options.success?.({ statusCode: 200, data: { code: 1, message: 'ok', data: SAMPLE_NOTE } })
@@ -479,6 +479,7 @@ describe('useNoteDetailPage', () => {
       nickname: '其他同学',
     })
     page.handleEditNoteTap()
+    expect(uniMock.navigateTo).not.toHaveBeenCalled()
     expect(uniMock.showToast).not.toHaveBeenCalled()
 
     authStore.setLoginUser({
@@ -491,11 +492,13 @@ describe('useNoteDetailPage', () => {
       nickname: '陈远',
     })
     page.handleEditNoteTap()
-    expect(uniMock.showToast).toHaveBeenCalledTimes(1)
-    expect(uniMock.showToast).toHaveBeenCalledWith({
-      title: '笔记编辑功能即将上线',
-      icon: 'none',
-    })
+    expect(uniMock.navigateTo).toHaveBeenCalledTimes(1)
+    expect(uniMock.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/subpackages/note/editor?id=42',
+      }),
+    )
+    expect(uniMock.showToast).not.toHaveBeenCalled()
   })
 
   it('hydrates login and logout state from storage on handleShow()', async () => {

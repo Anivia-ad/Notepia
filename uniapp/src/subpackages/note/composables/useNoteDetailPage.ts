@@ -6,7 +6,7 @@ import type { CommentItem } from '@/types/comment'
 import type { NoteDetail } from '@/types/note'
 import { LOGIN_PAGE_URL, buildAuthPageUrl, getCurrentPageRedirectPath } from '@/utils/authRedirect'
 import { formatAuthorName, formatCompactNumber } from '@/utils/format'
-import { switchToNotesTab } from '@/utils/navigation'
+import { buildNoteEditorUrl, isValidPositiveId, switchToNotesTab } from '@/utils/navigation'
 import {
   COMMENT_MAX_LENGTH,
   getCommentDraftLength,
@@ -490,13 +490,26 @@ export function useNoteDetailPage() {
   }
 
   function handleEditNoteTap(): void {
-    if (!canShowEditAction.value || !acquireActionLock()) {
+    const targetId = noteId.value
+    if (!canShowEditAction.value || !isValidPositiveId(targetId) || !acquireActionLock()) {
       return
     }
-    uni.showToast({
-      title: '笔记编辑功能即将上线',
-      icon: 'none',
-    })
+    try {
+      uni.navigateTo({
+        url: buildNoteEditorUrl({ id: targetId }),
+        fail: () => {
+          uni.showToast({
+            title: '暂时无法打开编辑页，请稍后重试',
+            icon: 'none',
+          })
+        },
+      })
+    } catch {
+      uni.showToast({
+        title: '暂时无法打开编辑页，请稍后重试',
+        icon: 'none',
+      })
+    }
   }
 
   function handleUnload(): void {

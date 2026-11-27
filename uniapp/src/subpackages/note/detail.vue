@@ -81,7 +81,7 @@
             class="flex flex-row flex-wrap items-center gap-3 border-t border-line pt-3"
           >
             <AppButton
-              variant="secondary"
+              variant="surface"
               size="md"
               custom-class="flex-1 min-w-[240rpx]"
               @click="handleAiAssistantTap"
@@ -90,12 +90,12 @@
             </AppButton>
             <AppButton
               v-if="canShowEditAction"
-              variant="surface"
+              variant="secondary"
               size="md"
               custom-class="shrink-0"
               @click="handleEditNoteTap"
             >
-              编辑笔记 · 即将上线
+              编辑笔记
             </AppButton>
           </view>
 

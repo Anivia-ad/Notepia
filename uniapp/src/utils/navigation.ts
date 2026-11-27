@@ -1,4 +1,5 @@
 export const NOTE_DETAIL_PAGE_URL = '/subpackages/note/detail'
+export const NOTE_EDITOR_PAGE_URL = '/subpackages/note/editor'
 export const NOTES_TAB_URL = '/pages/notes/index'
 export const NAVIGATE_LOCK_FALLBACK_MS = 1000
 
@@ -23,15 +24,20 @@ export function isValidPositiveId(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 }
 
-export function navigateToNoteDetail(noteId: number): boolean {
-  if (!isValidPositiveId(noteId)) {
-    uni.showToast({
-      title: '笔记编号无效',
-      icon: 'none',
-    })
-    return false
+export function buildNoteEditorUrl(options?: {
+  id?: number | null
+  courseId?: number | null
+}): string {
+  if (isValidPositiveId(options?.id)) {
+    return `${NOTE_EDITOR_PAGE_URL}?id=${options.id}`
   }
+  if (isValidPositiveId(options?.courseId)) {
+    return `${NOTE_EDITOR_PAGE_URL}?courseId=${options.courseId}`
+  }
+  return NOTE_EDITOR_PAGE_URL
+}
 
+function navigateWithDetailLock(url: string, errorToast: string): boolean {
   if (isNavigatingToDetail) {
     return false
   }
@@ -53,11 +59,11 @@ export function navigateToNoteDetail(noteId: number): boolean {
 
   try {
     uni.navigateTo({
-      url: `${NOTE_DETAIL_PAGE_URL}?id=${noteId}`,
+      url,
       fail: () => {
         releaseLock()
         uni.showToast({
-          title: '暂时无法打开笔记详情，请稍后重试',
+          title: errorToast,
           icon: 'none',
         })
       },
@@ -67,11 +73,41 @@ export function navigateToNoteDetail(noteId: number): boolean {
   } catch {
     releaseLock()
     uni.showToast({
-      title: '暂时无法打开笔记详情，请稍后重试',
+      title: errorToast,
       icon: 'none',
     })
     return false
   }
+}
+
+export function navigateToNoteDetail(noteId: number): boolean {
+  if (!isValidPositiveId(noteId)) {
+    uni.showToast({
+      title: '笔记编号无效',
+      icon: 'none',
+    })
+    return false
+  }
+
+  return navigateWithDetailLock(
+    `${NOTE_DETAIL_PAGE_URL}?id=${noteId}`,
+    '暂时无法打开笔记详情，请稍后重试',
+  )
+}
+
+export function navigateToNoteEditor(options?: {
+  id?: number | null
+  courseId?: number | null
+}): boolean {
+  if (options?.id !== undefined && options.id !== null && !isValidPositiveId(options.id)) {
+    uni.showToast({
+      title: '笔记编号无效',
+      icon: 'none',
+    })
+    return false
+  }
+
+  return navigateWithDetailLock(buildNoteEditorUrl(options), '暂时无法打开笔记编辑页，请稍后重试')
 }
 
 export function switchToNotesTab(options?: { onFail?: () => void }): boolean {

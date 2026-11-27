@@ -18,3 +18,15 @@ export interface NoteDetail extends NoteListItem {
 export interface NoteSearchItem extends NoteListItem {
   content: string
 }
+
+export interface NoteCreateRequest {
+  title: string
+  content: string
+  courseId: number
+}
+
+export interface NoteCreateResponse {
+  id: number
+}
+
+export type NoteUpdateRequest = NoteCreateRequest

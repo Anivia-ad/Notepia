@@ -42,6 +42,44 @@ export interface UniToastMockOptions {
   icon?: string
 }
 
+export interface UniChooseMessageFileItem {
+  name: string
+  path: string
+  size: number
+  time?: number
+  type?: 'video' | 'image' | 'file'
+}
+
+export interface UniChooseMessageFileMockOptions {
+  count: number
+  type?: 'all' | 'video' | 'image' | 'file'
+  extension?: string[]
+  success?: (res: { tempFiles: UniChooseMessageFileItem[]; errMsg?: string }) => void
+  fail?: (err: { errMsg?: string }) => void
+  complete?: (res: { errMsg?: string }) => void
+}
+
+export interface UniChooseFileMockOptions {
+  count?: number
+  type?: 'image' | 'video' | 'all'
+  extension?: string[]
+  success?: (res: { tempFilePaths?: string | string[]; tempFiles: unknown }) => void
+  fail?: (err: { errMsg?: string }) => void
+  complete?: (res: { errMsg?: string }) => void
+}
+
+export interface UniReadFileMockOptions {
+  filePath: string
+  encoding?: string
+  success?: (res: { data: string | ArrayBuffer }) => void
+  fail?: (err: { errMsg?: string }) => void
+  complete?: (res: { errMsg?: string }) => void
+}
+
+export interface UniNavigationBarTitleMockOptions {
+  title: string
+}
+
 export interface UniMockController {
   storage: Map<string, string>
   request: ReturnType<typeof vi.fn<(options: UniRequestMockOptions) => void>>
@@ -59,6 +97,18 @@ export interface UniMockController {
   stopPullDownRefresh: ReturnType<typeof vi.fn<() => void>>
   getSystemInfoSync: ReturnType<typeof vi.fn<() => { windowWidth: number; system: string }>>
   canIUse: ReturnType<typeof vi.fn<(schema: string) => boolean>>
+  hideKeyboard: ReturnType<typeof vi.fn<() => void>>
+  setNavigationBarTitle: ReturnType<
+    typeof vi.fn<(options: UniNavigationBarTitleMockOptions) => void>
+  >
+  chooseMessageFile: ReturnType<typeof vi.fn<(options: UniChooseMessageFileMockOptions) => void>>
+  chooseFile: ReturnType<typeof vi.fn<(options: UniChooseFileMockOptions) => void>>
+  readFile: ReturnType<typeof vi.fn<(options: UniReadFileMockOptions) => void>>
+  getFileSystemManager: ReturnType<
+    typeof vi.fn<
+      () => { readFile: ReturnType<typeof vi.fn<(options: UniReadFileMockOptions) => void>> }
+    >
+  >
   reset: () => void
 }
 
@@ -112,6 +162,14 @@ export function installUniMock(): UniMockController {
     system: 'iOS 17.0',
   }))
   const canIUse = vi.fn<(schema: string) => boolean>(() => false)
+  const hideKeyboard = vi.fn<() => void>()
+  const setNavigationBarTitle = vi.fn<(options: UniNavigationBarTitleMockOptions) => void>()
+  const chooseMessageFile = vi.fn<(options: UniChooseMessageFileMockOptions) => void>()
+  const chooseFile = vi.fn<(options: UniChooseFileMockOptions) => void>()
+  const readFile = vi.fn<(options: UniReadFileMockOptions) => void>()
+  const getFileSystemManager = vi.fn(() => ({
+    readFile,
+  }))
 
   const uniStub = {
     request,
@@ -129,6 +187,11 @@ export function installUniMock(): UniMockController {
     stopPullDownRefresh,
     getSystemInfoSync,
     canIUse,
+    hideKeyboard,
+    setNavigationBarTitle,
+    chooseMessageFile,
+    chooseFile,
+    getFileSystemManager,
   }
 
   Object.defineProperty(globalThis, 'uni', {
@@ -154,6 +217,12 @@ export function installUniMock(): UniMockController {
     stopPullDownRefresh,
     getSystemInfoSync,
     canIUse,
+    hideKeyboard,
+    setNavigationBarTitle,
+    chooseMessageFile,
+    chooseFile,
+    readFile,
+    getFileSystemManager,
     reset() {
       storage.clear()
       request.mockReset()
@@ -171,6 +240,12 @@ export function installUniMock(): UniMockController {
       stopPullDownRefresh.mockClear()
       getSystemInfoSync.mockClear()
       canIUse.mockClear()
+      hideKeyboard.mockClear()
+      setNavigationBarTitle.mockClear()
+      chooseMessageFile.mockReset()
+      chooseFile.mockReset()
+      readFile.mockReset()
+      getFileSystemManager.mockClear()
     },
   }
 }

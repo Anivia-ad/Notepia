@@ -1,9 +1,16 @@
 <template>
   <view class="min-h-screen bg-canvas px-4 pb-[env(safe-area-inset-bottom)] pt-4 text-ink">
     <view class="flex flex-col gap-4 pb-6">
-      <view class="flex flex-col gap-1">
-        <AppTag variant="sand" size="sm" custom-class="self-start">Notepia · 笔记广场</AppTag>
-        <text class="text-xl font-medium text-ink">校园 Markdown 笔记</text>
+      <view class="flex flex-col gap-1.5">
+        <view class="flex flex-row items-center justify-between gap-3">
+          <view class="flex min-w-0 flex-col gap-1">
+            <AppTag variant="sand" size="sm" custom-class="self-start">Notepia · 笔记广场</AppTag>
+            <text class="text-xl font-medium text-ink">校园 Markdown 笔记</text>
+          </view>
+          <AppButton variant="primary" size="sm" custom-class="shrink-0" @click="handlePublishNote">
+            发布笔记
+          </AppButton>
+        </view>
         <text class="text-sm leading-relaxed text-muted">
           按课程浏览学习资料，或输入关键词全文检索笔记内容。
         </text>
@@ -263,6 +270,7 @@ const {
   handleSearchSubmit,
   handleClearSearch,
   handleOpenNoteDetail,
+  handlePublishNote,
   handleShow,
   handlePullDownRefresh,
   handleReachBottom,

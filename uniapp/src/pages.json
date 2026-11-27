@@ -62,6 +62,13 @@
           "style": {
             "navigationBarTitleText": "笔记详情"
           }
+        },
+        {
+          "path": "editor",
+          "style": {
+            "navigationBarTitleText": "发布笔记",
+            "enablePullDownRefresh": false
+          }
         }
       ]
     },

@@ -3,10 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCoursesPage } from '@/composables/useCoursesPage'
 import { formatLoadMoreRetryText, useNotesPage } from '@/composables/useNotesPage'
+import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import { installUniMock, type UniMockController } from '@/test/uniMock'
 import type { Course } from '@/types/course'
-import { resetNavigationLock } from '@/utils/navigation'
+import { buildNoteEditorUrl, navigateToNoteEditor, resetNavigationLock } from '@/utils/navigation'
 
 const sampleCourses: Course[] = [
   {
@@ -343,5 +344,112 @@ describe('useCoursesPage and useNotesPage orchestration', () => {
     })
 
     scope.stop()
+  })
+
+  it('handles publish entry on notes plaza for anonymous modal/rollback and logged-in courseId forwarding', async () => {
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: sampleCourses },
+        })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: { code: 1, message: 'ok', data: { total: 0, rows: [] } },
+      })
+    })
+
+    const scope = effectScope()
+    const authStore = useAuthStore()
+    const notesPage = scope.run(() => useNotesPage())!
+
+    notesPage.handleSelectCourse(5, '操作系统')
+    await vi.advanceTimersByTimeAsync(10)
+
+    // 匿名取消留在广场
+    uniMock.showModal.mockImplementationOnce((options) => {
+      expect(options.confirmColor).toBe('#c96442')
+      options.success?.({ confirm: false, cancel: true })
+    })
+    expect(notesPage.handlePublishNote()).toBe(false)
+    expect(uniMock.navigateTo).not.toHaveBeenCalled()
+    expect(authStore.pendingRedirect).toBe('')
+
+    // 匿名确认但 navigateTo 失败时清空 pendingRedirect
+    uniMock.showModal.mockImplementationOnce((options) => {
+      options.success?.({ confirm: true, cancel: false })
+    })
+    uniMock.navigateTo.mockImplementationOnce((options) => {
+      options.fail?.({ errMsg: 'navigateTo:fail' })
+    })
+    notesPage.handlePublishNote()
+    expect(authStore.pendingRedirect).toBe('')
+
+    // 匿名确认成功写入 pendingRedirect 并带 courseId=5 跳转登录
+    uniMock.showModal.mockImplementationOnce((options) => {
+      options.success?.({ confirm: true, cancel: false })
+    })
+    notesPage.handlePublishNote()
+    expect(authStore.pendingRedirect).toBe('/subpackages/note/editor?courseId=5')
+    expect(uniMock.navigateTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: '/subpackages/auth/login?redirect=%2Fsubpackages%2Fnote%2Feditor%3FcourseId%3D5',
+      }),
+    )
+
+    // 已登录在常规选课列表直接带 courseId=5 跳编辑器；搜索态不带 courseId
+    authStore.setLoginUser({
+      token: 'jwt-linxi',
+      userId: 9,
+      username: 'linxi',
+      email: 'linxi@campus.edu',
+      role: 0,
+      avatar: null,
+      nickname: '林溪',
+    })
+    expect(notesPage.handlePublishNote()).toBe(true)
+    expect(uniMock.navigateTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: '/subpackages/note/editor?courseId=5' }),
+    )
+
+    notesPage.handleSearchSubmit('调度')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.handlePublishNote()).toBe(true)
+    expect(uniMock.navigateTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: '/subpackages/note/editor' }),
+    )
+
+    scope.stop()
+  })
+
+  it('covers buildNoteEditorUrl and navigateToNoteEditor validation, lock, and failure fallback', () => {
+    expect(buildNoteEditorUrl()).toBe('/subpackages/note/editor')
+    expect(buildNoteEditorUrl({ courseId: 5 })).toBe('/subpackages/note/editor?courseId=5')
+    expect(buildNoteEditorUrl({ id: 42, courseId: 5 })).toBe('/subpackages/note/editor?id=42')
+    expect(buildNoteEditorUrl({ id: 0, courseId: -1 })).toBe('/subpackages/note/editor')
+
+    expect(navigateToNoteEditor({ id: 0 })).toBe(false)
+    expect(uniMock.showToast).toHaveBeenCalledWith({ title: '笔记编号无效', icon: 'none' })
+    expect(uniMock.navigateTo).not.toHaveBeenCalled()
+
+    uniMock.showToast.mockClear()
+    uniMock.navigateTo.mockImplementationOnce(() => {
+      // 模拟跳转尚未 complete，验证锁期间拦截二次点击
+    })
+    expect(navigateToNoteEditor({ courseId: 3 })).toBe(true)
+    expect(navigateToNoteEditor({ courseId: 3 })).toBe(false)
+    expect(uniMock.navigateTo).toHaveBeenCalledTimes(1)
+
+    resetNavigationLock()
+    uniMock.navigateTo.mockImplementationOnce((options) => {
+      options.fail?.({ errMsg: 'navigateTo:fail' })
+    })
+    navigateToNoteEditor({ id: 42 })
+    expect(uniMock.showToast).toHaveBeenCalledWith({
+      title: '暂时无法打开笔记编辑页，请稍后重试',
+      icon: 'none',
+    })
   })
 })

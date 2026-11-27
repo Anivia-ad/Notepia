@@ -3,10 +3,17 @@ import { listCourse } from '@/api/course'
 import { listNote } from '@/api/note'
 import { useNoteSearch } from '@/composables/useNoteSearch'
 import { type RefreshOptions, usePagination } from '@/composables/usePagination'
+import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import type { Course } from '@/types/course'
 import type { NoteListItem } from '@/types/note'
-import { isValidPositiveId, navigateToNoteDetail } from '@/utils/navigation'
+import { LOGIN_PAGE_URL, buildAuthPageUrl } from '@/utils/authRedirect'
+import {
+  buildNoteEditorUrl,
+  isValidPositiveId,
+  navigateToNoteDetail,
+  navigateToNoteEditor,
+} from '@/utils/navigation'
 
 export function formatLoadMoreRetryText(errorMessage: string): string {
   const trimmed = errorMessage.trim()
@@ -17,12 +24,15 @@ export function formatLoadMoreRetryText(errorMessage: string): string {
 }
 
 export function useNotesPage() {
+  const authStore = useAuthStore()
   const noteFilterStore = useNoteFilterStore()
 
   const courses = ref<Course[]>([])
   const coursesLoading = ref(false)
   const regularListStale = ref(false)
 
+  let disposed = false
+  let publishLoginModalOpen = false
   let coursesSeq = 0
   let inFlightCoursesPromise: Promise<void> | null = null
 
@@ -191,6 +201,73 @@ export function useNotesPage() {
     return navigateToNoteDetail(noteId)
   }
 
+  function handlePublishNote(): boolean {
+    if (disposed) {
+      return false
+    }
+
+    authStore.hydrate()
+    const courseIdForCreate =
+      !isSearchActive.value && isValidPositiveId(selectedCourseId.value)
+        ? selectedCourseId.value
+        : undefined
+    const targetUrl = buildNoteEditorUrl({ courseId: courseIdForCreate })
+
+    if (authStore.isLoggedIn) {
+      return navigateToNoteEditor({ courseId: courseIdForCreate })
+    }
+
+    if (publishLoginModalOpen) {
+      return false
+    }
+
+    publishLoginModalOpen = true
+    const releaseModalLock = () => {
+      publishLoginModalOpen = false
+    }
+
+    try {
+      uni.showModal({
+        title: '提示',
+        content: '发布笔记需要登录账号，是否前往登录？',
+        confirmText: '去登录',
+        cancelText: '取消',
+        confirmColor: '#c96442',
+        success: (res) => {
+          releaseModalLock()
+          if (!res.confirm || disposed) {
+            return
+          }
+          authStore.setPendingRedirect(targetUrl)
+          try {
+            uni.navigateTo({
+              url: buildAuthPageUrl(LOGIN_PAGE_URL, targetUrl),
+              fail: () => {
+                authStore.clearPendingRedirect()
+                uni.showToast({
+                  title: '暂时无法打开登录页，请稍后重试',
+                  icon: 'none',
+                })
+              },
+            })
+          } catch {
+            authStore.clearPendingRedirect()
+            uni.showToast({
+              title: '暂时无法打开登录页，请稍后重试',
+              icon: 'none',
+            })
+          }
+        },
+        fail: releaseModalLock,
+        complete: releaseModalLock,
+      })
+    } catch {
+      releaseModalLock()
+    }
+
+    return false
+  }
+
   function handleShow(): void {
     void loadCourseOptions()
 
@@ -251,6 +328,8 @@ export function useNotesPage() {
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
+      disposed = true
+      publishLoginModalOpen = false
       coursesSeq += 1
     })
   }
@@ -289,6 +368,7 @@ export function useNotesPage() {
     handleSearchSubmit,
     handleClearSearch,
     handleOpenNoteDetail,
+    handlePublishNote,
     handleShow,
     handlePullDownRefresh,
     handleReachBottom,
