@@ -3,3 +3,4 @@ node_modules
 coverage
 pnpm-lock.yaml
 src/uni.scss
+src/subpackages/note/components/mp-html

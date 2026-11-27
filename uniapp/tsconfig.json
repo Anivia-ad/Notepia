@@ -13,5 +13,10 @@
     "types": ["@dcloudio/types", "vite/client"]
   },
   "include": ["shims-uni.d.ts", "src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
-  "exclude": ["dist", "node_modules"]
+  "exclude": [
+    "dist",
+    "node_modules",
+    "src/subpackages/note/components/mp-html/**/*.js",
+    "src/subpackages/note/components/mp-html/**/*.vue"
+  ]
 }

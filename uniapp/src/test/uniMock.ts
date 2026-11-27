@@ -31,6 +31,7 @@ export interface UniModalMockOptions {
   showCancel?: boolean
   confirmText?: string
   cancelText?: string
+  confirmColor?: string
   success?: (res: { confirm: boolean; cancel: boolean }) => void
   fail?: (err: { errMsg: string }) => void
   complete?: (res: { errMsg: string }) => void
@@ -56,6 +57,8 @@ export interface UniMockController {
   switchTab: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   reLaunch: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   stopPullDownRefresh: ReturnType<typeof vi.fn<() => void>>
+  getSystemInfoSync: ReturnType<typeof vi.fn<() => { windowWidth: number; system: string }>>
+  canIUse: ReturnType<typeof vi.fn<(schema: string) => boolean>>
   reset: () => void
 }
 
@@ -104,6 +107,11 @@ export function installUniMock(): UniMockController {
     options.complete?.(ok)
   })
   const stopPullDownRefresh = vi.fn<() => void>()
+  const getSystemInfoSync = vi.fn<() => { windowWidth: number; system: string }>(() => ({
+    windowWidth: 375,
+    system: 'iOS 17.0',
+  }))
+  const canIUse = vi.fn<(schema: string) => boolean>(() => false)
 
   const uniStub = {
     request,
@@ -119,6 +127,8 @@ export function installUniMock(): UniMockController {
     switchTab,
     reLaunch,
     stopPullDownRefresh,
+    getSystemInfoSync,
+    canIUse,
   }
 
   Object.defineProperty(globalThis, 'uni', {
@@ -142,6 +152,8 @@ export function installUniMock(): UniMockController {
     switchTab,
     reLaunch,
     stopPullDownRefresh,
+    getSystemInfoSync,
+    canIUse,
     reset() {
       storage.clear()
       request.mockReset()
@@ -157,6 +169,8 @@ export function installUniMock(): UniMockController {
       switchTab.mockClear()
       reLaunch.mockClear()
       stopPullDownRefresh.mockClear()
+      getSystemInfoSync.mockClear()
+      canIUse.mockClear()
     },
   }
 }

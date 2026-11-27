@@ -5,6 +5,7 @@ const config: Config = {
   content: [
     path.resolve(__dirname, 'index.html'),
     path.resolve(__dirname, 'src/**/*.{vue,ts,tsx}'),
+    `!${path.resolve(__dirname, 'src/subpackages/note/components/mp-html/**').replace(/\\/g, '/')}`,
   ],
   darkMode: 'class',
   corePlugins: {

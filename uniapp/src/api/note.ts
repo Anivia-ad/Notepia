@@ -1,4 +1,4 @@
-import type { NoteListItem, NoteSearchItem } from '@/types/note'
+import type { NoteDetail, NoteListItem, NoteSearchItem } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
 import { get, type QueryParamValue, type RequestConfig } from '@/utils/request'
 
@@ -59,4 +59,8 @@ export function searchNote(
     ...config,
     params: { ...config?.params, ...query },
   })
+}
+
+export function getNoteDetail(id: number, config?: RequestConfig): Promise<NoteDetail> {
+  return get<NoteDetail>(`/note/${id}`, config)
 }

@@ -10,6 +10,11 @@ export interface NoteListItem {
   createTime: string
 }
 
+export interface NoteDetail extends NoteListItem {
+  content: string
+  updateTime: string
+}
+
 export interface NoteSearchItem extends NoteListItem {
   content: string
 }
