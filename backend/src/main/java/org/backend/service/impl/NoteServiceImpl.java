@@ -59,11 +59,13 @@ public class NoteServiceImpl implements NoteService {
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizePageSize(queryParam.getPageSize());
         String username = StrUtil.trim(queryParam.getUsername());
+        String sort = normalizeSort(queryParam.getSort());
 
         // 通过独立 Bean 调用缓存方法，确保 @Cacheable 经过 Spring AOP 代理生效。
         return noteCacheService.list(
                 queryParam.getCourseId(),
                 username,
+                sort,
                 page,
                 pageSize
         );
@@ -72,6 +74,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     public PageResult<NoteSearchItemVO> search(NoteSearchQueryParam queryParam) {
         String keyword = StrUtil.trim(queryParam.getKeyword());
+        String sort = normalizeSort(queryParam.getSort());
         if (StrUtil.isBlank(keyword)) {
             return new PageResult<>(0L, List.of());
         }
@@ -79,7 +82,7 @@ public class NoteServiceImpl implements NoteService {
         int page = normalizePage(queryParam.getPage());
         int pageSize = normalizeSearchPageSize(queryParam.getPageSize());
 
-        return noteCacheService.search(keyword, page, pageSize);
+        return noteCacheService.search(keyword, queryParam.getCourseId(), sort, page, pageSize);
     }
 
     @Override
@@ -104,6 +107,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "adminStats", allEntries = true),
@@ -144,6 +148,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "adminStats", allEntries = true),
@@ -208,6 +213,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
@@ -248,6 +254,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),
             @CacheEvict(cacheNames = "note:comments", key = "'noteId:' + #id"),
@@ -292,6 +299,19 @@ public class NoteServiceImpl implements NoteService {
         aiChatMessageMapper.deleteByNoteId(id);
         aiChatSessionMapper.deleteByNoteId(id);
         commentMapper.deleteByNoteId(id);
+    }
+
+    private String normalizeSort(String sort) {
+        String trimmed = StrUtil.trim(sort);
+        if (StrUtil.isBlank(trimmed)) {
+            return "latest";
+        }
+
+        String normalized = trimmed.toLowerCase();
+        if ("latest".equals(normalized) || "popular".equals(normalized)) {
+            return normalized;
+        }
+        throw new BusinessException(NOTE_SORT_INVALID);
     }
 
     private int normalizePage(Integer page) {

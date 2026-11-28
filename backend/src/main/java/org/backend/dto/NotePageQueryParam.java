@@ -22,4 +22,7 @@ public class NotePageQueryParam {
 
     @Size(max = 50, message = USERNAME_MAX_50)
     private String username;
+
+    @Size(max = 20, message = NOTE_SORT_INVALID)
+    private String sort;
 }

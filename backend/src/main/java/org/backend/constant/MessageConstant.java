@@ -131,6 +131,7 @@ public final class MessageConstant {
     public static final String DEPARTMENT_MAX_100 = "院系长度不能超过100个字符";
     public static final String USERNAME_QUERY_MAX_50 = "用户名长度不能超过50字符";
     public static final String SEARCH_KEYWORD_MAX_100 = "搜索关键词不能超过100个字符";
+    public static final String NOTE_SORT_INVALID = "排序方式不合法";
     public static final String NOTE_TITLE_MAX_200 = "笔记标题不能超过200个字符";
 
     public static final String QUESTION_REQUIRED = "问题不能为空";

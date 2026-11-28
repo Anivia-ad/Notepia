@@ -13,6 +13,8 @@ import org.backend.mapper.AdminCourseMapper;
 import org.backend.service.AdminCourseService;
 import org.backend.vo.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(cacheNames = "course", allEntries = true)
     public void add(CourseDTO courseDTO) {
         log.info("管理员增加课程");
         courseDTO.setCreateTime(LocalDateTime.now());
@@ -56,6 +59,13 @@ public class AdminCourseServiceImpl implements AdminCourseService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
+            @CacheEvict(cacheNames = "note:list", allEntries = true),
+            @CacheEvict(cacheNames = "note:search", allEntries = true),
+            @CacheEvict(cacheNames = "user:notes", allEntries = true),
+            @CacheEvict(cacheNames = "user:collections", allEntries = true)
+    })
     public void update(Integer id, CourseDTO courseDTO) {
         log.info("管理员修改课程，ID: {}", id);
         
@@ -75,6 +85,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(cacheNames = "course", allEntries = true)
     public void delete(Integer id) {
         log.info("管理员删除课程，ID: {}", id);
         
