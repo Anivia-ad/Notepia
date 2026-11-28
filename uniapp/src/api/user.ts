@@ -1,13 +1,20 @@
+import type { NoteListItem } from '@/types/note'
 import type {
   LoginRequest,
   LoginUser,
   RegisterRequest,
   ResetPasswordRequest,
+  UserProfile,
+  UserStats,
   VerificationPurpose,
 } from '@/types/user'
-import { post, put, type RequestConfig } from '@/utils/request'
+import { get, post, put, type RequestConfig } from '@/utils/request'
 
 export const VERIFICATION_CODE_TIMEOUT = 15000
+
+export interface GetUserNotesParams {
+  courseId?: number
+}
 
 export function login(data: LoginRequest, config?: RequestConfig): Promise<LoginUser> {
   return post<LoginUser, LoginRequest>('/user/login', data, config)
@@ -40,5 +47,29 @@ export function sendVerificationCode(
   return post<void>(url, payload, {
     ...config,
     timeout: config?.timeout ?? VERIFICATION_CODE_TIMEOUT,
+  })
+}
+
+export function getUserProfile(config?: RequestConfig): Promise<UserProfile> {
+  return get<UserProfile>('/user/profile', config)
+}
+
+export function getUserStats(config?: RequestConfig): Promise<UserStats> {
+  return get<UserStats>('/user/stats', config)
+}
+
+export function getUserNotes(
+  params?: GetUserNotesParams,
+  config?: RequestConfig,
+): Promise<NoteListItem[]> {
+  const courseId = params?.courseId
+  const query =
+    typeof courseId === 'number' && Number.isSafeInteger(courseId) && courseId > 0
+      ? { courseId }
+      : undefined
+
+  return get<NoteListItem[]>('/user/notes', {
+    ...config,
+    params: query ? { ...config?.params, ...query } : config?.params,
   })
 }

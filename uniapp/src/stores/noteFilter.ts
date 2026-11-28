@@ -6,8 +6,12 @@ function isValidCourseFilterValue(value: number | null): boolean {
   return value === null || isValidPositiveId(value)
 }
 
+export interface MarkNotesDirtyOptions {
+  includeMine?: boolean
+}
+
 /**
- * 笔记列表跨 Tab 筛选与刷新脏标记 Store。
+ * 笔记列表跨 Tab 筛选与刷新脏标记 Store（维护独立的 notesDirty 与 mineDirty）。
  */
 export const useNoteFilterStore = defineStore('noteFilter', () => {
   const selectedCourseId = ref<number | null>(null)
@@ -15,6 +19,8 @@ export const useNoteFilterStore = defineStore('noteFilter', () => {
   const pendingCourseId = ref<number | null | undefined>(undefined)
   const pendingCourseName = ref<string | null | undefined>(undefined)
   const notesDirty = ref(false)
+  const mineDirty = ref(false)
+  const coursesDirty = ref(false)
 
   function setPendingCourseId(courseId: number | null, courseName?: string | null): void {
     if (!isValidCourseFilterValue(courseId)) {
@@ -52,13 +58,37 @@ export const useNoteFilterStore = defineStore('noteFilter', () => {
     selectedCourseName.value = courseId === null ? null : courseName?.trim() || null
   }
 
-  function markNotesDirty(): void {
+  function markNotesDirty(options?: MarkNotesDirtyOptions): void {
     notesDirty.value = true
+    coursesDirty.value = true
+    if (options?.includeMine !== false) {
+      mineDirty.value = true
+    }
   }
 
   function consumeNotesDirty(): boolean {
     const dirty = notesDirty.value
     notesDirty.value = false
+    return dirty
+  }
+
+  function consumeCoursesDirty(): boolean {
+    const dirty = coursesDirty.value
+    coursesDirty.value = false
+    return dirty
+  }
+
+  function markMineDirty(): void {
+    mineDirty.value = true
+  }
+
+  function markCoursesDirty(): void {
+    coursesDirty.value = true
+  }
+
+  function consumeMineDirty(): boolean {
+    const dirty = mineDirty.value
+    mineDirty.value = false
     return dirty
   }
 
@@ -68,6 +98,8 @@ export const useNoteFilterStore = defineStore('noteFilter', () => {
     pendingCourseId.value = undefined
     pendingCourseName.value = undefined
     notesDirty.value = false
+    mineDirty.value = false
+    coursesDirty.value = false
   }
 
   return {
@@ -76,12 +108,18 @@ export const useNoteFilterStore = defineStore('noteFilter', () => {
     pendingCourseId,
     pendingCourseName,
     notesDirty,
+    mineDirty,
+    coursesDirty,
     setPendingCourseId,
     consumePendingCourseId,
     clearPendingCourseId,
     setSelectedCourseId,
     markNotesDirty,
     consumeNotesDirty,
+    markMineDirty,
+    consumeMineDirty,
+    markCoursesDirty,
+    consumeCoursesDirty,
     reset,
   }
 })

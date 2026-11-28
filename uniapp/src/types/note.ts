@@ -1,3 +1,5 @@
+export type NoteSort = 'latest' | 'popular'
+
 export interface NoteListItem {
   id: number
   title: string

@@ -13,9 +13,26 @@ const sampleCourses: Course[] = [
   {
     id: 5,
     name: '操作系统',
-    department: '计算机学院',
+    department: '计算机科学与技术学院',
     createTime: '2026-05-01 10:00:00',
     updateTime: '2026-05-01 10:00:00',
+    noteCount: 2,
+  },
+  {
+    id: 14,
+    name: '软件工程',
+    department: '软件学院',
+    createTime: '2026-05-01 10:00:00',
+    updateTime: '2026-05-01 10:00:00',
+    noteCount: 0,
+  },
+  {
+    id: 21,
+    name: '操作系统',
+    department: '演示学院',
+    createTime: '2026-05-01 10:00:00',
+    updateTime: '2026-05-01 10:00:00',
+    noteCount: 1,
   },
 ]
 
@@ -102,7 +119,27 @@ describe('useCoursesPage and useNotesPage orchestration', () => {
     const filterStore = useNoteFilterStore()
 
     await coursesPage.loadCourses()
-    expect(coursesPage.courses.value).toHaveLength(1)
+    expect(coursesPage.courses.value).toHaveLength(3)
+    expect(coursesPage.totalCourseCount.value).toBe(3)
+    expect(coursesPage.departmentOptions.value.map((d) => d.shortName)).toEqual([
+      '计科学院',
+      '软件学院',
+      '演示学院',
+    ])
+
+    // 停留在软件学院时输入「操作系统」，仍自动跨全部院系匹配两门同名课程
+    coursesPage.handleSelectDepartment('软件学院')
+    expect(coursesPage.filteredCourses.value.map((c) => c.id)).toEqual([14])
+    coursesPage.keyword.value = '操作系统'
+    expect(coursesPage.isSearching.value).toBe(true)
+    expect(coursesPage.filteredCourses.value.map((c) => c.id)).toEqual([5, 21])
+    coursesPage.handleClearSearch()
+    expect(coursesPage.filteredCourses.value.map((c) => c.id)).toEqual([14])
+    coursesPage.keyword.value = '不存在课程'
+    coursesPage.handleResetFilters()
+    expect(coursesPage.keyword.value).toBe('')
+    expect(coursesPage.selectedDepartment.value).toBeNull()
+    expect(coursesPage.filteredCourses.value).toHaveLength(3)
 
     // 非法课程 ID 禁止切换 Tab
     expect(coursesPage.handleSelectCourse({ ...sampleCourses[0]!, id: 0 })).toBe(false)
@@ -131,10 +168,13 @@ describe('useCoursesPage and useNotesPage orchestration', () => {
     expect(notesPage.isSearchActive.value).toBe(false)
     expect(notesPage.selectedCourseId.value).toBe(5)
     expect(notesPage.activeCourseName.value).toBe('操作系统')
-    expect(notesPage.scrollIntoCourseId.value).toBe('course-pill-5')
+    expect(notesPage.activeCourseDepartment.value).toBe('计算机科学与技术学院')
+    expect(notesPage.activeCourseDepartmentShort.value).toBe('计科学院')
+    expect(notesPage.searchPlaceholder.value).toBe('在「操作系统」中搜索...')
+    expect(notesPage.drawerOpen.value).toBe(false)
     expect(
       uniMock.request.mock.calls.some(
-        ([req]) => req.url === '/api/note?page=1&pageSize=10&courseId=5',
+        ([req]) => req.url === '/api/note?page=1&pageSize=10&courseId=5&sort=latest',
       ),
     ).toBe(true)
 
@@ -399,7 +439,7 @@ describe('useCoursesPage and useNotesPage orchestration', () => {
       }),
     )
 
-    // 已登录在常规选课列表直接带 courseId=5 跳编辑器；搜索态不带 courseId
+    // 已登录时无论常规或课内搜索态，选定课程均预填 courseId=5；清空课程后不带 courseId
     authStore.setLoginUser({
       token: 'jwt-linxi',
       userId: 9,
@@ -418,8 +458,153 @@ describe('useCoursesPage and useNotesPage orchestration', () => {
     await vi.advanceTimersByTimeAsync(10)
     expect(notesPage.handlePublishNote()).toBe(true)
     expect(uniMock.navigateTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: '/subpackages/note/editor?courseId=5' }),
+    )
+
+    notesPage.handleExpandSearchToAllCourses()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.selectedCourseId.value).toBeNull()
+    expect(notesPage.keyword.value).toBe('调度')
+    expect(notesPage.handlePublishNote()).toBe(true)
+    expect(uniMock.navigateTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ url: '/subpackages/note/editor' }),
     )
+
+    scope.stop()
+  })
+
+  it('supports orthogonal sort, course drawer switching, and coursesDirty count sync', async () => {
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: sampleCourses },
+        })
+        return
+      }
+      if (options.url.startsWith('/api/note/search')) {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: { total: 0, rows: [] } },
+        })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: { code: 1, message: 'ok', data: { total: 0, rows: [] } },
+      })
+    })
+
+    const scope = effectScope()
+    const coursesPage = scope.run(() => useCoursesPage())!
+    const notesPage = scope.run(() => useNotesPage())!
+    const filterStore = useNoteFilterStore()
+
+    notesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.totalNoteCountFromCourses.value).toBe(3)
+
+    // 常规列表切换「最热」
+    notesPage.handleChangeSort('popular')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(
+      uniMock.request.mock.calls.some(
+        ([req]) => req.url === '/api/note?page=1&pageSize=10&sort=popular',
+      ),
+    ).toBe(true)
+
+    // 搜索态下通过抽屉切换课程与排序
+    notesPage.handleSearchSubmit('TCP')
+    await vi.advanceTimersByTimeAsync(10)
+    notesPage.handleOpenCourseDrawer()
+    expect(notesPage.drawerOpen.value).toBe(true)
+    notesPage.handleSelectCourse(5, '操作系统')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.drawerOpen.value).toBe(false)
+    expect(
+      uniMock.request.mock.calls.some(
+        ([req]) =>
+          req.url === '/api/note/search?keyword=TCP&page=1&pageSize=10&courseId=5&sort=popular',
+      ),
+    ).toBe(true)
+
+    notesPage.handleChangeSort('latest')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(
+      uniMock.request.mock.calls.some(
+        ([req]) =>
+          req.url === '/api/note/search?keyword=TCP&page=1&pageSize=10&courseId=5&sort=latest',
+      ),
+    ).toBe(true)
+
+    // 标脏后课程页 handleShow 静默刷新课程篇数，且失败时保留脏标记以便下次重试
+    await coursesPage.loadCourses()
+    coursesPage.handleSelectDepartment('软件学院')
+    const callsBeforeShow = uniMock.request.mock.calls.length
+    filterStore.markNotesDirty()
+    coursesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(uniMock.request.mock.calls.length).toBe(callsBeforeShow + 1)
+    expect(uniMock.request.mock.calls[callsBeforeShow]?.[0].url).toBe('/api/course')
+
+    // 若刷新后已选院系消失，自动重置 selectedDepartment
+    let dropDept = true
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/course') {
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: dropDept ? sampleCourses.filter((c) => c.id !== 14) : sampleCourses,
+          },
+        })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: { code: 1, message: 'ok', data: { total: 0, rows: [] } },
+      })
+    })
+    await coursesPage.loadCourses()
+    expect(coursesPage.selectedDepartment.value).toBeNull()
+    dropDept = false
+
+    // pendingCourseId 伴随 notesDirty 时必须强制重新拉取 /api/course，且 handleShow 关闭抽屉
+    notesPage.handleOpenCourseDrawer()
+    expect(notesPage.drawerOpen.value).toBe(true)
+    const noteCallsBeforePending = uniMock.request.mock.calls.length
+    filterStore.markNotesDirty()
+    filterStore.setPendingCourseId(5, '操作系统')
+    notesPage.handleShow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.drawerOpen.value).toBe(false)
+    expect(
+      uniMock.request.mock.calls
+        .slice(noteCallsBeforePending)
+        .some(([req]) => req.url === '/api/course'),
+    ).toBe(true)
+
+    // 搜索态下拉刷新也同步刷新课程计数
+    const callsBeforePullSearch = uniMock.request.mock.calls.length
+    await notesPage.handlePullDownRefresh()
+    expect(
+      uniMock.request.mock.calls
+        .slice(callsBeforePullSearch)
+        .some(([req]) => req.url === '/api/course'),
+    ).toBe(true)
+
+    // 搜索态切换课程会清空旧常规列表缓存并强制重新拉取新课程列表
+    notesPage.handleSelectCourse(21, '操作系统')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(notesPage.noteItems.value).toEqual([])
+    notesPage.handleClearSearch()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(
+      uniMock.request.mock.calls.some(
+        ([req]) => req.url === '/api/note?page=1&pageSize=10&courseId=21&sort=latest',
+      ),
+    ).toBe(true)
 
     scope.stop()
   })

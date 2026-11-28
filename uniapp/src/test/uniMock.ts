@@ -80,6 +80,18 @@ export interface UniNavigationBarTitleMockOptions {
   title: string
 }
 
+export interface UniStorageInfoMockResult {
+  keys: string[]
+  currentSize: number
+  limitSize: number
+}
+
+export interface UniWindowInfoMockResult {
+  pixelRatio: number
+  windowWidth: number
+  windowHeight: number
+}
+
 export interface UniMockController {
   storage: Map<string, string>
   request: ReturnType<typeof vi.fn<(options: UniRequestMockOptions) => void>>
@@ -87,6 +99,7 @@ export interface UniMockController {
   setStorageSync: ReturnType<typeof vi.fn<(key: string, data: string) => void>>
   removeStorageSync: ReturnType<typeof vi.fn<(key: string) => void>>
   clearStorageSync: ReturnType<typeof vi.fn<() => void>>
+  getStorageInfoSync: ReturnType<typeof vi.fn<() => UniStorageInfoMockResult>>
   showToast: ReturnType<typeof vi.fn<(options: UniToastMockOptions) => void>>
   showModal: ReturnType<typeof vi.fn<(options: UniModalMockOptions) => void>>
   navigateTo: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
@@ -95,7 +108,10 @@ export interface UniMockController {
   switchTab: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   reLaunch: ReturnType<typeof vi.fn<(options: UniNavigateMockOptions) => void>>
   stopPullDownRefresh: ReturnType<typeof vi.fn<() => void>>
-  getSystemInfoSync: ReturnType<typeof vi.fn<() => { windowWidth: number; system: string }>>
+  getSystemInfoSync: ReturnType<
+    typeof vi.fn<() => { windowWidth: number; system: string; pixelRatio: number }>
+  >
+  getWindowInfo: ReturnType<typeof vi.fn<() => UniWindowInfoMockResult>>
   canIUse: ReturnType<typeof vi.fn<(schema: string) => boolean>>
   hideKeyboard: ReturnType<typeof vi.fn<() => void>>
   setNavigationBarTitle: ReturnType<
@@ -126,6 +142,11 @@ export function installUniMock(): UniMockController {
   const clearStorageSync = vi.fn<() => void>(() => {
     storage.clear()
   })
+  const getStorageInfoSync = vi.fn<() => UniStorageInfoMockResult>(() => ({
+    keys: Array.from(storage.keys()),
+    currentSize: 0,
+    limitSize: 10240,
+  }))
   const showToast = vi.fn<(options: UniToastMockOptions) => void>()
   const showModal = vi.fn<(options: UniModalMockOptions) => void>((options) => {
     options.success?.({ confirm: false, cancel: true })
@@ -157,9 +178,17 @@ export function installUniMock(): UniMockController {
     options.complete?.(ok)
   })
   const stopPullDownRefresh = vi.fn<() => void>()
-  const getSystemInfoSync = vi.fn<() => { windowWidth: number; system: string }>(() => ({
+  const getSystemInfoSync = vi.fn<
+    () => { windowWidth: number; system: string; pixelRatio: number }
+  >(() => ({
     windowWidth: 375,
     system: 'iOS 17.0',
+    pixelRatio: 2,
+  }))
+  const getWindowInfo = vi.fn<() => UniWindowInfoMockResult>(() => ({
+    pixelRatio: 2,
+    windowWidth: 375,
+    windowHeight: 667,
   }))
   const canIUse = vi.fn<(schema: string) => boolean>(() => false)
   const hideKeyboard = vi.fn<() => void>()
@@ -177,6 +206,7 @@ export function installUniMock(): UniMockController {
     setStorageSync,
     removeStorageSync,
     clearStorageSync,
+    getStorageInfoSync,
     showToast,
     showModal,
     navigateTo,
@@ -186,6 +216,7 @@ export function installUniMock(): UniMockController {
     reLaunch,
     stopPullDownRefresh,
     getSystemInfoSync,
+    getWindowInfo,
     canIUse,
     hideKeyboard,
     setNavigationBarTitle,
@@ -207,6 +238,7 @@ export function installUniMock(): UniMockController {
     setStorageSync,
     removeStorageSync,
     clearStorageSync,
+    getStorageInfoSync,
     showToast,
     showModal,
     navigateTo,
@@ -216,6 +248,7 @@ export function installUniMock(): UniMockController {
     reLaunch,
     stopPullDownRefresh,
     getSystemInfoSync,
+    getWindowInfo,
     canIUse,
     hideKeyboard,
     setNavigationBarTitle,
@@ -230,6 +263,7 @@ export function installUniMock(): UniMockController {
       setStorageSync.mockClear()
       removeStorageSync.mockClear()
       clearStorageSync.mockClear()
+      getStorageInfoSync.mockClear()
       showToast.mockClear()
       showModal.mockClear()
       navigateTo.mockClear()
@@ -239,6 +273,7 @@ export function installUniMock(): UniMockController {
       reLaunch.mockClear()
       stopPullDownRefresh.mockClear()
       getSystemInfoSync.mockClear()
+      getWindowInfo.mockClear()
       canIUse.mockClear()
       hideKeyboard.mockClear()
       setNavigationBarTitle.mockClear()

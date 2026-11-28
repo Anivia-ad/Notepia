@@ -1,18 +1,35 @@
-import { getCurrentScope, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref } from 'vue'
 import { listCourse } from '@/api/course'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import type { Course } from '@/types/course'
+import {
+  buildDepartmentOptions,
+  filterCourses,
+  formatDepartmentLabel,
+} from '@/utils/courseDiscovery'
 import { isValidPositiveId, switchToNotesTab } from '@/utils/navigation'
 
 export function useCoursesPage() {
   const noteFilterStore = useNoteFilterStore()
 
   const courses = ref<Course[]>([])
+  const keyword = ref('')
+  const selectedDepartment = ref<string | null>(null)
   const loading = ref(false)
   const errorMessage = ref('')
   const initialized = ref(false)
 
   let loadSeq = 0
+
+  const totalCourseCount = computed(() => courses.value.length)
+  const isSearching = computed(() => keyword.value.trim().length > 0)
+  const departmentOptions = computed(() => buildDepartmentOptions(courses.value))
+  const filteredCourses = computed(() =>
+    filterCourses(courses.value, {
+      keyword: keyword.value,
+      department: selectedDepartment.value,
+    }),
+  )
 
   async function loadCourses(options: { isPullDown?: boolean } = {}): Promise<void> {
     loadSeq += 1
@@ -28,7 +45,16 @@ export function useCoursesPage() {
       if (seq !== loadSeq) {
         return
       }
-      courses.value = Array.isArray(result) ? result : []
+      const nextCourses = Array.isArray(result) ? result : []
+      courses.value = nextCourses
+      if (
+        selectedDepartment.value !== null &&
+        !nextCourses.some(
+          (course) => formatDepartmentLabel(course.department) === selectedDepartment.value,
+        )
+      ) {
+        selectedDepartment.value = null
+      }
       initialized.value = true
     } catch (error) {
       if (seq !== loadSeq) {
@@ -43,7 +69,30 @@ export function useCoursesPage() {
     }
   }
 
+  function handleSelectDepartment(department: string | null): void {
+    keyword.value = ''
+    selectedDepartment.value = department
+  }
+
+  function handleClearSearch(): void {
+    keyword.value = ''
+  }
+
+  function handleResetFilters(): void {
+    keyword.value = ''
+    selectedDepartment.value = null
+  }
+
   function handleShow(): void {
+    if (noteFilterStore.consumeCoursesDirty()) {
+      void loadCourses({ isPullDown: courses.value.length > 0 }).then(() => {
+        if (errorMessage.value) {
+          noteFilterStore.markCoursesDirty()
+        }
+      })
+      return
+    }
+
     if (!initialized.value && !loading.value && errorMessage.value) {
       void loadCourses()
     }
@@ -82,10 +131,19 @@ export function useCoursesPage() {
 
   return {
     courses,
+    keyword,
+    selectedDepartment,
+    totalCourseCount,
+    isSearching,
+    departmentOptions,
+    filteredCourses,
     loading,
     errorMessage,
     initialized,
     loadCourses,
+    handleSelectDepartment,
+    handleClearSearch,
+    handleResetFilters,
     handleShow,
     handlePullDownRefresh,
     handleSelectCourse,

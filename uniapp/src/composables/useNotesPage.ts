@@ -6,8 +6,9 @@ import { type RefreshOptions, usePagination } from '@/composables/usePagination'
 import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import type { Course } from '@/types/course'
-import type { NoteListItem } from '@/types/note'
+import type { NoteListItem, NoteSort } from '@/types/note'
 import { LOGIN_PAGE_URL, buildAuthPageUrl } from '@/utils/authRedirect'
+import { formatDepartmentShortLabel, getCourseNoteCount } from '@/utils/courseDiscovery'
 import {
   buildNoteEditorUrl,
   isValidPositiveId,
@@ -30,6 +31,8 @@ export function useNotesPage() {
   const courses = ref<Course[]>([])
   const coursesLoading = ref(false)
   const regularListStale = ref(false)
+  const sort = ref<NoteSort>('latest')
+  const drawerOpen = ref(false)
 
   let disposed = false
   let publishLoginModalOpen = false
@@ -38,16 +41,38 @@ export function useNotesPage() {
 
   const selectedCourseId = computed(() => noteFilterStore.selectedCourseId)
 
+  const selectedCourse = computed<Course | null>(() => {
+    if (selectedCourseId.value === null) {
+      return null
+    }
+    return courses.value.find((course) => course.id === selectedCourseId.value) ?? null
+  })
+
   const activeCourseName = computed(() => {
     if (selectedCourseId.value === null) {
       return '全部课程'
     }
-    const matched = courses.value.find((course) => course.id === selectedCourseId.value)
-    return matched?.name || noteFilterStore.selectedCourseName || `课程 #${selectedCourseId.value}`
+    return (
+      selectedCourse.value?.name ||
+      noteFilterStore.selectedCourseName ||
+      `课程 #${selectedCourseId.value}`
+    )
   })
 
-  const scrollIntoCourseId = computed(() =>
-    selectedCourseId.value === null ? 'course-pill-all' : `course-pill-${selectedCourseId.value}`,
+  const activeCourseDepartment = computed(() => selectedCourse.value?.department?.trim() || '')
+
+  const activeCourseDepartmentShort = computed(() =>
+    activeCourseDepartment.value ? formatDepartmentShortLabel(activeCourseDepartment.value) : '',
+  )
+
+  const searchPlaceholder = computed(() =>
+    selectedCourseId.value !== null
+      ? `在「${activeCourseName.value}」中搜索...`
+      : '搜索笔记标题、正文或作者',
+  )
+
+  const totalNoteCountFromCourses = computed(() =>
+    courses.value.reduce((sum, item) => sum + getCourseNoteCount(item), 0),
   )
 
   const {
@@ -61,6 +86,7 @@ export function useNotesPage() {
     finished: noteFinished,
     refresh: refreshNotes,
     loadMore: loadMoreNotes,
+    reset: resetNotes,
   } = usePagination<NoteListItem>({
     pageSize: 10,
     getItemKey: (item) => item.id,
@@ -70,6 +96,7 @@ export function useNotesPage() {
           page,
           pageSize,
           courseId: selectedCourseId.value ?? undefined,
+          sort: sort.value,
         },
         { silentError: true },
       ),
@@ -88,11 +115,14 @@ export function useNotesPage() {
     finished: searchFinished,
     submitSearch,
     refresh: refreshSearch,
+    retriggerSearch,
     loadMore: loadMoreSearch,
     clear: clearSearch,
   } = useNoteSearch({
     pageSize: 10,
     debounceMs: 300,
+    courseId: () => selectedCourseId.value,
+    sort: () => sort.value,
   })
 
   async function refreshNotesWithFeedback(options: RefreshOptions = {}): Promise<void> {
@@ -135,7 +165,7 @@ export function useNotesPage() {
         }
         courses.value = Array.isArray(result) ? result : []
       } catch {
-        // 课程筛选条静默降级，不阻塞笔记列表主流程
+        // 课程筛选抽屉静默降级，不阻塞笔记列表主流程
       } finally {
         if (seq === coursesSeq) {
           coursesLoading.value = false
@@ -155,8 +185,9 @@ export function useNotesPage() {
       (!noteInitialized.value || regularListStale.value) &&
       !noteLoading.value
     ) {
+      const shouldClear = regularListStale.value
       regularListStale.value = false
-      void refreshNotes()
+      void refreshNotesWithFeedback({ clearBeforeLoad: shouldClear })
     }
   })
 
@@ -164,7 +195,10 @@ export function useNotesPage() {
     if (courseId !== null && !isValidPositiveId(courseId)) {
       return
     }
-    if (selectedCourseId.value === courseId && !noteError.value) {
+    drawerOpen.value = false
+
+    const activeError = isSearchActive.value ? searchError.value : noteError.value
+    if (selectedCourseId.value === courseId && !activeError) {
       return
     }
 
@@ -173,8 +207,60 @@ export function useNotesPage() {
         ? null
         : (courseName ?? courses.value.find((course) => course.id === courseId)?.name ?? null)
     noteFilterStore.setSelectedCourseId(courseId, resolvedName)
+
+    if (isSearchActive.value) {
+      regularListStale.value = true
+      resetNotes()
+      void retriggerSearch()
+      return
+    }
+
     regularListStale.value = false
     void refreshNotes({ clearBeforeLoad: true })
+  }
+
+  function handleChangeSort(nextSort: NoteSort): void {
+    const activeError = isSearchActive.value ? searchError.value : noteError.value
+    if (sort.value === nextSort && !activeError) {
+      return
+    }
+
+    sort.value = nextSort
+    if (isSearchActive.value) {
+      regularListStale.value = true
+      resetNotes()
+      void retriggerSearch()
+      return
+    }
+
+    regularListStale.value = false
+    void refreshNotes({ clearBeforeLoad: true })
+  }
+
+  function handleExpandSearchToAllCourses(): void {
+    drawerOpen.value = false
+    noteFilterStore.setSelectedCourseId(null, null)
+
+    if (isSearchActive.value) {
+      regularListStale.value = true
+      resetNotes()
+      void retriggerSearch()
+      return
+    }
+
+    regularListStale.value = false
+    void refreshNotes({ clearBeforeLoad: true })
+  }
+
+  function handleOpenCourseDrawer(): void {
+    drawerOpen.value = true
+    if (courses.value.length === 0 && !coursesLoading.value) {
+      void loadCourseOptions()
+    }
+  }
+
+  function handleCloseCourseDrawer(): void {
+    drawerOpen.value = false
   }
 
   function handleRetryNotes(): void {
@@ -192,8 +278,9 @@ export function useNotesPage() {
   function handleClearSearch(): void {
     clearSearch()
     if ((!noteInitialized.value || regularListStale.value) && !noteLoading.value) {
+      const shouldClear = regularListStale.value
       regularListStale.value = false
-      void refreshNotes()
+      void refreshNotesWithFeedback({ clearBeforeLoad: shouldClear })
     }
   }
 
@@ -207,10 +294,9 @@ export function useNotesPage() {
     }
 
     authStore.hydrate()
-    const courseIdForCreate =
-      !isSearchActive.value && isValidPositiveId(selectedCourseId.value)
-        ? selectedCourseId.value
-        : undefined
+    const courseIdForCreate = isValidPositiveId(selectedCourseId.value)
+      ? selectedCourseId.value
+      : undefined
     const targetUrl = buildNoteEditorUrl({ courseId: courseIdForCreate })
 
     if (authStore.isLoggedIn) {
@@ -269,21 +355,24 @@ export function useNotesPage() {
   }
 
   function handleShow(): void {
-    void loadCourseOptions()
+    drawerOpen.value = false
 
     const pendingCourseId = noteFilterStore.consumePendingCourseId()
     if (pendingCourseId !== undefined) {
-      noteFilterStore.consumeNotesDirty()
+      const isDirty = noteFilterStore.consumeNotesDirty()
       regularListStale.value = false
       clearSearch()
+      void loadCourseOptions(isDirty)
       void refreshNotes({ clearBeforeLoad: true })
       return
     }
 
     const isDirty = noteFilterStore.consumeNotesDirty()
     if (isDirty) {
+      void loadCourseOptions(true)
       if (isSearchActive.value) {
         regularListStale.value = true
+        resetNotes()
         void refreshSearchWithFeedback()
       } else {
         regularListStale.value = false
@@ -292,20 +381,23 @@ export function useNotesPage() {
       return
     }
 
+    void loadCourseOptions()
+
     if (
       (!noteInitialized.value || regularListStale.value) &&
       !noteLoading.value &&
       !isSearchActive.value
     ) {
+      const shouldClear = regularListStale.value
       regularListStale.value = false
-      void refreshNotes()
+      void refreshNotesWithFeedback({ clearBeforeLoad: shouldClear })
     }
   }
 
   async function handlePullDownRefresh(): Promise<void> {
     try {
       if (isSearchActive.value) {
-        await refreshSearchWithFeedback()
+        await Promise.all([loadCourseOptions(true), refreshSearchWithFeedback()])
       } else {
         await Promise.all([loadCourseOptions(true), refreshNotesWithFeedback({ isPullDown: true })])
       }
@@ -338,8 +430,14 @@ export function useNotesPage() {
     courses,
     coursesLoading,
     selectedCourseId,
+    selectedCourse,
     activeCourseName,
-    scrollIntoCourseId,
+    activeCourseDepartment,
+    activeCourseDepartmentShort,
+    searchPlaceholder,
+    totalNoteCountFromCourses,
+    sort,
+    drawerOpen,
     regularListStale,
     noteItems,
     noteTotal,
@@ -364,6 +462,10 @@ export function useNotesPage() {
     loadMoreSearch,
     loadCourseOptions,
     handleSelectCourse,
+    handleChangeSort,
+    handleExpandSearchToAllCourses,
+    handleOpenCourseDrawer,
+    handleCloseCourseDrawer,
     handleRetryNotes,
     handleSearchSubmit,
     handleClearSearch,

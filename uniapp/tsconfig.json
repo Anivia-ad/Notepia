@@ -17,6 +17,7 @@
     "dist",
     "node_modules",
     "src/subpackages/note/components/mp-html/**/*.js",
-    "src/subpackages/note/components/mp-html/**/*.vue"
+    "src/subpackages/note/components/mp-html/**/*.vue",
+    "src/subpackages/user/vendor/**/*.js"
   ]
 }

@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNoteSearch } from '@/composables/useNoteSearch'
 import { installUniMock, type UniMockController } from '@/test/uniMock'
-import type { NoteSearchItem } from '@/types/note'
+import type { NoteSearchItem, NoteSort } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
 
 function makeSearchItem(id: number, overrides: Partial<NoteSearchItem> = {}): NoteSearchItem {
@@ -252,5 +252,57 @@ describe('useNoteSearch', () => {
     scope.stop()
     await vi.advanceTimersByTimeAsync(500)
     expect(fetcher).toHaveBeenCalledTimes(4)
+  })
+
+  it('forwards courseId and sort into search requests and supports retriggerSearch', async () => {
+    let activeCourseId: number | null = 9
+    let activeSort: NoteSort = 'popular'
+
+    uniMock.request.mockImplementation((options) => {
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            total: 2,
+            rows: [makeSearchItem(10, { courseId: activeCourseId ?? 1 })],
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const search = scope.run(() =>
+      useNoteSearch({
+        pageSize: 1,
+        debounceMs: 300,
+        courseId: () => activeCourseId,
+        sort: () => activeSort,
+      }),
+    )!
+
+    search.keyword.value = 'TCP'
+    await search.submitSearch()
+    expect(uniMock.request).toHaveBeenCalledTimes(1)
+    expect(uniMock.request.mock.calls[0]?.[0].url).toBe(
+      '/api/note/search?keyword=TCP&page=1&pageSize=1&courseId=9&sort=popular',
+    )
+
+    await search.loadMore()
+    expect(uniMock.request).toHaveBeenCalledTimes(2)
+    expect(uniMock.request.mock.calls[1]?.[0].url).toBe(
+      '/api/note/search?keyword=TCP&page=2&pageSize=1&courseId=9&sort=popular',
+    )
+
+    activeCourseId = null
+    activeSort = 'latest'
+    await search.retriggerSearch()
+    expect(uniMock.request).toHaveBeenCalledTimes(3)
+    expect(uniMock.request.mock.calls[2]?.[0].url).toBe(
+      '/api/note/search?keyword=TCP&page=1&pageSize=1&sort=latest',
+    )
+
+    scope.stop()
   })
 })

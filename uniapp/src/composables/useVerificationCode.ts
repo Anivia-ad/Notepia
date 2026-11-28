@@ -4,20 +4,25 @@ import { validateEmailAddress } from '@/utils/validation'
 
 const DEFAULT_COOLDOWN_SECONDS = 60
 
+interface VerificationCodeHooks {
+  cooldownSeconds?: number
+  validateBeforeSend?: (email?: string) => string | null | undefined
+  onValidationError?: (message: string) => void
+  onSendSuccess?: () => void
+  onSendError?: (message: string) => void
+  formatCountdownText?: (seconds: number) => string
+}
+
 export type UseVerificationCodeOptions =
-  | {
+  | ({
       purpose: 'PASSWORD_CHANGE'
-      cooldownSeconds?: number
       getEmail?: () => string | undefined
       missingEmailMessage?: string
-      onValidationError?: (message: string) => void
-    }
-  | {
+    } & VerificationCodeHooks)
+  | ({
       purpose: 'REGISTER' | 'PASSWORD_RESET' | 'EMAIL_CHANGE'
-      cooldownSeconds?: number
       getEmail: () => string | undefined
-      onValidationError?: (message: string) => void
-    }
+    } & VerificationCodeHooks)
 
 type ResolvedTarget = { ok: true; email?: string } | { ok: false }
 
@@ -30,15 +35,21 @@ function showToastMessage(title: string): void {
 
 function resolveTargetEmail(options: UseVerificationCodeOptions): ResolvedTarget {
   if (options.purpose === 'PASSWORD_CHANGE') {
-    if (options.getEmail) {
-      const boundEmail = (options.getEmail() ?? '').trim()
-      if (!boundEmail) {
-        const message = options.missingEmailMessage ?? '当前账号未绑定邮箱'
-        options.onValidationError?.(message)
-        showToastMessage(message)
-        return { ok: false }
-      }
+    const boundEmail = options.getEmail ? (options.getEmail() ?? '').trim() : undefined
+    if (options.getEmail && !boundEmail) {
+      const message = options.missingEmailMessage ?? '当前账号未绑定邮箱'
+      options.onValidationError?.(message)
+      showToastMessage(message)
+      return { ok: false }
     }
+
+    const customError = options.validateBeforeSend?.(boundEmail)
+    if (customError) {
+      options.onValidationError?.(customError)
+      showToastMessage(customError)
+      return { ok: false }
+    }
+
     return { ok: true }
   }
 
@@ -47,6 +58,13 @@ function resolveTargetEmail(options: UseVerificationCodeOptions): ResolvedTarget
   if (errorMessage) {
     options.onValidationError?.(errorMessage)
     showToastMessage(errorMessage)
+    return { ok: false }
+  }
+
+  const customError = options.validateBeforeSend?.(email)
+  if (customError) {
+    options.onValidationError?.(customError)
+    showToastMessage(customError)
     return { ok: false }
   }
 
@@ -59,6 +77,8 @@ function resolveTargetEmail(options: UseVerificationCodeOptions): ResolvedTarget
 export function useVerificationCode(options: UseVerificationCodeOptions) {
   const rawCooldown = options.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS
   const cooldownDuration = Number.isFinite(rawCooldown) ? Math.max(0, Math.floor(rawCooldown)) : 0
+  const formatCountdownText =
+    options.formatCountdownText ?? ((seconds: number) => `${seconds}秒后重试`)
 
   const sendingCode = ref(false)
   const codeSent = ref(false)
@@ -72,7 +92,7 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
   const isCountingDown = computed(() => countdown.value > 0)
   const sendDisabled = computed(() => sendingCode.value || isCountingDown.value)
   const buttonText = computed(() =>
-    isCountingDown.value ? `${countdown.value}秒后重试` : '发送验证码',
+    isCountingDown.value ? formatCountdownText(countdown.value) : '发送验证码',
   )
 
   function clearTimer(): void {
@@ -140,8 +160,16 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
       showToastMessage('验证码已发送，请查收邮件')
       codeSent.value = true
       startCountdown()
+      options.onSendSuccess?.()
       return true
-    } catch {
+    } catch (error) {
+      if (!isDisposed && seq === requestSeq) {
+        const message =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : '验证码发送失败，请稍后重试'
+        options.onSendError?.(message)
+      }
       // 错误提示已由 request.ts 统一处理，此处避免重复 Toast
       return false
     } finally {

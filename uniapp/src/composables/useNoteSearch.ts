@@ -1,7 +1,7 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { searchNote, type SearchNoteParams } from '@/api/note'
 import { isPageFinished, mergeUniqueItems, normalizePageResult } from '@/composables/usePagination'
-import type { NoteSearchItem } from '@/types/note'
+import type { NoteSearchItem, NoteSort } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
 import { buildNoteSearchSnippet } from '@/utils/noteSearchSnippet'
 
@@ -16,6 +16,8 @@ export interface NoteSearchResultItem {
 export interface UseNoteSearchOptions {
   pageSize?: number
   debounceMs?: number
+  courseId?: () => number | null
+  sort?: () => NoteSort
   fetcher?: (params: SearchNoteParams) => Promise<PageResult<NoteSearchItem>>
 }
 
@@ -60,6 +62,19 @@ export function useNoteSearch(options: UseNoteSearchOptions = {}) {
       snippet: buildNoteSearchSnippet(note, queryForSnippet),
     }))
   })
+
+  function resolveSearchScope(): { courseId?: number; sort?: NoteSort } {
+    const rawCourseId = options.courseId?.() ?? null
+    const courseId =
+      typeof rawCourseId === 'number' && Number.isSafeInteger(rawCourseId) && rawCourseId > 0
+        ? rawCourseId
+        : undefined
+    const sort = options.sort?.()
+    return {
+      ...(courseId !== undefined ? { courseId } : {}),
+      ...(sort !== undefined ? { sort } : {}),
+    }
+  }
 
   function cancelTimer(): void {
     if (debounceTimer !== undefined) {
@@ -113,6 +128,7 @@ export function useNoteSearch(options: UseNoteSearchOptions = {}) {
         keyword: normalized,
         page: 1,
         pageSize,
+        ...resolveSearchScope(),
       })
       if (seq !== requestSeq) {
         return
@@ -195,6 +211,16 @@ export function useNoteSearch(options: UseNoteSearchOptions = {}) {
     return executeFirstPage(trimmed, false)
   }
 
+  async function retriggerSearch(): Promise<void> {
+    cancelTimer()
+    const trimmed = keyword.value.trim()
+    if (!trimmed) {
+      resetResults()
+      return
+    }
+    return executeFirstPage(trimmed, true)
+  }
+
   async function loadMore(): Promise<void> {
     const trimmed = activeKeyword.value || keyword.value.trim()
     if (!trimmed || loading.value || loadingMore.value || finished.value || !initialized.value) {
@@ -213,6 +239,7 @@ export function useNoteSearch(options: UseNoteSearchOptions = {}) {
         keyword: trimmed,
         page: nextPage,
         pageSize,
+        ...resolveSearchScope(),
       })
       if (seq !== requestSeq) {
         return
@@ -278,6 +305,7 @@ export function useNoteSearch(options: UseNoteSearchOptions = {}) {
     hasMore,
     submitSearch,
     refresh,
+    retriggerSearch,
     loadMore,
     clear,
   }

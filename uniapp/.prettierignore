@@ -4,3 +4,4 @@ coverage
 pnpm-lock.yaml
 src/uni.scss
 src/subpackages/note/components/mp-html
+src/subpackages/user/vendor

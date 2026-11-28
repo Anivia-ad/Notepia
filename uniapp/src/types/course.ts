@@ -4,4 +4,5 @@ export interface Course {
   department: string
   createTime: string
   updateTime: string
+  noteCount?: number
 }

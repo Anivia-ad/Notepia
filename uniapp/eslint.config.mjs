@@ -14,6 +14,7 @@ export default defineConfigWithVueTs(
     '**/node_modules/**',
     '**/coverage/**',
     'src/subpackages/note/components/mp-html/**',
+    'src/subpackages/user/vendor/**',
   ]),
 
   ...pluginVue.configs['flat/essential'],

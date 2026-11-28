@@ -6,6 +6,7 @@ const config: Config = {
     path.resolve(__dirname, 'index.html'),
     path.resolve(__dirname, 'src/**/*.{vue,ts,tsx}'),
     `!${path.resolve(__dirname, 'src/subpackages/note/components/mp-html/**').replace(/\\/g, '/')}`,
+    `!${path.resolve(__dirname, 'src/subpackages/user/vendor/**').replace(/\\/g, '/')}`,
   ],
   darkMode: 'class',
   corePlugins: {
@@ -27,6 +28,7 @@ const config: Config = {
       'surface-pure': 'var(--color-surface-pure)',
       brand: 'var(--color-brand)',
       'brand-soft': 'var(--color-brand-soft)',
+      'brand-tint': 'var(--color-brand-tint)',
       ink: 'var(--color-ink)',
       'ink-charcoal': 'var(--color-ink-charcoal)',
       muted: 'var(--color-muted)',
@@ -36,6 +38,7 @@ const config: Config = {
       warm: 'var(--color-ring-warm)',
       danger: 'var(--color-danger)',
       focus: 'var(--color-focus)',
+      scrim: 'var(--color-scrim)',
     },
     extend: {
       boxShadow: {

@@ -78,7 +78,22 @@
         {
           "path": "profile-edit",
           "style": {
-            "navigationBarTitleText": "资料与设置"
+            "navigationBarTitleText": "编辑资料",
+            "enablePullDownRefresh": false
+          }
+        },
+        {
+          "path": "security",
+          "style": {
+            "navigationBarTitleText": "账号安全",
+            "enablePullDownRefresh": false
+          }
+        },
+        {
+          "path": "stats",
+          "style": {
+            "navigationBarTitleText": "课程统计",
+            "enablePullDownRefresh": false
           }
         }
       ]

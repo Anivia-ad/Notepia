@@ -29,7 +29,8 @@
     "appid": "wxaee344c322068f1e",
     "setting": {
       "urlCheck": false,
-      "minified": true
+      "minified": true,
+      "compileHotReLoad": false
     },
     "usingComponents": true,
     "lazyCodeLoading": "requiredComponents",

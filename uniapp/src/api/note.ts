@@ -1,17 +1,20 @@
-import type { NoteDetail, NoteListItem, NoteSearchItem } from '@/types/note'
+import type { NoteDetail, NoteListItem, NoteSearchItem, NoteSort } from '@/types/note'
 import type { PageResult } from '@/types/pageResult'
-import { get, type QueryParamValue, type RequestConfig } from '@/utils/request'
+import { del, get, type QueryParamValue, type RequestConfig } from '@/utils/request'
 
 export interface ListNoteParams {
   page?: number
   pageSize?: number
   courseId?: number
+  sort?: NoteSort
 }
 
 export interface SearchNoteParams {
   keyword: string
   page?: number
   pageSize?: number
+  courseId?: number
+  sort?: NoteSort
 }
 
 function compactQueryParams(
@@ -34,6 +37,7 @@ export function listNote(
     page: params.page,
     pageSize: params.pageSize,
     courseId: params.courseId,
+    sort: params.sort,
   })
   return get<PageResult<NoteListItem>>('/note', {
     ...config,
@@ -54,6 +58,8 @@ export function searchNote(
     keyword: trimmedKeyword,
     page: params.page,
     pageSize: params.pageSize,
+    courseId: params.courseId,
+    sort: params.sort,
   })
   return get<PageResult<NoteSearchItem>>('/note/search', {
     ...config,
@@ -63,4 +69,8 @@ export function searchNote(
 
 export function getNoteDetail(id: number, config?: RequestConfig): Promise<NoteDetail> {
   return get<NoteDetail>(`/note/${id}`, config)
+}
+
+export function deleteNote(id: number, config?: RequestConfig): Promise<void> {
+  return del<void>(`/user/note/${id}`, config)
 }

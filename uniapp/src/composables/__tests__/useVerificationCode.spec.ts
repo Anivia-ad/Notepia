@@ -219,4 +219,98 @@ describe('useVerificationCode', () => {
 
     scope.stop()
   })
+
+  it('supports validateBeforeSend, custom countdown formatter, and independent dual scopes without blocking each other', async () => {
+    const scope = effectScope()
+    const currentBoundEmail = 'old@campus.edu'
+    let newEmailInput = 'old@campus.edu'
+    const onValidationError = vi.fn()
+    const onSendSuccess = vi.fn()
+
+    const pwdState = scope.run(() =>
+      useVerificationCode({
+        purpose: 'PASSWORD_CHANGE',
+        getEmail: () => currentBoundEmail,
+        formatCountdownText: (seconds) => `${seconds}s 后重发`,
+      }),
+    )!
+
+    const emailState = scope.run(() =>
+      useVerificationCode({
+        purpose: 'EMAIL_CHANGE',
+        getEmail: () => newEmailInput,
+        validateBeforeSend: (email) =>
+          email?.toLowerCase() === currentBoundEmail.toLowerCase()
+            ? '新邮箱不能与当前绑定邮箱相同'
+            : null,
+        formatCountdownText: (seconds) => `${seconds}s 后重发`,
+        onValidationError,
+        onSendSuccess,
+      }),
+    )!
+
+    await expect(emailState.sendCode()).resolves.toBe(false)
+    expect(onValidationError).toHaveBeenCalledWith('新邮箱不能与当前绑定邮箱相同')
+    expect(uniMock.request).not.toHaveBeenCalled()
+
+    uniMock.request.mockImplementation((options) => {
+      options.success?.({
+        statusCode: 200,
+        data: { code: 1, message: 'ok', data: null },
+      })
+    })
+
+    await expect(pwdState.sendCode()).resolves.toBe(true)
+    expect(pwdState.buttonText.value).toBe('60s 后重发')
+    expect(emailState.isCountingDown.value).toBe(false)
+    expect(emailState.sendDisabled.value).toBe(false)
+
+    newEmailInput = 'fresh@campus.edu'
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(pwdState.countdown.value).toBe(55)
+
+    await expect(emailState.sendCode()).resolves.toBe(true)
+    expect(onSendSuccess).toHaveBeenCalledTimes(1)
+    expect(emailState.countdown.value).toBe(60)
+    expect(emailState.buttonText.value).toBe('60s 后重发')
+    expect(pwdState.countdown.value).toBe(55)
+
+    scope.stop()
+  })
+
+  it('invokes onSendError hook without triggering countdown or onSendSuccess on API/network failure', async () => {
+    const onSendError = vi.fn()
+    const onSendSuccess = vi.fn()
+
+    uniMock.request.mockImplementationOnce((options) => {
+      options.success?.({
+        statusCode: 200,
+        data: { code: 0, message: '发送频繁，请稍后再试', data: null },
+      })
+    })
+
+    const scope = effectScope()
+    const state = scope.run(() =>
+      useVerificationCode({
+        purpose: 'EMAIL_CHANGE',
+        getEmail: () => 'new@campus.edu',
+        onSendSuccess,
+        onSendError,
+      }),
+    )!
+
+    await expect(state.sendCode()).resolves.toBe(false)
+    expect(onSendError).toHaveBeenCalledWith('发送频繁，请稍后再试')
+    expect(onSendSuccess).not.toHaveBeenCalled()
+    expect(state.countdown.value).toBe(0)
+
+    uniMock.request.mockImplementationOnce((options) => {
+      options.fail?.({ errMsg: 'request:fail' })
+    })
+    await expect(state.sendCode()).resolves.toBe(false)
+    expect(onSendError).toHaveBeenLastCalledWith('网络异常，请检查连接后重试')
+    expect(state.countdown.value).toBe(0)
+
+    scope.stop()
+  })
 })
