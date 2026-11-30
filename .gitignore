@@ -58,3 +58,5 @@ replay_pid*.log
 
 /docs/
 /tools/
+/uploads/
+/backend/uploads/

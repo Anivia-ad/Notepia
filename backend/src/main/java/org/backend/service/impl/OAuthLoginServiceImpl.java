@@ -79,17 +79,24 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         if (user == null) {
             throw new BusinessException(OAUTH_BOUND_USER_NOT_FOUND);
         }
-        syncProfile(user, normalizedProvider, identity, providerUserId);
+        if (!shouldPreserveLocalProfile(normalizedProvider)) {
+            syncProfile(user, normalizedProvider, identity, providerUserId);
+        }
         syncOauthAccount(account, identity);
-        return buildLoginResponse(user);
+        return buildLoginResponse(user, false);
+    }
+
+    private boolean shouldPreserveLocalProfile(String normalizedProvider) {
+        return "wechat_miniapp".equals(normalizedProvider) || "wechat_mp".equals(normalizedProvider);
     }
 
     private LoginResponse registerAndLoginNewUser(String normalizedProvider, AuthUser identity, String providerUserId) {
         LocalDateTime now = LocalDateTime.now();
         String username = resolveUsername(normalizedProvider, identity, providerUserId, null);
+        String resolvedEmail = resolveEmail(identity.getEmail());
         User user = User.builder()
                 .username(username)
-                .email(resolveEmail(normalizedProvider, identity.getEmail(), providerUserId))
+                .email(resolvedEmail)
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                 .avatar(StrUtil.blankToDefault(identity.getAvatar(), DEFAULT_AVATAR))
                 .nickname(resolveDisplayName(identity))
@@ -105,7 +112,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
                     .provider(normalizedProvider)
                     .providerUserId(providerUserId)
                     .providerUsername(identity.getUsername())
-                    .email(identity.getEmail())
+                    .email(StrUtil.trimToNull(identity.getEmail()))
                     .emailVerified(false)
                     .avatar(identity.getAvatar())
                     .createTime(now)
@@ -113,7 +120,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
                     .build();
 
             oauthAccountMapper.insert(newAccount);
-            return buildLoginResponse(user);
+            return buildLoginResponse(user, true);
         } catch (DuplicateKeyException e) {
             return resolveConcurrentRegistrationConflict(normalizedProvider, providerUserId, e);
         }
@@ -124,7 +131,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         if (existingAccount != null) {
             User existingUser = userMapper.getUserById(existingAccount.getUserId());
             if (existingUser != null) {
-                return buildLoginResponse(existingUser);
+                return buildLoginResponse(existingUser, false);
             }
         }
         throw originalException;
@@ -247,21 +254,17 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     }
 
     /**
-     * 平台邮箱未被占用时直接使用；已被占用时生成占位邮箱，不与已有账号合并。
+     * 仅在第三方返回有效邮箱且未被现有账号占用时写入；否则留空（NULL），不生成假邮箱，也不自动合并。
      */
-    private String resolveEmail(String provider, String providerEmail, String providerUserId) {
-        if (StrUtil.isNotBlank(providerEmail) && userMapper.countByEmail(providerEmail) == 0) {
-            return providerEmail;
+    private String resolveEmail(String providerEmail) {
+        String trimmedEmail = StrUtil.trimToNull(providerEmail);
+        if (trimmedEmail == null) {
+            return null;
         }
-
-        String baseLocalPart = StrUtil.sub(provider, 0, 20) + "_" + providerHash(provider, providerUserId, 16);
-        String candidate = baseLocalPart + "@oauth.local";
-        int attempt = 0;
-        while (userMapper.countByEmail(candidate) > 0 && attempt < 5) {
-            attempt++;
-            candidate = baseLocalPart + "_" + RandomUtil.randomString(4) + "@oauth.local";
+        if (userMapper.countByEmail(trimmedEmail) == 0) {
+            return trimmedEmail;
         }
-        return candidate;
+        return null;
     }
 
     /**
@@ -281,7 +284,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         return OAUTH_DEFAULT_NICKNAME;
     }
 
-    private LoginResponse buildLoginResponse(User user) {
+    private LoginResponse buildLoginResponse(User user, Boolean isNewUser) {
         HashMap<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("role", user.getRole());
@@ -293,7 +296,8 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
                 user.getEmail(),
                 user.getRole(),
                 user.getAvatar(),
-                user.getNickname()
+                user.getNickname(),
+                isNewUser
         );
     }
 }

@@ -5,7 +5,9 @@ import static org.backend.constant.MessageConstant.LOGIN_TICKET_REQUIRED;
 import static org.backend.constant.MessageConstant.OAUTH_PROVIDER_REQUIRED;
 import static org.backend.constant.MessageConstant.OAUTH_USER_ID_EMPTY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -160,8 +162,7 @@ class OAuthLoginServiceImplTest {
         LoginResponse res = service.login("google", googleIdentity);
 
         assertNotEquals(12, res.getUserId());
-        assertNotEquals("shared@example.com", res.getEmail());
-        assertTrue(res.getEmail().startsWith("google_") && res.getEmail().endsWith("@oauth.local"));
+        assertNull(res.getEmail());
         assertTrue(res.getUsername().startsWith("bob_"));
         verify(userMapper, never()).getUserByEmail(anyString());
 
@@ -203,5 +204,78 @@ class OAuthLoginServiceImplTest {
     void exchangeLoginTicketRejectsBlankTicket() {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.exchangeLoginTicket("   "));
         assertEquals(LOGIN_TICKET_REQUIRED, ex.getMessage());
+    }
+
+    @Test
+    void wechatMiniappFirstLoginCreatesStudentWithIsNewUserTrue() {
+        doAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(301);
+            return 1;
+        }).when(userMapper).insert(any(User.class));
+
+        AuthUser identity = AuthUser.builder()
+                .uuid("miniapp-openid-12345678")
+                .username("wxma_12345678")
+                .nickname("微信用户")
+                .source("wechat_miniapp")
+                .build();
+
+        LoginResponse res = service.login("wechat_miniapp", identity);
+
+        assertEquals(301, res.getUserId());
+        assertEquals(0, res.getRole());
+        assertEquals(Boolean.TRUE, res.getIsNewUser());
+        assertEquals("wxma_12345678", res.getUsername());
+        assertEquals("微信用户", res.getNickname());
+        assertEquals("/images/default-avatar.png", res.getAvatar());
+        assertNull(res.getEmail());
+        verify(userMapper, never()).countByEmail(anyString());
+
+        ArgumentCaptor<UserOauthAccount> bindingCaptor = ArgumentCaptor.forClass(UserOauthAccount.class);
+        verify(oauthAccountMapper).insert(bindingCaptor.capture());
+        assertEquals("wechat_miniapp", bindingCaptor.getValue().getProvider());
+        assertEquals("miniapp-openid-12345678", bindingCaptor.getValue().getProviderUserId());
+    }
+
+    @Test
+    void wechatMiniappRepeatLoginReturnsIsNewUserFalseAndPreservesCustomProfile() {
+        UserOauthAccount existingBinding = UserOauthAccount.builder()
+                .id(12)
+                .userId(301)
+                .provider("wechat_miniapp")
+                .providerUserId("miniapp-openid-12345678")
+                .providerUsername("wxma_12345678")
+                .build();
+        when(oauthAccountMapper.findByProviderAndProviderUserId("wechat_miniapp", "miniapp-openid-12345678"))
+                .thenReturn(existingBinding);
+
+        User existingUser = User.builder()
+                .id(301)
+                .username("linxi_custom")
+                .email("linxi@campus.edu")
+                .nickname("林溪 · 计科")
+                .avatar("/api/files/avatars/u301_custom.png")
+                .role(0)
+                .build();
+        when(userMapper.getUserById(301)).thenReturn(existingUser);
+
+        AuthUser identity = AuthUser.builder()
+                .uuid("miniapp-openid-12345678")
+                .username("wxma_12345678")
+                .nickname("微信用户")
+                .source("wechat_miniapp")
+                .build();
+
+        LoginResponse res = service.login("wechat_miniapp", identity);
+
+        assertEquals(301, res.getUserId());
+        assertFalse(Boolean.TRUE.equals(res.getIsNewUser()));
+        assertEquals(Boolean.FALSE, res.getIsNewUser());
+        assertEquals("linxi_custom", res.getUsername());
+        assertEquals("林溪 · 计科", res.getNickname());
+        assertEquals("/api/files/avatars/u301_custom.png", res.getAvatar());
+        verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).updateOAuthProfile(any());
     }
 }

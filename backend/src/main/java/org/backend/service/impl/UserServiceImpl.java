@@ -211,6 +211,10 @@ public class UserServiceImpl implements UserService {
 
         // 更新密码（如果提供新密码）
         if (hasPasswordChange) {
+            if (StrUtil.isBlank(user.getEmail())) {
+                throw new BusinessException(EMAIL_NOT_BOUND);
+            }
+
             if (StrUtil.isBlank(request.getOldPassword())) {
                 throw new BusinessException(OLD_PASSWORD_REQUIRED);
             }

@@ -7,8 +7,9 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
 import org.backend.constant.WeChatMenuConstant;
 import org.backend.exception.BusinessException;
-import org.backend.properties.WeChatProperties;
+import org.backend.properties.WeChatMpProperties;
 import org.backend.service.WeChatMenuService;
+import org.backend.service.oauth.WeChatMpLoginStrategy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -22,17 +23,17 @@ public class WeChatMenuServiceImpl implements WeChatMenuService {
     private static final Logger log = LoggerFactory.getLogger(WeChatMenuServiceImpl.class);
 
     private final WxMpService wxMpService;
-    private final WeChatProperties weChatProperties;
+    private final WeChatMpProperties weChatMpProperties;
 
-    public WeChatMenuServiceImpl(WxMpService wxMpService, WeChatProperties weChatProperties) {
+    public WeChatMenuServiceImpl(WxMpService wxMpService, WeChatMpProperties weChatMpProperties) {
         this.wxMpService = wxMpService;
-        this.weChatProperties = weChatProperties;
+        this.weChatMpProperties = weChatMpProperties;
     }
 
     @Override
     public void createCustomMenu() {
-        String baseUrl = trimTrailingSlash(weChatProperties.getFrontendUrl());
-        String backendBaseUrl = trimTrailingSlash(weChatProperties.getBackendUrl());
+        String baseUrl = trimTrailingSlash(weChatMpProperties.getFrontendUrl());
+        String backendBaseUrl = trimTrailingSlash(weChatMpProperties.getBackendUrl());
         WxMenu menu = new WxMenu();
         List<WxMenuButton> buttons = new ArrayList<>();
 
@@ -97,7 +98,7 @@ public class WeChatMenuServiceImpl implements WeChatMenuService {
         WxMenuButton sub3_1 = new WxMenuButton();
         sub3_1.setType(WxConsts.MenuButtonType.VIEW);
         sub3_1.setName("快捷登录");
-        sub3_1.setUrl(backendBaseUrl + "/api/oauth/authorize/wechat");
+        sub3_1.setUrl(backendBaseUrl + "/api/oauth/authorize/" + WeChatMpLoginStrategy.PROVIDER);
 
         WxMenuButton sub3_2 = new WxMenuButton();
         sub3_2.setType(WxConsts.MenuButtonType.VIEW);

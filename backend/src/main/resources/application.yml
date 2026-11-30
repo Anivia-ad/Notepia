@@ -116,12 +116,24 @@ notepia:
       redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/oauth/callback/github}
 
   wechat:
-    app-id: ${WECHAT_APP_ID:}
-    secret: ${WECHAT_APP_SECRET:}
-    token: ${WECHAT_TOKEN:}
-    aes-key: ${WECHAT_AES_KEY:}
-    frontend-url: ${FRONTEND_URL:http://5bf0c8d3.r33.cpolar.top}
-    backend-url: ${BACKEND_URL:http://localhost:8080}
+    mp:
+      app-id: ${WECHAT_MP_APP_ID:}
+      secret: ${WECHAT_MP_APP_SECRET:}
+      token: ${WECHAT_MP_TOKEN:}
+      aes-key: ${WECHAT_MP_AES_KEY:}
+      frontend-url: ${WECHAT_MP_FRONTEND_URL:${FRONTEND_URL:http://5bf0c8d3.r33.cpolar.top}}
+      backend-url: ${WECHAT_MP_BACKEND_URL:${BACKEND_URL:http://localhost:8080}}
+
+    miniapp:
+      app-id: ${WECHAT_MINIAPP_APP_ID:}
+      app-secret: ${WECHAT_MINIAPP_APP_SECRET:}
+      code2session-url: ${WECHAT_MINIAPP_CODE2SESSION_URL:https://api.weixin.qq.com/sns/jscode2session}
+
+  storage:
+    avatar:
+      dir: ${NOTEPIA_AVATAR_STORAGE_DIR:./uploads/avatars}
+      max-size-bytes: ${NOTEPIA_AVATAR_MAX_SIZE_BYTES:2097152}
+
   content-compliance:
     sensitive-words-location: ${SENSITIVE_WORDS_LOCATION:classpath:compliance/sensitive-words.txt}
     split-character-map-location: ${SPLIT_CHARACTER_MAP_LOCATION:classpath:compliance/split-character-map.txt}

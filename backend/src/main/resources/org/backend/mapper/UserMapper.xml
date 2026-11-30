@@ -47,6 +47,9 @@
             <if test="email != null">
                 email = #{email},
             </if>
+            <if test="avatar != null">
+                avatar = #{avatar},
+            </if>
             <if test="nickname != null">
                 nickname = #{nickname},
             </if>
