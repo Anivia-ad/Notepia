@@ -278,4 +278,83 @@ class OAuthLoginServiceImplTest {
         verify(userMapper, never()).insert(any());
         verify(userMapper, never()).updateOAuthProfile(any());
     }
+
+    @Test
+    void wechatMpFirstLoginCreatesStudentWithNullEmailAndIsNewUserTrue() {
+        doAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(401);
+            return 1;
+        }).when(userMapper).insert(any(User.class));
+
+        AuthUser identity = AuthUser.builder()
+                .uuid("mp-openid-abcdef12")
+                .username("wx_abcdef12")
+                .nickname("微信用户")
+                .source("wechat_mp")
+                .build();
+
+        LoginResponse res = service.login("wechat_mp", identity);
+
+        assertEquals(401, res.getUserId());
+        assertEquals(0, res.getRole());
+        assertEquals(Boolean.TRUE, res.getIsNewUser());
+        assertEquals("wx_abcdef12", res.getUsername());
+        assertEquals("微信用户", res.getNickname());
+        assertEquals("/images/default-avatar.png", res.getAvatar());
+        assertNull(res.getEmail());
+        verify(userMapper, never()).countByEmail(anyString());
+    }
+
+    @Test
+    void wechatMpRepeatLoginPreservesCustomProfile() {
+        UserOauthAccount existingBinding = UserOauthAccount.builder()
+                .id(22)
+                .userId(401)
+                .provider("wechat_mp")
+                .providerUserId("mp-openid-abcdef12")
+                .providerUsername("wx_abcdef12")
+                .build();
+        when(oauthAccountMapper.findByProviderAndProviderUserId("wechat_mp", "mp-openid-abcdef12"))
+                .thenReturn(existingBinding);
+
+        User existingUser = User.builder()
+                .id(401)
+                .username("campus_writer")
+                .email("writer@campus.edu")
+                .nickname("青禾 · 软件工程")
+                .avatar("/api/files/avatars/u401_custom.png")
+                .role(0)
+                .build();
+        when(userMapper.getUserById(401)).thenReturn(existingUser);
+
+        AuthUser identity = AuthUser.builder()
+                .uuid("mp-openid-abcdef12")
+                .username("wx_abcdef12")
+                .nickname("微信用户")
+                .source("wechat_mp")
+                .build();
+
+        LoginResponse res = service.login("wechat_mp", identity);
+
+        assertEquals(401, res.getUserId());
+        assertEquals(Boolean.FALSE, res.getIsNewUser());
+        assertEquals("campus_writer", res.getUsername());
+        assertEquals("青禾 · 软件工程", res.getNickname());
+        assertEquals("/api/files/avatars/u401_custom.png", res.getAvatar());
+        verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).updateOAuthProfile(any());
+    }
+
+    @Test
+    void saveAndConsumeStateRedirectConsumesOnceIsolatesProvidersAndSanitizes() {
+        service.saveStateRedirect("wechat_mp", "state-1", "/notes/12?aiTab=chat");
+        service.saveStateRedirect("github", "state-2", "https://evil.example/steal");
+
+        assertEquals("/courses", service.consumeStateRedirect("github", "state-1"));
+        assertEquals("/notes/12?aiTab=chat", service.consumeStateRedirect("wechat_mp", "state-1"));
+        assertEquals("/courses", service.consumeStateRedirect("wechat_mp", "state-1"));
+        assertEquals("/courses", service.consumeStateRedirect("github", "state-2"));
+        assertEquals("/courses", service.consumeStateRedirect("wechat_mp", " "));
+    }
 }

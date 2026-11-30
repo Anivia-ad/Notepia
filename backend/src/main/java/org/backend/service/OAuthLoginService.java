@@ -12,4 +12,8 @@ public interface OAuthLoginService {
     String createLoginTicket(LoginResponse loginResponse);
 
     LoginResponse exchangeLoginTicket(String ticket);
+
+    void saveStateRedirect(String provider, String state, String redirect);
+
+    String consumeStateRedirect(String provider, String state);
 }

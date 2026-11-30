@@ -13,6 +13,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.UserMapper;
 import org.backend.mapper.UserOauthAccountMapper;
 import org.backend.service.OAuthLoginService;
+import org.backend.service.oauth.OAuthRedirectValidator;
 import org.backend.utils.JwtUtils;
 import org.backend.vo.LoginResponse;
 import org.springframework.dao.DuplicateKeyException;
@@ -35,6 +36,8 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     private static final int USERNAME_MAX_LENGTH = 50;
     public static final String OAUTH_LOGIN_TICKET_PREFIX = "oauth:login-ticket:";
     public static final Duration OAUTH_LOGIN_TICKET_TTL = Duration.ofMinutes(2);
+    public static final String OAUTH_STATE_REDIRECT_PREFIX = "oauth:redirect:";
+    public static final Duration OAUTH_STATE_REDIRECT_TTL = Duration.ofMinutes(10);
 
     private final UserOauthAccountMapper oauthAccountMapper;
     private final UserMapper userMapper;
@@ -167,6 +170,28 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         } catch (JsonProcessingException e) {
             throw new BusinessException(OAUTH_LOGIN_PARSE_FAILED, e);
         }
+    }
+
+    @Override
+    public void saveStateRedirect(String provider, String state, String redirect) {
+        if (StrUtil.isBlank(provider) || StrUtil.isBlank(state)) {
+            return;
+        }
+        String safeRedirect = OAuthRedirectValidator.sanitize(redirect);
+        stringRedisTemplate.opsForValue().set(stateRedirectKey(provider, state), safeRedirect, OAUTH_STATE_REDIRECT_TTL);
+    }
+
+    @Override
+    public String consumeStateRedirect(String provider, String state) {
+        if (StrUtil.isBlank(provider) || StrUtil.isBlank(state)) {
+            return OAuthRedirectValidator.DEFAULT_REDIRECT;
+        }
+        String stored = stringRedisTemplate.opsForValue().getAndDelete(stateRedirectKey(provider, state));
+        return OAuthRedirectValidator.sanitize(stored);
+    }
+
+    private String stateRedirectKey(String provider, String state) {
+        return OAUTH_STATE_REDIRECT_PREFIX + provider.trim().toLowerCase(Locale.ROOT) + ":" + state.trim();
     }
 
     private String generateUsername(String provider, String providerUserId) {

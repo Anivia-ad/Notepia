@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
+import { extractQueryString, sanitizeOAuthRedirect } from '@/utils/oauthRedirect'
 import { post } from '@/utils/request'
 import type { LoginUser } from '@/types/user'
 
@@ -10,21 +11,21 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
-const resolveQueryString = (value: unknown): string => {
-  const item = Array.isArray(value) ? value[0] : value
-  return typeof item === 'string' ? item.trim() : ''
-}
-
 onMounted(async () => {
-  const errorMessage = resolveQueryString(route.query.error)
+  const errorMessage = extractQueryString(route.query.error)
   if (errorMessage) {
     ElMessage.error(errorMessage)
     await router.replace('/login')
     return
   }
 
-  const ticket = resolveQueryString(route.query.ticket)
+  const targetRedirect = sanitizeOAuthRedirect(route.query.redirect)
+  const ticket = extractQueryString(route.query.ticket)
   if (!ticket) {
+    if (authStore.isLoggedIn) {
+      await router.replace(targetRedirect)
+      return
+    }
     ElMessage.error('第三方登录失败')
     await router.replace('/login')
     return
@@ -38,7 +39,7 @@ onMounted(async () => {
 
     authStore.setLoginUser(loginUser)
     ElMessage.success('登录成功')
-    await router.replace('/courses')
+    await router.replace(targetRedirect)
   } catch {
     await router.replace('/login')
   }
