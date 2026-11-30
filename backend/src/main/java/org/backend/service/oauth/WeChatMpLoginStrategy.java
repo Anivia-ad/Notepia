@@ -55,7 +55,7 @@ public class WeChatMpLoginStrategy implements OAuthLoginStrategy {
         if (StrUtil.isNotBlank(state)) {
             authStateCache.cache(state, state);
         }
-        String redirectUri = trimTrailingSlash(weChatMpProperties.getBackendUrl()) + "/api/oauth/callback/" + PROVIDER;
+        String redirectUri = weChatMpProperties.resolvedBackendUrl() + "/api/oauth/callback/" + PROVIDER;
         String authUrl = wxMpService.getOAuth2Service()
                 .buildAuthorizationUrl(redirectUri, WxConsts.OAuth2Scope.SNSAPI_BASE, state);
         log.info("生成微信公众号网页 OAuth 授权地址: redirectUri={}", redirectUri);
@@ -116,12 +116,5 @@ public class WeChatMpLoginStrategy implements OAuthLoginStrategy {
                 .code(code)
                 .msg(message)
                 .build();
-    }
-
-    private String trimTrailingSlash(String url) {
-        if (url != null && url.endsWith("/")) {
-            return url.substring(0, url.length() - 1);
-        }
-        return url == null ? "" : url;
     }
 }

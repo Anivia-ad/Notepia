@@ -26,22 +26,22 @@ public final class OAuthRedirectValidator {
             return DEFAULT_REDIRECT;
         }
         String pathOnly = stripQueryAndFragment(candidate);
-        if (containsUnsafeSegment(pathOnly) || isAdminPath(pathOnly)) {
-            return DEFAULT_REDIRECT;
-        }
         String decodedPath = decodeSafely(pathOnly);
-        if (decodedPath == null || !isSafeEncodedForm(decodedPath)
-                || containsUnsafeSegment(decodedPath) || isAdminPath(decodedPath)) {
+        if (isUnsafePath(pathOnly) || decodedPath == null || isUnsafePath(decodedPath)) {
             return DEFAULT_REDIRECT;
         }
         return candidate;
+    }
+
+    private static boolean isUnsafePath(String path) {
+        return !isSafeEncodedForm(path) || containsUnsafeSegment(path) || isAdminPath(path);
     }
 
     private static boolean isSafeEncodedForm(String value) {
         if (!value.startsWith("/") || value.startsWith("//") || value.contains("\\")) {
             return false;
         }
-        for (int i = 0; i < value.length(); i++) {
+        for (int i = 1; i < value.length(); i++) {
             char ch = value.charAt(i);
             if (ch <= 0x1F || ch == 0x7F) {
                 return false;
@@ -53,14 +53,16 @@ public final class OAuthRedirectValidator {
     private static String stripQueryAndFragment(String value) {
         int queryIndex = value.indexOf('?');
         int hashIndex = value.indexOf('#');
-        int cutIndex = value.length();
-        if (queryIndex >= 0) {
-            cutIndex = queryIndex;
+        if (queryIndex > 0 && hashIndex > 0) {
+            return value.substring(0, Math.min(queryIndex, hashIndex));
         }
-        if (hashIndex >= 0 && hashIndex < cutIndex) {
-            cutIndex = hashIndex;
+        if (queryIndex > 0) {
+            return value.substring(0, queryIndex);
         }
-        return value.substring(0, cutIndex);
+        if (hashIndex > 0) {
+            return value.substring(0, hashIndex);
+        }
+        return value;
     }
 
     private static boolean containsUnsafeSegment(String path) {

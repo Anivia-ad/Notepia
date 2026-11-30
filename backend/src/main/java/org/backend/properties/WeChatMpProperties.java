@@ -90,4 +90,19 @@ public class WeChatMpProperties {
     public void setBackendUrl(String backendUrl) {
         this.backendUrl = backendUrl;
     }
+
+    public String resolvedFrontendUrl() {
+        return trimTrailingSlash(frontendUrl);
+    }
+
+    public String resolvedBackendUrl() {
+        return trimTrailingSlash(backendUrl);
+    }
+
+    private static String trimTrailingSlash(String url) {
+        if (url != null && url.endsWith("/")) {
+            return url.substring(0, url.length() - 1);
+        }
+        return url == null ? "" : url;
+    }
 }

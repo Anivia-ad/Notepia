@@ -31,8 +31,8 @@ public class WeChatMenuServiceImpl implements WeChatMenuService {
 
     @Override
     public void createCustomMenu() {
-        String baseUrl = trimTrailingSlash(weChatMpProperties.getFrontendUrl());
-        String backendBaseUrl = trimTrailingSlash(weChatMpProperties.getBackendUrl());
+        String baseUrl = weChatMpProperties.resolvedFrontendUrl();
+        String backendBaseUrl = weChatMpProperties.resolvedBackendUrl();
 
         WxMenu menu = new WxMenu();
         menu.setButtons(List.of(
@@ -85,12 +85,5 @@ public class WeChatMenuServiceImpl implements WeChatMenuService {
         button.setName(name);
         button.setKey(key);
         return button;
-    }
-
-    private String trimTrailingSlash(String url) {
-        if (url != null && url.endsWith("/")) {
-            return url.substring(0, url.length() - 1);
-        }
-        return url == null ? "" : url;
     }
 }

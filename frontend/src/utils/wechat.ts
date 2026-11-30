@@ -187,69 +187,83 @@ function applyShareData(wx: WeChatSdk, shareData: SharePayload): void {
   wx.updateTimelineShareData(shareData)
 }
 
+function resolveShareUrls(): { currentUrl: string; signUrl: string } {
+  const currentUrl = stripUrlHash(window.location.href)
+  const landingUrl = captureWeChatLandingUrl(currentUrl)
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  return {
+    currentUrl,
+    signUrl: resolveWeChatSignUrl(currentUrl, landingUrl, userAgent),
+  }
+}
+
+function registerReadyAndErrorHandlers(
+  wx: WeChatSdk,
+  signUrl: string,
+  requestVersion: number,
+  shareData: SharePayload,
+): void {
+  wx.ready(() => {
+    if (requestVersion !== shareRequestVersion) {
+      return
+    }
+    wxConfigReady = true
+    configuredSignUrl = signUrl
+    applyShareData(wx, shareData)
+  })
+
+  wx.error((err: unknown) => {
+    wxConfigReady = false
+    configuredSignUrl = ''
+    console.warn('微信 JSSDK 配置错误:', err)
+  })
+}
+
+async function configureAndApplyShare(
+  wx: WeChatSdk,
+  signUrl: string,
+  requestVersion: number,
+  shareData: SharePayload,
+): Promise<void> {
+  if (wxConfigReady && configuredSignUrl === signUrl) {
+    applyShareData(wx, shareData)
+    return
+  }
+
+  const config = await get<WxJsSdkConfig>('/wechat/jssdk/config', {
+    params: { url: signUrl },
+    silentError: true,
+  })
+  if (!config || requestVersion !== shareRequestVersion) {
+    return
+  }
+
+  registerReadyAndErrorHandlers(wx, signUrl, requestVersion, shareData)
+  wx.config({
+    debug: isWeChatDebugEnabled(),
+    appId: config.appId,
+    timestamp: config.timestamp,
+    nonceStr: config.nonceStr,
+    signature: config.signature,
+    jsApiList: ['updateAppMessageShareData', 'updateTimelineShareData'],
+  })
+}
+
 export async function initWeChatShare(options?: ShareOptions): Promise<void> {
   if (!isWeChatBrowser() || typeof window === 'undefined') {
     return
   }
 
   const requestVersion = ++shareRequestVersion
-  const currentUrl = stripUrlHash(window.location.href)
-  const landingUrl = captureWeChatLandingUrl(currentUrl)
-  const signUrl = resolveWeChatSignUrl(
-    currentUrl,
-    landingUrl,
-    typeof navigator !== 'undefined' ? navigator.userAgent : '',
-  )
+  const { currentUrl, signUrl } = resolveShareUrls()
   const shareData = buildSharePayload(currentUrl, options)
 
   try {
     await loadWxScript()
-    if (requestVersion !== shareRequestVersion) {
+    if (requestVersion !== shareRequestVersion || !window.wx) {
       return
     }
-
-    const wx = window.wx
-    if (!wx) {
-      return
-    }
-
-    if (wxConfigReady && configuredSignUrl === signUrl) {
-      applyShareData(wx, shareData)
-      return
-    }
-
-    const config = await get<WxJsSdkConfig>('/wechat/jssdk/config', {
-      params: { url: signUrl },
-      silentError: true,
-    })
-
-    if (!config || requestVersion !== shareRequestVersion) {
-      return
-    }
-
-    wx.ready(() => {
-      if (requestVersion !== shareRequestVersion) {
-        return
-      }
-      wxConfigReady = true
-      configuredSignUrl = signUrl
-      applyShareData(wx, shareData)
-    })
-
-    wx.error((err: unknown) => {
-      wxConfigReady = false
-      configuredSignUrl = ''
-      console.warn('微信 JSSDK 配置错误:', err)
-    })
-
-    wx.config({
-      debug: isWeChatDebugEnabled(),
-      appId: config.appId,
-      timestamp: config.timestamp,
-      nonceStr: config.nonceStr,
-      signature: config.signature,
-      jsApiList: ['updateAppMessageShareData', 'updateTimelineShareData'],
-    })
+    await configureAndApplyShare(window.wx, signUrl, requestVersion, shareData)
   } catch (err: unknown) {
     console.warn('初始化微信 JSSDK 分享失败:', err)
   }
