@@ -14,57 +14,39 @@ function isValidCalendarDate(year: number, month: number, day: number): boolean 
   )
 }
 
-/**
- * 兼容微信小程序 iOS 的安全日期解析，避免 `new Date('YYYY-MM-DD HH:mm:ss')` 返回 Invalid Date。
- */
-export function parseSafeDate(value: string | Date | null | undefined): Date | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value
-  }
+function isValidTimeParts(hour: number, minute: number, second: number): boolean {
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && second >= 0 && second <= 59
+}
 
-  if (typeof value !== 'string') {
-    return null
-  }
+function readOptionalInt(value: string | undefined, fallback = 0): number {
+  return value !== undefined ? Number(value) : fallback
+}
 
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return null
-  }
-
+function parseLocalDateString(trimmed: string): Date | null {
   const match = LOCAL_DATE_PATTERN.exec(trimmed)
-  if (match) {
-    const year = Number(match[1])
-    const month = Number(match[2])
-    const day = Number(match[3])
-    const hour = match[4] !== undefined ? Number(match[4]) : 0
-    const minute = match[5] !== undefined ? Number(match[5]) : 0
-    const second = match[6] !== undefined ? Number(match[6]) : 0
-    const millisecond = match[7] !== undefined ? Number(match[7].padEnd(3, '0')) : 0
-
-    if (
-      !isValidCalendarDate(year, month, day) ||
-      hour < 0 ||
-      hour > 23 ||
-      minute < 0 ||
-      minute > 59 ||
-      second < 0 ||
-      second > 59
-    ) {
-      return null
-    }
-
-    const parsed = new Date(year, month - 1, day, hour, minute, second, millisecond)
-    if (
-      parsed.getFullYear() !== year ||
-      parsed.getMonth() !== month - 1 ||
-      parsed.getDate() !== day
-    ) {
-      return null
-    }
-
-    return parsed
+  if (!match) {
+    return null
   }
 
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = readOptionalInt(match[4])
+  const minute = readOptionalInt(match[5])
+  const second = readOptionalInt(match[6])
+  const millisecond = match[7] !== undefined ? Number(match[7].padEnd(3, '0')) : 0
+
+  if (!isValidCalendarDate(year, month, day) || !isValidTimeParts(hour, minute, second)) {
+    return null
+  }
+
+  const parsed = new Date(year, month - 1, day, hour, minute, second, millisecond)
+  const matchesCalendar =
+    parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day
+  return matchesCalendar ? parsed : null
+}
+
+function parseIsoFallbackDate(trimmed: string): Date | null {
   const normalizedIso = trimmed
     .replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/, '$1T$2')
     .replace(/([+-]\d{2})(\d{2})$/, '$1:$2')
@@ -81,6 +63,28 @@ export function parseSafeDate(value: string | Date | null | undefined): Date | n
 
   const fallbackDate = new Date(normalizedIso)
   return Number.isNaN(fallbackDate.getTime()) ? null : fallbackDate
+}
+
+/**
+ * 兼容微信小程序 iOS 的安全日期解析，避免 `new Date('YYYY-MM-DD HH:mm:ss')` 返回 Invalid Date。
+ */
+export function parseSafeDate(value: string | Date | null | undefined): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value
+  }
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  if (LOCAL_DATE_PATTERN.test(trimmed)) {
+    return parseLocalDateString(trimmed)
+  }
+  return parseIsoFallbackDate(trimmed)
 }
 
 export function formatDisplayDate(

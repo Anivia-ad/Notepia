@@ -11,17 +11,7 @@
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">新邮箱地址</text>
         <view class="flex flex-row items-center gap-3">
-          <view
-            :class="[
-              'min-w-0 flex-1 rounded-xl border bg-surface-pure px-3.5 transition-colors',
-              newEmailError
-                ? 'border-danger'
-                : focusField === 'email'
-                  ? 'border-focus'
-                  : 'border-line-warm',
-              submitting ? 'opacity-60' : '',
-            ]"
-          >
+          <view :class="emailInputBoxClass">
             <input
               :value="newEmail"
               type="text"
@@ -56,17 +46,7 @@
 
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">6 位验证码</text>
-        <view
-          :class="[
-            'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-            verificationCodeError
-              ? 'border-danger'
-              : focusField === 'code'
-                ? 'border-focus'
-                : 'border-line-warm',
-            submitting ? 'opacity-60' : '',
-          ]"
-        >
+        <view :class="codeInputBoxClass">
           <input
             :value="verificationCode"
             type="number"
@@ -110,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import AppCard from '@/components/AppCard.vue'
 import { EMAIL_MAX_LENGTH } from '@/utils/validation'
@@ -136,7 +116,7 @@ interface Props {
   codeSent?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   newEmailError: '',
   verificationCodeError: '',
   submitError: '',
@@ -153,6 +133,27 @@ const emit = defineEmits<{
 }>()
 
 const focusField = ref<'email' | 'code' | ''>('')
+
+function buildInputBoxClass(base: string, hasError: boolean, focused: boolean): string {
+  const borderClass = hasError ? 'border-danger' : focused ? 'border-focus' : 'border-line-warm'
+  return props.submitting ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+}
+
+const emailInputBoxClass = computed(() =>
+  buildInputBoxClass(
+    'min-w-0 flex-1 rounded-xl border bg-surface-pure px-3.5 transition-colors',
+    Boolean(props.newEmailError),
+    focusField.value === 'email',
+  ),
+)
+
+const codeInputBoxClass = computed(() =>
+  buildInputBoxClass(
+    'rounded-xl border bg-surface-pure px-3.5 transition-colors',
+    Boolean(props.verificationCodeError),
+    focusField.value === 'code',
+  ),
+)
 
 function readInputValue(event: unknown): string {
   if (typeof event === 'string') {

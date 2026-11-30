@@ -10,17 +10,7 @@
 
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">当前密码</text>
-        <view
-          :class="[
-            'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-            oldPasswordError
-              ? 'border-danger'
-              : focusField === 'old'
-                ? 'border-focus'
-                : 'border-line-warm',
-            submitting ? 'opacity-60' : '',
-          ]"
-        >
+        <view :class="inputBoxClass(Boolean(oldPasswordError), 'old')">
           <input
             :value="oldPassword"
             password
@@ -44,17 +34,7 @@
 
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">新密码（6–50 位）</text>
-        <view
-          :class="[
-            'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-            newPasswordError
-              ? 'border-danger'
-              : focusField === 'new'
-                ? 'border-focus'
-                : 'border-line-warm',
-            submitting ? 'opacity-60' : '',
-          ]"
-        >
+        <view :class="inputBoxClass(Boolean(newPasswordError), 'new')">
           <input
             :value="newPassword"
             password
@@ -78,17 +58,7 @@
 
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">确认新密码</text>
-        <view
-          :class="[
-            'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-            confirmPasswordError
-              ? 'border-danger'
-              : focusField === 'confirm'
-                ? 'border-focus'
-                : 'border-line-warm',
-            submitting ? 'opacity-60' : '',
-          ]"
-        >
+        <view :class="inputBoxClass(Boolean(confirmPasswordError), 'confirm')">
           <input
             :value="confirmPassword"
             password
@@ -135,17 +105,7 @@
 
       <view class="flex flex-col gap-1.5">
         <text class="text-sm font-medium text-ink">6 位验证码</text>
-        <view
-          :class="[
-            'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-            verificationCodeError
-              ? 'border-danger'
-              : focusField === 'code'
-                ? 'border-focus'
-                : 'border-line-warm',
-            submitting ? 'opacity-60' : '',
-          ]"
-        >
+        <view :class="inputBoxClass(Boolean(verificationCodeError), 'code')">
           <input
             :value="verificationCode"
             type="number"
@@ -219,7 +179,7 @@ interface Props {
   codeSent?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   oldPasswordError: '',
   newPasswordError: '',
   confirmPasswordError: '',
@@ -241,6 +201,16 @@ const emit = defineEmits<{
 }>()
 
 const focusField = ref<'old' | 'new' | 'confirm' | 'code' | ''>('')
+
+function inputBoxClass(hasError: boolean, field: 'old' | 'new' | 'confirm' | 'code'): string {
+  const base = 'rounded-xl border bg-surface-pure px-3.5 transition-colors'
+  const borderClass = hasError
+    ? 'border-danger'
+    : focusField.value === field
+      ? 'border-focus'
+      : 'border-line-warm'
+  return props.submitting ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+}
 
 function readInputValue(event: unknown): string {
   if (typeof event === 'string') {

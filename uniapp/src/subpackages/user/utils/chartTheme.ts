@@ -214,6 +214,36 @@ export interface RawCanvasTouchEventLike {
       }
 }
 
+function extractTouchPoint(
+  rawTouch: RawTouchItemLike,
+  rect: CanvasRectLike,
+  preferClientOffset: boolean,
+): UChartsTouchPoint | null {
+  if (!preferClientOffset && typeof rawTouch.x === 'number' && typeof rawTouch.y === 'number') {
+    return { x: rawTouch.x, y: rawTouch.y }
+  }
+  if (typeof rawTouch.clientX === 'number' && typeof rawTouch.clientY === 'number') {
+    return { x: rawTouch.clientX - rect.left, y: rawTouch.clientY - rect.top }
+  }
+  if (typeof rawTouch.x === 'number' && typeof rawTouch.y === 'number') {
+    return { x: rawTouch.x, y: rawTouch.y }
+  }
+  return null
+}
+
+function extractDetailTouchPoint(
+  detail: RawCanvasTouchEventLike['detail'],
+  rect: CanvasRectLike,
+): UChartsTouchPoint | null {
+  if (typeof detail !== 'object' || detail === null) {
+    return null
+  }
+  if (typeof detail.x !== 'number' || typeof detail.y !== 'number') {
+    return null
+  }
+  return { x: detail.x - rect.left, y: detail.y - rect.top }
+}
+
 export function buildSyntheticTouchEvent(
   event: RawCanvasTouchEventLike,
   rect: CanvasRectLike,
@@ -221,41 +251,10 @@ export function buildSyntheticTouchEvent(
 ): UChartsSyntheticTouchEvent | null {
   const rawTouch = event.changedTouches?.[0] ?? event.touches?.[0]
   if (rawTouch) {
-    if (!preferClientOffset && typeof rawTouch.x === 'number' && typeof rawTouch.y === 'number') {
-      const point: UChartsTouchPoint = {
-        x: rawTouch.x,
-        y: rawTouch.y,
-      }
-      return { changedTouches: [point] }
-    }
-    if (typeof rawTouch.clientX === 'number' && typeof rawTouch.clientY === 'number') {
-      const point: UChartsTouchPoint = {
-        x: rawTouch.clientX - rect.left,
-        y: rawTouch.clientY - rect.top,
-      }
-      return { changedTouches: [point] }
-    }
-    if (typeof rawTouch.x === 'number' && typeof rawTouch.y === 'number') {
-      const point: UChartsTouchPoint = {
-        x: rawTouch.x,
-        y: rawTouch.y,
-      }
-      return { changedTouches: [point] }
-    }
+    const point = extractTouchPoint(rawTouch, rect, preferClientOffset)
+    return point ? { changedTouches: [point] } : null
   }
 
-  if (
-    typeof event.detail === 'object' &&
-    event.detail !== null &&
-    typeof event.detail.x === 'number' &&
-    typeof event.detail.y === 'number'
-  ) {
-    const point: UChartsTouchPoint = {
-      x: event.detail.x - rect.left,
-      y: event.detail.y - rect.top,
-    }
-    return { changedTouches: [point] }
-  }
-
-  return null
+  const detailPoint = extractDetailTouchPoint(event.detail, rect)
+  return detailPoint ? { changedTouches: [detailPoint] } : null
 }

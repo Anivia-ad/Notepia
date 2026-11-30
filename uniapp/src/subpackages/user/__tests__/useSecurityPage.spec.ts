@@ -6,6 +6,7 @@ import { useNoteFilterStore } from '@/stores/noteFilter'
 import { installUniMock, type UniMockController } from '@/test/uniMock'
 import type { LoginUser } from '@/types/user'
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/utils/auth'
+import { resetAuthRedirectLock } from '@/utils/httpTransport'
 import { useSecurityPage } from '../composables/useSecurityPage'
 
 const sampleUser: LoginUser = {
@@ -34,6 +35,7 @@ describe('useSecurityPage', () => {
   })
 
   afterEach(() => {
+    resetAuthRedirectLock()
     vi.useRealTimers()
   })
 
@@ -386,6 +388,80 @@ describe('useSecurityPage', () => {
     await flushMicrotasks()
     expect(page.needsLogin.value).toBe(false)
     expect(page.username.value).toBe('chenyuan')
+
+    scope.stop()
+  })
+
+  it('clears User A identity and typed security fields immediately on 401 so User B sees no stale secrets', async () => {
+    const authStore = useAuthStore()
+    authStore.setLoginUser(sampleUser)
+
+    let mode: 'okA' | 'fail401' | 'failB' = 'okA'
+    uniMock.request.mockImplementation((options) => {
+      if (mode === 'fail401') {
+        options.success?.({ statusCode: 401, data: { code: 0, message: '未登录' } })
+        return
+      }
+      if (mode === 'failB') {
+        options.fail?.({ errMsg: 'request:fail' })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            userId: 15,
+            username: 'chenyuan',
+            email: 'old@campus.edu',
+            avatar: null,
+            nickname: '陈远',
+            bio: '',
+            role: 0,
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const page = scope.run(() => useSecurityPage())!
+    page.handleLoad()
+    await flushMicrotasks()
+
+    page.updatePasswordField('oldPassword', 'secretOldPwd')
+    page.updateEmailField('newEmail', 'userA-new@campus.edu')
+    page.openDeletePanel()
+    page.updateDeletePassword('secretDeletePwd')
+
+    mode = 'fail401'
+    page.handleRetryLoad()
+    await flushMicrotasks()
+
+    expect(page.needsLogin.value).toBe(true)
+    expect(page.username.value).toBe('')
+    expect(page.currentEmail.value).toBe('')
+    expect(page.passwordForm.oldPassword).toBe('')
+    expect(page.emailForm.newEmail).toBe('')
+    expect(page.deletePassword.value).toBe('')
+    expect(page.deleteExpanded.value).toBe(false)
+
+    mode = 'failB'
+    authStore.setLoginUser({
+      ...sampleUser,
+      token: 'user-b-jwt',
+      userId: 66,
+      username: 'user_b',
+      email: 'b@campus.edu',
+    })
+    page.handleShow()
+    await flushMicrotasks()
+
+    expect(page.username.value).toBe('user_b')
+    expect(page.currentEmail.value).toBe('b@campus.edu')
+    expect(page.passwordForm.oldPassword).toBe('')
+    expect(page.emailForm.newEmail).toBe('')
+    expect(page.deletePassword.value).toBe('')
 
     scope.stop()
   })

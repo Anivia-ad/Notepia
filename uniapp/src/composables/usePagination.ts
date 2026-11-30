@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import type { PageResult } from '@/types/pageResult'
 
 export interface PaginationFetcherParams {
@@ -20,6 +20,23 @@ export interface RefreshOptions {
 }
 
 const DEFAULT_PAGE_SIZE = 10
+
+interface PaginationContext<T> {
+  pageSize: number
+  fetcher: PaginationFetcher<T>
+  getItemKey?: (item: T) => string | number
+  items: ShallowRef<T[]>
+  total: Ref<number>
+  page: Ref<number>
+  loading: Ref<boolean>
+  loadingMore: Ref<boolean>
+  refreshing: Ref<boolean>
+  error: Ref<string>
+  loadMoreError: Ref<string>
+  initialized: Ref<boolean>
+  finished: Ref<boolean>
+  requestSeq: number
+}
 
 export function normalizePageResult<T>(result: PageResult<T> | null | undefined): PageResult<T> {
   const rows = Array.isArray(result?.rows) ? result.rows : []
@@ -76,160 +93,160 @@ export function isPageFinished(
   )
 }
 
-export function usePagination<T>(options: UsePaginationOptions<T>) {
-  const rawPageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
-  const pageSize =
-    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE
+function resolvePageSize(rawPageSize?: number): number {
+  const candidate = rawPageSize ?? DEFAULT_PAGE_SIZE
+  return Number.isInteger(candidate) && candidate > 0 ? candidate : DEFAULT_PAGE_SIZE
+}
 
-  const items = shallowRef<T[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const loading = ref(false)
-  const loadingMore = ref(false)
-  const refreshing = ref(false)
-  const error = ref('')
-  const loadMoreError = ref('')
-  const initialized = ref(false)
-  const finished = ref(false)
+function resolvePaginationErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message.trim() ? err.message : fallback
+}
 
-  let requestSeq = 0
+function resetPaginationItems<T>(ctx: PaginationContext<T>): void {
+  ctx.items.value = []
+  ctx.total.value = 0
+  ctx.page.value = 1
+  ctx.initialized.value = false
+  ctx.finished.value = false
+}
 
-  const hasMore = computed(() => !finished.value)
-  const isEmpty = computed(
-    () => initialized.value && !loading.value && !error.value && items.value.length === 0,
+function applyPaginationPageResult<T>(
+  ctx: PaginationContext<T>,
+  raw: PageResult<T>,
+  targetPage: number,
+  baseItems: readonly T[],
+): void {
+  const normalized = normalizePageResult(raw)
+  const merged = mergeUniqueItems(baseItems, normalized.rows, ctx.getItemKey)
+  ctx.items.value = merged
+  ctx.total.value = normalized.total
+  ctx.page.value = targetPage
+  ctx.initialized.value = true
+  ctx.error.value = ''
+  ctx.finished.value = isPageFinished(
+    normalized.rows.length,
+    merged.length,
+    normalized.total,
+    targetPage,
+    ctx.pageSize,
   )
+}
 
-  async function refresh(refreshOptions: RefreshOptions = {}): Promise<void> {
-    requestSeq += 1
-    const seq = requestSeq
-
-    if (refreshOptions.clearBeforeLoad) {
-      items.value = []
-      total.value = 0
-      page.value = 1
-      initialized.value = false
-      finished.value = false
-    }
-
-    loading.value = true
-    loadingMore.value = false
-    refreshing.value = Boolean(refreshOptions.isPullDown)
-    error.value = ''
-    loadMoreError.value = ''
-
-    try {
-      const raw = await options.fetcher({ page: 1, pageSize })
-      if (seq !== requestSeq) {
-        return
-      }
-
-      const normalized = normalizePageResult(raw)
-      const uniqueRows = mergeUniqueItems([], normalized.rows, options.getItemKey)
-      items.value = uniqueRows
-      total.value = normalized.total
-      page.value = 1
-      initialized.value = true
-      finished.value = isPageFinished(
-        normalized.rows.length,
-        uniqueRows.length,
-        normalized.total,
-        1,
-        pageSize,
-      )
-    } catch (err) {
-      if (seq !== requestSeq) {
-        return
-      }
-      error.value =
-        err instanceof Error && err.message.trim() ? err.message : '加载失败，请稍后重试'
-    } finally {
-      if (seq === requestSeq) {
-        loading.value = false
-        refreshing.value = false
-      }
-    }
+async function executePaginationRefresh<T>(
+  ctx: PaginationContext<T>,
+  refreshOptions: RefreshOptions,
+): Promise<void> {
+  const seq = ++ctx.requestSeq
+  if (refreshOptions.clearBeforeLoad) {
+    resetPaginationItems(ctx)
   }
 
-  async function loadMore(): Promise<void> {
-    if (loading.value || loadingMore.value || finished.value || !initialized.value) {
+  ctx.loading.value = true
+  ctx.loadingMore.value = false
+  ctx.refreshing.value = Boolean(refreshOptions.isPullDown)
+  ctx.error.value = ''
+  ctx.loadMoreError.value = ''
+
+  try {
+    const raw = await ctx.fetcher({ page: 1, pageSize: ctx.pageSize })
+    if (seq !== ctx.requestSeq) {
       return
     }
-
-    requestSeq += 1
-    const seq = requestSeq
-    const nextPage = page.value + 1
-
-    loadingMore.value = true
-    loadMoreError.value = ''
-
-    try {
-      const raw = await options.fetcher({ page: nextPage, pageSize })
-      if (seq !== requestSeq) {
-        return
-      }
-
-      const normalized = normalizePageResult(raw)
-      const merged = mergeUniqueItems(items.value, normalized.rows, options.getItemKey)
-      items.value = merged
-      total.value = normalized.total
-      page.value = nextPage
-      error.value = ''
-      finished.value = isPageFinished(
-        normalized.rows.length,
-        merged.length,
-        normalized.total,
-        nextPage,
-        pageSize,
-      )
-    } catch (err) {
-      if (seq !== requestSeq) {
-        return
-      }
-      loadMoreError.value =
-        err instanceof Error && err.message.trim() ? err.message : '加载更多失败，点击重试'
-    } finally {
-      if (seq === requestSeq) {
-        loadingMore.value = false
-      }
+    applyPaginationPageResult(ctx, raw, 1, [])
+  } catch (err) {
+    if (seq === ctx.requestSeq) {
+      ctx.error.value = resolvePaginationErrorMessage(err, '加载失败，请稍后重试')
+    }
+  } finally {
+    if (seq === ctx.requestSeq) {
+      ctx.loading.value = false
+      ctx.refreshing.value = false
     }
   }
+}
 
-  function reset(): void {
-    requestSeq += 1
-    items.value = []
-    total.value = 0
-    page.value = 1
-    loading.value = false
-    loadingMore.value = false
-    refreshing.value = false
-    error.value = ''
-    loadMoreError.value = ''
-    initialized.value = false
-    finished.value = false
+async function executePaginationLoadMore<T>(ctx: PaginationContext<T>): Promise<void> {
+  if (ctx.loading.value || ctx.loadingMore.value || ctx.finished.value || !ctx.initialized.value) {
+    return
   }
+
+  const seq = ++ctx.requestSeq
+  const nextPage = ctx.page.value + 1
+  ctx.loadingMore.value = true
+  ctx.loadMoreError.value = ''
+
+  try {
+    const raw = await ctx.fetcher({ page: nextPage, pageSize: ctx.pageSize })
+    if (seq !== ctx.requestSeq) {
+      return
+    }
+    applyPaginationPageResult(ctx, raw, nextPage, ctx.items.value)
+  } catch (err) {
+    if (seq === ctx.requestSeq) {
+      ctx.loadMoreError.value = resolvePaginationErrorMessage(err, '加载更多失败，点击重试')
+    }
+  } finally {
+    if (seq === ctx.requestSeq) {
+      ctx.loadingMore.value = false
+    }
+  }
+}
+
+function resetPaginationState<T>(ctx: PaginationContext<T>): void {
+  ctx.requestSeq += 1
+  resetPaginationItems(ctx)
+  ctx.loading.value = false
+  ctx.loadingMore.value = false
+  ctx.refreshing.value = false
+  ctx.error.value = ''
+  ctx.loadMoreError.value = ''
+}
+
+export function usePagination<T>(options: UsePaginationOptions<T>) {
+  const ctx: PaginationContext<T> = {
+    pageSize: resolvePageSize(options.pageSize),
+    fetcher: options.fetcher,
+    getItemKey: options.getItemKey,
+    items: shallowRef<T[]>([]),
+    total: ref(0),
+    page: ref(1),
+    loading: ref(false),
+    loadingMore: ref(false),
+    refreshing: ref(false),
+    error: ref(''),
+    loadMoreError: ref(''),
+    initialized: ref(false),
+    finished: ref(false),
+    requestSeq: 0,
+  }
+
+  const hasMore = computed(() => !ctx.finished.value)
+  const isEmpty = computed(
+    () => ctx.initialized.value && !ctx.loading.value && !ctx.error.value && ctx.items.value.length === 0,
+  )
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
-      requestSeq += 1
+      ctx.requestSeq += 1
     })
   }
 
   return {
-    items,
-    total,
-    page,
-    pageSize,
-    loading,
-    loadingMore,
-    refreshing,
-    error,
-    loadMoreError,
-    initialized,
-    finished,
+    items: ctx.items,
+    total: ctx.total,
+    page: ctx.page,
+    pageSize: ctx.pageSize,
+    loading: ctx.loading,
+    loadingMore: ctx.loadingMore,
+    refreshing: ctx.refreshing,
+    error: ctx.error,
+    loadMoreError: ctx.loadMoreError,
+    initialized: ctx.initialized,
+    finished: ctx.finished,
     hasMore,
     isEmpty,
-    refresh,
-    loadMore,
-    reset,
+    refresh: (refreshOptions: RefreshOptions = {}) => executePaginationRefresh(ctx, refreshOptions),
+    loadMore: () => executePaginationLoadMore(ctx),
+    reset: () => resetPaginationState(ctx),
   }
 }

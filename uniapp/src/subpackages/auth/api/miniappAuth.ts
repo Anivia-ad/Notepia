@@ -36,6 +36,34 @@ export function isWechatLoginCancelMessage(errMsg?: string): boolean {
   return CANCEL_LOGIN_PATTERN.test(errMsg)
 }
 
+const VERIFY_TECH_KEYWORDS = [
+  '40029',
+  '40163',
+  'openid',
+  'session_key',
+  'code2session',
+  'jscode2session',
+]
+
+function isUnavailableTechnicalError(trimmed: string, lower: string): boolean {
+  return lower.includes('appsecret') || lower.includes('500') || trimmed.includes('未配置')
+}
+
+function isVerifyTechnicalError(lower: string): boolean {
+  return VERIFY_TECH_KEYWORDS.some((keyword) => lower.includes(keyword))
+}
+
+function classifyTechnicalWechatError(trimmed: string): string {
+  const lower = trimmed.toLowerCase()
+  if (isUnavailableTechnicalError(trimmed, lower)) {
+    return WECHAT_AUTH_UNAVAILABLE_ERROR
+  }
+  if (isVerifyTechnicalError(lower)) {
+    return WECHAT_AUTH_VERIFY_ERROR
+  }
+  return WECHAT_AUTH_DEFAULT_ERROR
+}
+
 export function sanitizeWechatAuthError(error: unknown): string {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   const trimmed = raw.trim()
@@ -45,25 +73,9 @@ export function sanitizeWechatAuthError(error: unknown): string {
   if (TRANSPORT_UNAVAILABLE_MESSAGES.has(trimmed)) {
     return WECHAT_AUTH_UNAVAILABLE_ERROR
   }
-
   if (TECHNICAL_AUTH_TERM_PATTERN.test(trimmed)) {
-    const lower = trimmed.toLowerCase()
-    if (lower.includes('appsecret') || lower.includes('500') || trimmed.includes('未配置')) {
-      return WECHAT_AUTH_UNAVAILABLE_ERROR
-    }
-    if (
-      lower.includes('40029') ||
-      lower.includes('40163') ||
-      lower.includes('openid') ||
-      lower.includes('session_key') ||
-      lower.includes('code2session') ||
-      lower.includes('jscode2session')
-    ) {
-      return WECHAT_AUTH_VERIFY_ERROR
-    }
-    return WECHAT_AUTH_DEFAULT_ERROR
+    return classifyTechnicalWechatError(trimmed)
   }
-
   return trimmed
 }
 

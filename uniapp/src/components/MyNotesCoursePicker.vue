@@ -6,12 +6,7 @@
     :disabled="disabled || options.length === 0"
     @change="handlePickerChange"
   >
-    <view
-      :class="[
-        'flex min-h-[88rpx] flex-row items-center justify-between gap-3 rounded-xl border border-line-warm bg-surface px-4',
-        disabled ? 'opacity-60' : 'active:opacity-80',
-      ]"
-    >
+    <view :class="pickerTriggerClass">
       <text class="min-w-0 flex-1 truncate text-sm font-medium text-ink">
         {{ currentLabel }}
       </text>
@@ -58,6 +53,11 @@ const selectedIndex = computed(() => {
 })
 
 const currentLabel = computed(() => pickerLabels.value[selectedIndex.value] ?? '全部课程 (0)')
+const pickerTriggerClass = computed(() => {
+  const base =
+    'flex min-h-[88rpx] flex-row items-center justify-between gap-3 rounded-xl border border-line-warm bg-surface px-4'
+  return `${base} ${props.disabled ? 'opacity-60' : 'active:opacity-80'}`
+})
 
 function handlePickerChange(event: { detail?: { value?: unknown } }): void {
   if (props.disabled || props.options.length === 0) {

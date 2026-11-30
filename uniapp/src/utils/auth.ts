@@ -5,23 +5,27 @@ export const AUTH_USER_KEY = 'notepia:user'
 export const DRAFT_STORAGE_KEY_PREFIX = 'notepia:draft:'
 export const NOTE_CREATE_DRAFT_KEY_PREFIX = 'notepia:draft:note:create:'
 
+function isValidOptionalEmail(email: unknown): boolean {
+  return email === undefined || email === null || typeof email === 'string'
+}
+
+function isValidFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
 export function isValidLoginUser(value: unknown): value is LoginUser {
   if (typeof value !== 'object' || value === null) {
     return false
   }
 
   const candidate = value as Partial<LoginUser>
+  const hasToken = typeof candidate.token === 'string' && candidate.token.trim().length > 0
   return (
-    typeof candidate.token === 'string' &&
-    candidate.token.trim().length > 0 &&
-    typeof candidate.userId === 'number' &&
-    Number.isFinite(candidate.userId) &&
+    hasToken &&
+    isValidFiniteNumber(candidate.userId) &&
     typeof candidate.username === 'string' &&
-    (candidate.email === undefined ||
-      candidate.email === null ||
-      typeof candidate.email === 'string') &&
-    typeof candidate.role === 'number' &&
-    Number.isFinite(candidate.role)
+    isValidOptionalEmail(candidate.email) &&
+    isValidFiniteNumber(candidate.role)
   )
 }
 
@@ -93,6 +97,23 @@ export function clearAuthSession(): void {
   safeRemoveStorageSync(AUTH_USER_KEY)
 }
 
+function removeStorageKeysWithPrefix(prefix: string): void {
+  try {
+    if (typeof uni.getStorageInfoSync !== 'function') {
+      return
+    }
+    const info = uni.getStorageInfoSync()
+    const keys = Array.isArray(info?.keys) ? info.keys : []
+    for (const key of keys) {
+      if (typeof key === 'string' && key.startsWith(prefix)) {
+        safeRemoveStorageSync(key)
+      }
+    }
+  } catch {
+    // 忽略受限宿主环境的存储枚举异常
+  }
+}
+
 /**
  * 账号注销成功后彻底清理本地登录态、指定用户草稿与全部残余 `notepia:draft:*` 缓存。
  */
@@ -103,18 +124,5 @@ export function clearAccountLocalState(userId?: number | null): void {
     safeRemoveStorageSync(`${NOTE_CREATE_DRAFT_KEY_PREFIX}${userId}`)
   }
   safeRemoveStorageSync(`${NOTE_CREATE_DRAFT_KEY_PREFIX}guest`)
-
-  try {
-    if (typeof uni.getStorageInfoSync === 'function') {
-      const info = uni.getStorageInfoSync()
-      const keys = Array.isArray(info?.keys) ? info.keys : []
-      for (const key of keys) {
-        if (typeof key === 'string' && key.startsWith(DRAFT_STORAGE_KEY_PREFIX)) {
-          safeRemoveStorageSync(key)
-        }
-      }
-    }
-  } catch {
-    // 忽略受限宿主环境的存储枚举异常
-  }
+  removeStorageKeysWithPrefix(DRAFT_STORAGE_KEY_PREFIX)
 }

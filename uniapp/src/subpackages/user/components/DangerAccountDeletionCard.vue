@@ -37,13 +37,7 @@
 
         <view class="flex flex-col gap-1.5">
           <text class="text-sm font-medium text-ink">验证当前账号密码</text>
-          <view
-            :class="[
-              'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-              error ? 'border-danger' : passwordFocused ? 'border-focus' : 'border-line-warm',
-              deleting ? 'opacity-60' : '',
-            ]"
-          >
+          <view :class="passwordInputBoxClass">
             <input
               :value="password"
               password
@@ -89,7 +83,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import AppCard from '@/components/AppCard.vue'
 import { PASSWORD_MAX_LENGTH } from '@/utils/validation'
@@ -108,7 +102,7 @@ interface Props {
   deleting?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   error: '',
   deleting: false,
 })
@@ -121,6 +115,16 @@ const emit = defineEmits<{
 }>()
 
 const passwordFocused = ref(false)
+
+const passwordInputBoxClass = computed(() => {
+  const base = 'rounded-xl border bg-surface-pure px-3.5 transition-colors'
+  const borderClass = props.error
+    ? 'border-danger'
+    : passwordFocused.value
+      ? 'border-focus'
+      : 'border-line-warm'
+  return props.deleting ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+})
 
 function readInputValue(event: unknown): string {
   if (typeof event === 'string') {

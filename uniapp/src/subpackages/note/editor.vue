@@ -130,19 +130,8 @@
                 :disabled="isFormLocked || courses.length === 0"
                 @change="handleCoursePickerChange"
               >
-                <view
-                  :class="[
-                    'flex min-h-[88rpx] flex-row items-center justify-between gap-2 rounded-xl border bg-surface-pure px-3.5',
-                    fieldErrors.courseId ? 'border-danger' : 'border-line-warm',
-                    isFormLocked ? 'opacity-60' : '',
-                  ]"
-                >
-                  <text
-                    :class="[
-                      'min-w-0 flex-1 truncate text-sm',
-                      selectedCourseLabel ? 'text-ink' : 'text-subtle',
-                    ]"
-                  >
+                <view :class="coursePickerBoxClass">
+                  <text :class="coursePickerTextClass">
                     {{
                       selectedCourseLabel ||
                       (courses.length > 0 ? '请选择所属课程' : '暂无可选课程')
@@ -167,24 +156,12 @@
             <view class="flex flex-col gap-1.5">
               <view class="flex flex-row items-center justify-between gap-2">
                 <text class="text-sm font-medium text-ink">笔记标题 *</text>
-                <text
-                  :class="['text-xs', isTitleOverLimit ? 'font-medium text-danger' : 'text-subtle']"
-                >
+                <text :class="titleCounterClass">
                   {{ titleLength }}/{{ NOTE_TITLE_MAX_LENGTH }}
                 </text>
               </view>
 
-              <view
-                :class="[
-                  'rounded-xl border bg-surface-pure px-3.5 transition-colors',
-                  fieldErrors.title || isTitleOverLimit
-                    ? 'border-danger'
-                    : titleFocused
-                      ? 'border-focus'
-                      : 'border-line-warm',
-                  isFormLocked ? 'opacity-60' : '',
-                ]"
-              >
+              <view :class="titleInputBoxClass">
                 <input
                   :value="form.title"
                   :disabled="isFormLocked"
@@ -244,17 +221,7 @@
               </view>
             </view>
 
-            <view
-              :class="[
-                'rounded-xl border bg-surface-pure px-3.5 py-2.5 transition-colors',
-                fieldErrors.content || submitError
-                  ? 'border-danger'
-                  : contentFocused
-                    ? 'border-focus'
-                    : 'border-line-warm',
-                isFormLocked ? 'opacity-60' : '',
-              ]"
-            >
+            <view :class="contentInputBoxClass">
               <textarea
                 :value="form.content"
                 :disabled="isFormLocked"
@@ -418,7 +385,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import AppButton from '@/components/AppButton.vue'
 import AppCard from '@/components/AppCard.vue'
@@ -488,6 +455,43 @@ const {
   handleCancelAndBack,
   handleSubmit,
 } = useNoteEditorPage()
+
+const coursePickerBoxClass = computed(() => {
+  const base =
+    'flex min-h-[88rpx] flex-row items-center justify-between gap-2 rounded-xl border bg-surface-pure px-3.5'
+  const borderClass = fieldErrors.courseId ? 'border-danger' : 'border-line-warm'
+  return isFormLocked.value ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+})
+
+const coursePickerTextClass = computed(
+  () => `min-w-0 flex-1 truncate text-sm ${selectedCourseLabel.value ? 'text-ink' : 'text-subtle'}`,
+)
+
+const titleCounterClass = computed(
+  () => `text-xs ${isTitleOverLimit.value ? 'font-medium text-danger' : 'text-subtle'}`,
+)
+
+const titleInputBoxClass = computed(() => {
+  const base = 'rounded-xl border bg-surface-pure px-3.5 transition-colors'
+  const borderClass =
+    fieldErrors.title || isTitleOverLimit.value
+      ? 'border-danger'
+      : titleFocused.value
+        ? 'border-focus'
+        : 'border-line-warm'
+  return isFormLocked.value ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+})
+
+const contentInputBoxClass = computed(() => {
+  const base = 'rounded-xl border bg-surface-pure px-3.5 py-2.5 transition-colors'
+  const borderClass =
+    fieldErrors.content || submitError.value
+      ? 'border-danger'
+      : contentFocused.value
+        ? 'border-focus'
+        : 'border-line-warm'
+  return isFormLocked.value ? `${base} ${borderClass} opacity-60` : `${base} ${borderClass}`
+})
 
 function tabItemClass(active: boolean): string {
   const base =

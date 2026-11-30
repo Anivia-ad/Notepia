@@ -69,6 +69,52 @@ function hasUnsafePathSegments(pathname: string): boolean {
   })
 }
 
+function hasForbiddenRawRedirectChars(trimmed: string): boolean {
+  if (!trimmed || !trimmed.startsWith('/') || trimmed.startsWith('//')) {
+    return true
+  }
+  return (
+    /[\u0000-\u001f\u007f]/.test(trimmed) ||
+    trimmed.includes('\\') ||
+    /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
+  )
+}
+
+function decodeAndValidatePathname(pathname: string): string | null {
+  let decodedPathname: string
+  try {
+    decodedPathname = decodeURIComponent(pathname)
+  } catch {
+    return null
+  }
+
+  const hasForbiddenDecoded =
+    /[\u0000-\u001f\u007f]/.test(decodedPathname) ||
+    decodedPathname.includes('\\') ||
+    decodedPathname.startsWith('//') ||
+    decodedPathname.includes('//')
+  if (hasForbiddenDecoded) {
+    return null
+  }
+
+  if (hasUnsafePathSegments(pathname) || hasUnsafePathSegments(decodedPathname)) {
+    return null
+  }
+  return decodedPathname
+}
+
+function isBlockedRedirectPath(lowerPath: string): boolean {
+  const isBlocked =
+    lowerPath === '/admin' ||
+    lowerPath.startsWith('/admin/') ||
+    lowerPath === '/subpackages/auth' ||
+    lowerPath.startsWith(AUTH_SUBPACKAGE_PREFIX)
+  if (isBlocked) {
+    return true
+  }
+  return !(lowerPath.startsWith('/pages/') || lowerPath.startsWith('/subpackages/'))
+}
+
 /**
  * 校验并清洗认证回跳路径，拦截外部 URL、协议相对路径、路径穿越、/admin/** 与 /subpackages/auth/**。
  */
@@ -81,19 +127,7 @@ export function sanitizeAuthRedirect(
   }
 
   const trimmed = rawRedirect.trim()
-  if (!trimmed) {
-    return fallback
-  }
-
-  if (
-    /[\u0000-\u001f\u007f]/.test(trimmed) ||
-    trimmed.includes('\\') ||
-    /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
-  ) {
-    return fallback
-  }
-
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+  if (hasForbiddenRawRedirectChars(trimmed)) {
     return fallback
   }
 
@@ -101,36 +135,8 @@ export function sanitizeAuthRedirect(
   const pathname = suffixIndex >= 0 ? trimmed.slice(0, suffixIndex) : trimmed
   const suffix = suffixIndex >= 0 ? trimmed.slice(suffixIndex) : ''
 
-  let decodedPathname = pathname
-  try {
-    decodedPathname = decodeURIComponent(pathname)
-  } catch {
-    return fallback
-  }
-
-  if (
-    /[\u0000-\u001f\u007f]/.test(decodedPathname) ||
-    decodedPathname.includes('\\') ||
-    decodedPathname.startsWith('//') ||
-    decodedPathname.includes('//') ||
-    hasUnsafePathSegments(pathname) ||
-    hasUnsafePathSegments(decodedPathname)
-  ) {
-    return fallback
-  }
-
-  const lowerPath = decodedPathname.toLowerCase()
-  if (
-    lowerPath === '/admin' ||
-    lowerPath.startsWith('/admin/') ||
-    lowerPath === '/subpackages/auth' ||
-    lowerPath.startsWith(AUTH_SUBPACKAGE_PREFIX)
-  ) {
-    return fallback
-  }
-
-  const isAllowedRoot = lowerPath.startsWith('/pages/') || lowerPath.startsWith('/subpackages/')
-  if (!isAllowedRoot) {
+  const decodedPathname = decodeAndValidatePathname(pathname)
+  if (!decodedPathname || isBlockedRedirectPath(decodedPathname.toLowerCase())) {
     return fallback
   }
 
@@ -145,6 +151,31 @@ export function resolveAuthRedirectOption(raw: unknown): string {
   return sanitizeAuthRedirect(decoded, '')
 }
 
+function isSerializableOptionValue(value: unknown): value is string | number | boolean {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+}
+
+function serializePageOptions(rawOptions: unknown): string[] {
+  if (!rawOptions || typeof rawOptions !== 'object') {
+    return []
+  }
+  const pairs: string[] = []
+  for (const [key, value] of Object.entries(rawOptions as Record<string, unknown>)) {
+    if (isSerializableOptionValue(value)) {
+      pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    }
+  }
+  return pairs
+}
+
+function readFallbackFullPath(page: PageInstanceLike | undefined, basePath: string): string | null {
+  if (typeof page?.$page?.fullPath !== 'string') {
+    return null
+  }
+  const candidate = page.$page.fullPath.trim()
+  return stripUrlQuery(candidate) === basePath ? candidate : null
+}
+
 function buildPageFullPath(page: PageInstanceLike | undefined): string | null {
   const rawRoute = typeof page?.route === 'string' ? page.route.trim().replace(/^\/+/, '') : ''
   if (!rawRoute) {
@@ -152,32 +183,12 @@ function buildPageFullPath(page: PageInstanceLike | undefined): string | null {
   }
 
   const basePath = `/${rawRoute}`
-  const pairs: string[] = []
-  if (page?.options && typeof page.options === 'object') {
-    for (const [key, value] of Object.entries(page.options as Record<string, unknown>)) {
-      if (
-        value === undefined ||
-        value === null ||
-        (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean')
-      ) {
-        continue
-      }
-      pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
-    }
-  }
-
+  const pairs = serializePageOptions(page?.options)
   if (pairs.length > 0) {
     return `${basePath}?${pairs.join('&')}`
   }
 
-  if (typeof page?.$page?.fullPath === 'string') {
-    const candidate = page.$page.fullPath.trim()
-    if (stripUrlQuery(candidate) === basePath) {
-      return candidate
-    }
-  }
-
-  return basePath
+  return readFallbackFullPath(page, basePath) ?? basePath
 }
 
 export function getCurrentPageRedirectPath(): string | null {

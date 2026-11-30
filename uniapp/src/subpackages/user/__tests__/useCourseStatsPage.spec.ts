@@ -1,10 +1,11 @@
 import { effectScope } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/stores/auth'
 import { installUniMock, type UniMockController } from '@/test/uniMock'
 import type { NoteListItem } from '@/types/note'
 import type { LoginUser } from '@/types/user'
+import { resetAuthRedirectLock } from '@/utils/httpTransport'
 import { useCourseStatsPage } from '../composables/useCourseStatsPage'
 
 const sampleUser: LoginUser = {
@@ -62,6 +63,10 @@ describe('useCourseStatsPage', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     uniMock = installUniMock()
+  })
+
+  afterEach(() => {
+    resetAuthRedirectLock()
   })
 
   it('guards unauthenticated access with zero requests and shows empty state for zero notes', async () => {
@@ -159,6 +164,51 @@ describe('useCourseStatsPage', () => {
     await flushMicrotasks()
     expect(page.activeMetric.value).toBe('share')
     expect(uniMock.request.mock.calls.length).toBe(reqAfterFirstLoad + 3)
+
+    scope.stop()
+  })
+
+  it('clears User A stats immediately on 401 so User B cannot see stale data when re-entering', async () => {
+    const authStore = useAuthStore()
+    authStore.setLoginUser(sampleUser)
+
+    let mode: 'okA' | 'fail401' | 'failB' = 'okA'
+    uniMock.request.mockImplementation((options) => {
+      if (mode === 'fail401') {
+        options.success?.({ statusCode: 401, data: { code: 0, message: '未登录' } })
+        return
+      }
+      if (mode === 'failB') {
+        options.fail?.({ errMsg: 'request:fail' })
+        return
+      }
+      options.success?.({ statusCode: 200, data: { code: 1, message: 'ok', data: SAMPLE_NOTES } })
+    })
+
+    const scope = effectScope()
+    const page = scope.run(() => useCourseStatsPage())!
+    page.handleLoad()
+    await flushMicrotasks()
+
+    page.setActiveMetric('views')
+    expect(page.courseStats.value).toHaveLength(2)
+
+    mode = 'fail401'
+    page.handleRetry()
+    await flushMicrotasks()
+
+    expect(page.needsLogin.value).toBe(true)
+    expect(page.notes.value).toEqual([])
+    expect(page.courseStats.value).toEqual([])
+    expect(page.activeMetric.value).toBe('share')
+
+    mode = 'failB'
+    authStore.setLoginUser({ ...sampleUser, token: 'user-b-jwt', userId: 88, username: 'user_b' })
+    page.handleShow()
+    await flushMicrotasks()
+
+    expect(page.courseStats.value).toEqual([])
+    expect(page.notes.value).toEqual([])
 
     scope.stop()
   })

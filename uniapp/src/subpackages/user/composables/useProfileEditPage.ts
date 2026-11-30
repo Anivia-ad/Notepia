@@ -1,8 +1,9 @@
-import { computed, getCurrentScope, onScopeDispose, reactive, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { getUserProfile } from '@/api/user'
 import { updateUserProfile, uploadUserAvatar } from '@/api/userSettings'
 import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
+import type { UserProfile } from '@/types/user'
 import { LOGIN_PAGE_URL, buildAuthPageUrl } from '@/utils/authRedirect'
 import { resolveAvatarUrl } from '@/utils/avatar'
 import {
@@ -25,563 +26,681 @@ interface SessionSnapshot {
   userId: number | null
 }
 
+interface ProfileEditContext {
+  authStore: ReturnType<typeof useAuthStore>
+  noteFilterStore: ReturnType<typeof useNoteFilterStore>
+  needsLogin: Ref<boolean>
+  loading: Ref<boolean>
+  loadError: Ref<string>
+  submitting: Ref<boolean>
+  submitError: Ref<string>
+  username: Ref<string>
+  email: Ref<string>
+  savedAvatarRaw: Ref<string | null>
+  pendingAvatarTempPath: Ref<string>
+  nicknameReviewFailed: Ref<boolean>
+  form: ProfileFormSnapshot
+  fieldErrors: ProfileFormSnapshot
+  initialSnapshot: Ref<ProfileFormSnapshot>
+  loadErrorRef: Ref<string>
+  isDirty: ComputedRef<boolean>
+  disposed: boolean
+  initialized: boolean
+  modalOpen: boolean
+  activeSession: SessionSnapshot | null
+  loadedUserId: number | null
+  loadedRole: number
+  loadSeq: number
+  submitSeq: number
+}
+
+function getProfileSessionSnapshot(ctx: ProfileEditContext): SessionSnapshot | null {
+  if (!ctx.authStore.isLoggedIn) {
+    return null
+  }
+  const uid = ctx.authStore.loginUser?.userId
+  return {
+    token: ctx.authStore.token.trim(),
+    userId: typeof uid === 'number' && Number.isFinite(uid) ? uid : null,
+  }
+}
+
+function isSameProfileSession(a: SessionSnapshot | null, b: SessionSnapshot | null): boolean {
+  if (!a || !b) {
+    return false
+  }
+  return a.token === b.token && (a.userId === null || b.userId === null || a.userId === b.userId)
+}
+
+function resetProfileEditState(ctx: ProfileEditContext): void {
+  ctx.loadSeq += 1
+  ctx.submitSeq += 1
+  ctx.initialized = false
+  ctx.loadedUserId = null
+  ctx.loadedRole = 0
+  ctx.loading.value = false
+  ctx.loadError.value = ''
+  ctx.submitting.value = false
+  ctx.submitError.value = ''
+  ctx.username.value = ''
+  ctx.email.value = ''
+  ctx.savedAvatarRaw.value = null
+  ctx.pendingAvatarTempPath.value = ''
+  ctx.nicknameReviewFailed.value = false
+  ctx.form.nickname = ''
+  ctx.form.bio = ''
+  ctx.fieldErrors.nickname = ''
+  ctx.fieldErrors.bio = ''
+  ctx.initialSnapshot.value = { nickname: '', bio: '' }
+  ctx.modalOpen = false
+}
+
+function navigateBackToMine(): void {
+  const fallbackSwitch = () => {
+    try {
+      uni.switchTab({ url: MINE_TAB_URL })
+    } catch {
+      // 忽略宿主导航异常
+    }
+  }
+  if (typeof getCurrentPages !== 'function') {
+    fallbackSwitch()
+    return
+  }
+  try {
+    if (getCurrentPages().length > 1) {
+      uni.navigateBack({ delta: 1, fail: fallbackSwitch })
+      return
+    }
+  } catch {
+    // 回退至 switchTab
+  }
+  fallbackSwitch()
+}
+
+function backfillProfileToStore(
+  ctx: ProfileEditContext,
+  profile: UserProfile,
+  safeEmail: string,
+): void {
+  const token = ctx.authStore.token.trim()
+  const existingUser = ctx.authStore.loginUser
+  const canBackfill = !existingUser || existingUser.userId === profile.userId
+  if (!token || !canBackfill) {
+    return
+  }
+  ctx.authStore.setLoginUser({
+    token,
+    userId: profile.userId,
+    username: profile.username,
+    email: safeEmail,
+    avatar: profile.avatar ?? existingUser?.avatar ?? null,
+    nickname: profile.nickname ?? null,
+    bio: profile.bio ?? null,
+    role: profile.role,
+  })
+}
+
+function applyLoadedProfileData(ctx: ProfileEditContext, profile: UserProfile): void {
+  const safeEmail = profile.email ?? ''
+  ctx.loadedUserId = profile.userId
+  ctx.loadedRole = profile.role
+  ctx.username.value = profile.username
+  ctx.email.value = safeEmail
+  ctx.savedAvatarRaw.value = profile.avatar ?? ctx.authStore.loginUser?.avatar ?? null
+  ctx.pendingAvatarTempPath.value = ''
+  ctx.nicknameReviewFailed.value = false
+  ctx.form.nickname = profile.nickname ?? ''
+  ctx.form.bio = profile.bio ?? ''
+  ctx.initialSnapshot.value = { nickname: ctx.form.nickname, bio: ctx.form.bio }
+  ctx.fieldErrors.nickname = ''
+  ctx.fieldErrors.bio = ''
+  ctx.submitError.value = ''
+  backfillProfileToStore(ctx, profile, safeEmail)
+}
+
+function isActiveProfileLoad(
+  ctx: ProfileEditContext,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot,
+): boolean {
+  return (
+    !ctx.disposed &&
+    reqSeq === ctx.loadSeq &&
+    isSameProfileSession(sessionAtStart, getProfileSessionSnapshot(ctx))
+  )
+}
+
+function handleProfileLoadFailure(ctx: ProfileEditContext, reqSeq: number, error: unknown): void {
+  if (ctx.disposed) {
+    return
+  }
+  if (!ctx.authStore.isLoggedIn) {
+    resetProfileEditState(ctx)
+    ctx.activeSession = null
+    ctx.needsLogin.value = true
+    return
+  }
+  if (reqSeq === ctx.loadSeq) {
+    ctx.loadError.value = sanitizeUserSettingsError(error, '个人资料加载失败，请检查网络后重试')
+  }
+}
+
+async function loadProfileForEdit(ctx: ProfileEditContext): Promise<boolean> {
+  const sessionAtStart = getProfileSessionSnapshot(ctx)
+  if (ctx.disposed || !sessionAtStart) {
+    return false
+  }
+  const reqSeq = ++ctx.loadSeq
+  ctx.loading.value = true
+  ctx.loadError.value = ''
+
+  try {
+    const profile = await getUserProfile({ silentError: true })
+    if (!isActiveProfileLoad(ctx, reqSeq, sessionAtStart)) {
+      return false
+    }
+    applyLoadedProfileData(ctx, profile)
+    return true
+  } catch (error) {
+    handleProfileLoadFailure(ctx, reqSeq, error)
+    return false
+  } finally {
+    if (!ctx.disposed && reqSeq === ctx.loadSeq) {
+      ctx.loading.value = false
+    }
+  }
+}
+
+function initAuthenticatedProfileEdit(ctx: ProfileEditContext): void {
+  if (ctx.disposed || ctx.initialized || !ctx.authStore.isLoggedIn) {
+    return
+  }
+  ctx.initialized = true
+  ctx.activeSession = getProfileSessionSnapshot(ctx)
+  if (ctx.authStore.loginUser) {
+    ctx.username.value = ctx.authStore.loginUser.username
+    ctx.email.value = ctx.authStore.loginUser.email ?? ''
+    ctx.savedAvatarRaw.value = ctx.authStore.loginUser.avatar ?? null
+  }
+  void loadProfileForEdit(ctx)
+}
+
+function handleProfileEditLoad(ctx: ProfileEditContext): void {
+  ctx.disposed = false
+  resetProfileEditState(ctx)
+  ctx.authStore.hydrate()
+
+  if (!ctx.authStore.isLoggedIn) {
+    ctx.needsLogin.value = true
+    ctx.activeSession = null
+    return
+  }
+  ctx.needsLogin.value = false
+  initAuthenticatedProfileEdit(ctx)
+}
+
+function syncProfileActiveSession(
+  ctx: ProfileEditContext,
+  currentSession: SessionSnapshot | null,
+): void {
+  if (ctx.initialized && !isSameProfileSession(ctx.activeSession, currentSession)) {
+    resetProfileEditState(ctx)
+    return
+  }
+  const canFillUid =
+    ctx.initialized &&
+    ctx.activeSession &&
+    currentSession &&
+    ctx.activeSession.userId === null &&
+    currentSession.userId !== null
+  if (canFillUid) {
+    ctx.activeSession = currentSession
+  }
+}
+
+function handleProfileEditShow(ctx: ProfileEditContext): void {
+  if (ctx.disposed) {
+    return
+  }
+  ctx.authStore.hydrate()
+
+  if (!ctx.authStore.isLoggedIn) {
+    ctx.needsLogin.value = true
+    resetProfileEditState(ctx)
+    ctx.activeSession = null
+    return
+  }
+
+  ctx.needsLogin.value = false
+  syncProfileActiveSession(ctx, getProfileSessionSnapshot(ctx))
+  if (!ctx.initialized) {
+    initAuthenticatedProfileEdit(ctx)
+  }
+}
+
+function requestProfileEditLogin(ctx: ProfileEditContext): void {
+  ctx.authStore.setPendingRedirect(PROFILE_EDIT_PAGE_URL)
+  const onFail = () => {
+    ctx.authStore.clearPendingRedirect()
+    uni.showToast({ title: '暂时无法打开登录页，请稍后重试', icon: 'none' })
+  }
+  try {
+    uni.navigateTo({ url: buildAuthPageUrl(LOGIN_PAGE_URL, PROFILE_EDIT_PAGE_URL), fail: onFail })
+  } catch {
+    onFail()
+  }
+}
+
+function validateProfileEditForm(ctx: ProfileEditContext): boolean {
+  if (ctx.nicknameReviewFailed.value) {
+    ctx.fieldErrors.nickname = NICKNAME_REVIEW_ERROR
+    uni.showToast({ title: NICKNAME_REVIEW_ERROR, icon: 'none' })
+    return false
+  }
+  ctx.fieldErrors.nickname = validateNickname(ctx.form.nickname) ?? ''
+  ctx.fieldErrors.bio = validateBio(ctx.form.bio) ?? ''
+  const firstError = ctx.fieldErrors.nickname || ctx.fieldErrors.bio
+  if (firstError) {
+    uni.showToast({ title: firstError, icon: 'none' })
+    return false
+  }
+  return true
+}
+
+function resolveFallbackSessionField(
+  primary: string | null | undefined,
+  fallback: string,
+): string {
+  return primary || fallback
+}
+
+function syncProfileSessionUser(
+  ctx: ProfileEditContext,
+  avatarValue: string | null,
+  nicknameValue: string | null,
+  bioValue: string | null,
+): void {
+  const token = ctx.authStore.token.trim()
+  if (!token) {
+    return
+  }
+  const existingUser = ctx.authStore.loginUser
+  ctx.authStore.setLoginUser({
+    token,
+    userId: existingUser?.userId ?? ctx.loadedUserId ?? 0,
+    username: resolveFallbackSessionField(existingUser?.username, ctx.username.value),
+    email: resolveFallbackSessionField(existingUser?.email, ctx.email.value),
+    avatar: avatarValue,
+    nickname: nicknameValue,
+    bio: bioValue,
+    role: existingUser?.role ?? ctx.loadedRole,
+  })
+}
+
+function isActiveSubmitSession(
+  ctx: ProfileEditContext,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot | null,
+): boolean {
+  return (
+    !ctx.disposed &&
+    reqSeq === ctx.submitSeq &&
+    isSameProfileSession(sessionAtStart, getProfileSessionSnapshot(ctx))
+  )
+}
+
+async function uploadPendingProfileAvatar(
+  ctx: ProfileEditContext,
+  avatarTempPath: string,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot | null,
+): Promise<string | null> {
+  const uploaded = await uploadUserAvatar(avatarTempPath, { silentError: true })
+  if (!isActiveSubmitSession(ctx, reqSeq, sessionAtStart)) {
+    return null
+  }
+  ctx.savedAvatarRaw.value = uploaded.avatar
+  ctx.pendingAvatarTempPath.value = ''
+  syncProfileSessionUser(
+    ctx,
+    uploaded.avatar,
+    ctx.authStore.loginUser?.nickname ?? (ctx.initialSnapshot.value.nickname.trim() || null),
+    ctx.authStore.loginUser?.bio ?? (ctx.initialSnapshot.value.bio.trim() || null),
+  )
+  ctx.noteFilterStore.markNotesDirty()
+  return uploaded.avatar
+}
+
+async function submitProfileTextUpdate(
+  ctx: ProfileEditContext,
+  latestAvatar: string | null,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot | null,
+): Promise<boolean> {
+  const trimmedNickname = ctx.form.nickname.trim()
+  const trimmedBio = ctx.form.bio.trim()
+  await updateUserProfile({ nickname: trimmedNickname, bio: trimmedBio }, { silentError: true })
+  if (!isActiveSubmitSession(ctx, reqSeq, sessionAtStart)) {
+    return false
+  }
+  syncProfileSessionUser(ctx, latestAvatar, trimmedNickname || null, trimmedBio || null)
+  ctx.form.nickname = trimmedNickname
+  ctx.form.bio = trimmedBio
+  ctx.initialSnapshot.value = { nickname: trimmedNickname, bio: trimmedBio }
+  ctx.noteFilterStore.markNotesDirty()
+  return true
+}
+
+function canSubmitProfileEdit(ctx: ProfileEditContext): boolean {
+  return (
+    !ctx.disposed &&
+    !ctx.needsLogin.value &&
+    !ctx.loading.value &&
+    !ctx.loadError.value &&
+    !ctx.submitting.value &&
+    !ctx.modalOpen &&
+    ctx.authStore.isLoggedIn
+  )
+}
+
+function handleProfileEditSubmitError(
+  ctx: ProfileEditContext,
+  reqSeq: number,
+  error: unknown,
+): void {
+  if (ctx.disposed || reqSeq !== ctx.submitSeq) {
+    return
+  }
+  if (!ctx.authStore.isLoggedIn) {
+    resetProfileEditState(ctx)
+    ctx.activeSession = null
+    ctx.needsLogin.value = true
+    return
+  }
+  const message = sanitizeUserSettingsError(error, '个人资料更新失败，请稍后重试')
+  ctx.submitError.value = message
+  uni.showToast({ title: message, icon: 'none' })
+}
+
+async function resolveAvatarForProfileSubmit(
+  ctx: ProfileEditContext,
+  avatarTempPath: string,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot | null,
+): Promise<string | null> {
+  if (!avatarTempPath) {
+    return ctx.savedAvatarRaw.value ?? ctx.authStore.loginUser?.avatar ?? null
+  }
+  return uploadPendingProfileAvatar(ctx, avatarTempPath, reqSeq, sessionAtStart)
+}
+
+async function runProfileMutations(
+  ctx: ProfileEditContext,
+  reqSeq: number,
+  sessionAtStart: SessionSnapshot | null,
+): Promise<boolean> {
+  const avatarTempPath = ctx.pendingAvatarTempPath.value.trim()
+  const hasAvatarUpload = avatarTempPath.length > 0
+  const hasProfileTextChanged = isProfileFormDirty(ctx.form, ctx.initialSnapshot.value)
+
+  const latestAvatar = await resolveAvatarForProfileSubmit(
+    ctx,
+    avatarTempPath,
+    reqSeq,
+    sessionAtStart,
+  )
+  if (hasAvatarUpload && !latestAvatar) {
+    return false
+  }
+
+  if (hasProfileTextChanged || !hasAvatarUpload) {
+    const textSaved = await submitProfileTextUpdate(ctx, latestAvatar, reqSeq, sessionAtStart)
+    if (!textSaved) {
+      return false
+    }
+  }
+
+  const toastTitle = hasAvatarUpload && !hasProfileTextChanged ? '头像已更新' : '个人资料已更新'
+  uni.showToast({ title: toastTitle, icon: 'none' })
+  navigateBackToMine()
+  return true
+}
+
+async function executeProfileEditSubmit(ctx: ProfileEditContext): Promise<boolean> {
+  if (!canSubmitProfileEdit(ctx) || !validateProfileEditForm(ctx)) {
+    return false
+  }
+
+  const sessionAtStart = getProfileSessionSnapshot(ctx)
+  const reqSeq = ++ctx.submitSeq
+  ctx.submitting.value = true
+  ctx.submitError.value = ''
+
+  try {
+    return await runProfileMutations(ctx, reqSeq, sessionAtStart)
+  } catch (error) {
+    handleProfileEditSubmitError(ctx, reqSeq, error)
+    return false
+  } finally {
+    if (!ctx.disposed && reqSeq === ctx.submitSeq) {
+      ctx.submitting.value = false
+    }
+  }
+}
+
+function openDiscardChangesModal(
+  ctx: ProfileEditContext,
+  resolve: (result: boolean) => void,
+): void {
+  let settled = false
+  const finish = (result: boolean) => {
+    if (!settled) {
+      settled = true
+      resolve(result)
+    }
+  }
+  const release = () => {
+    ctx.modalOpen = false
+  }
+
+  try {
+    uni.showModal({
+      title: '放弃修改',
+      content: '当前有未保存的资料修改，确认放弃并返回吗？',
+      confirmText: '放弃修改',
+      cancelText: '继续编辑',
+      confirmColor: '#b53333',
+      success: (res) => {
+        release()
+        if (!res.confirm || ctx.disposed) {
+          finish(false)
+          return
+        }
+        navigateBackToMine()
+        finish(true)
+      },
+      fail: () => {
+        release()
+        finish(false)
+      },
+      complete: release,
+    })
+  } catch {
+    release()
+    finish(false)
+  }
+}
+
+function executeProfileEditCancel(ctx: ProfileEditContext): Promise<boolean> {
+  if (ctx.disposed || ctx.submitting.value || ctx.modalOpen) {
+    return Promise.resolve(false)
+  }
+  if (ctx.needsLogin.value || Boolean(ctx.loadError.value) || !ctx.isDirty.value) {
+    navigateBackToMine()
+    return Promise.resolve(true)
+  }
+
+  ctx.modalOpen = true
+  return new Promise<boolean>((resolve) => openDiscardChangesModal(ctx, resolve))
+}
+
+function resolveProfileAvatarPreview(ctx: ProfileEditContext): string {
+  return resolveAvatarUrl(
+    ctx.pendingAvatarTempPath.value.trim() ||
+      ctx.savedAvatarRaw.value ||
+      ctx.authStore.loginUser?.avatar ||
+      null,
+  )
+}
+
+function resolveProfileAvatarInitial(nickname: string, username: string): string {
+  const source = nickname.trim() || username.trim()
+  const first = Array.from(source)[0] ?? ''
+  return first ? first.toUpperCase() : '学'
+}
+
+function handleProfileEditUnload(ctx: ProfileEditContext): void {
+  if (ctx.disposed) {
+    return
+  }
+  ctx.disposed = true
+  ctx.modalOpen = false
+  ctx.loadSeq += 1
+  ctx.submitSeq += 1
+  ctx.submitting.value = false
+  ctx.loading.value = false
+}
+
+function applyNicknameReviewResult(ctx: ProfileEditContext, passed: boolean): void {
+  ctx.nicknameReviewFailed.value = !passed
+  if (!passed) {
+    ctx.fieldErrors.nickname = NICKNAME_REVIEW_ERROR
+  } else if (ctx.fieldErrors.nickname === NICKNAME_REVIEW_ERROR) {
+    ctx.fieldErrors.nickname = ''
+  }
+}
+
+function checkProfileEditDirty(
+  hasPendingAvatar: boolean,
+  form: ProfileFormSnapshot,
+  initialSnapshot: ProfileFormSnapshot,
+): boolean {
+  return hasPendingAvatar || isProfileFormDirty(form, initialSnapshot)
+}
+
+function retryProfileEditLoad(ctx: ProfileEditContext): void {
+  if (!ctx.loading.value && ctx.authStore.isLoggedIn) {
+    void loadProfileForEdit(ctx)
+  }
+}
+
+function selectPendingAvatarFile(ctx: ProfileEditContext, filePath: string): void {
+  const trimmed = typeof filePath === 'string' ? filePath.trim() : ''
+  if (!ctx.disposed && !ctx.loading.value && !ctx.submitting.value && trimmed) {
+    ctx.pendingAvatarTempPath.value = trimmed
+    ctx.submitError.value = ''
+  }
+}
+
+function updateProfileNicknameField(ctx: ProfileEditContext, value: string): void {
+  if (!ctx.submitting.value) {
+    ctx.form.nickname = value
+    ctx.nicknameReviewFailed.value = false
+    ctx.fieldErrors.nickname = ''
+    ctx.submitError.value = ''
+  }
+}
+
+function updateProfileBioField(ctx: ProfileEditContext, value: string): void {
+  if (!ctx.submitting.value) {
+    ctx.form.bio = value
+    ctx.fieldErrors.bio = ''
+    ctx.submitError.value = ''
+  }
+}
+
 export function useProfileEditPage() {
-  const authStore = useAuthStore()
-  const noteFilterStore = useNoteFilterStore()
-
-  const needsLogin = ref(false)
-  const loading = ref(false)
   const loadError = ref('')
-  const submitting = ref(false)
-  const submitError = ref('')
-
   const username = ref('')
-  const email = ref('')
   const savedAvatarRaw = ref<string | null>(null)
   const pendingAvatarTempPath = ref('')
-  const nicknameReviewFailed = ref(false)
+  const form = reactive<ProfileFormSnapshot>({ nickname: '', bio: '' })
+  const initialSnapshot = ref<ProfileFormSnapshot>({ nickname: '', bio: '' })
 
-  const form = reactive<ProfileFormSnapshot>({
-    nickname: '',
-    bio: '',
-  })
+  const hasPendingAvatar = computed(() => pendingAvatarTempPath.value.trim().length > 0)
+  const isDirty = computed(() =>
+    checkProfileEditDirty(hasPendingAvatar.value, form, initialSnapshot.value),
+  )
 
-  const fieldErrors = reactive<ProfileFormSnapshot>({
-    nickname: '',
-    bio: '',
-  })
-
-  const initialSnapshot = ref<ProfileFormSnapshot>({
-    nickname: '',
-    bio: '',
-  })
-
-  let disposed = false
-  let initialized = false
-  let modalOpen = false
-  let activeSession: SessionSnapshot | null = null
-  let loadedUserId: number | null = null
-  let loadedRole = 0
-  let loadSeq = 0
-  let submitSeq = 0
+  const ctx: ProfileEditContext = {
+    authStore: useAuthStore(),
+    noteFilterStore: useNoteFilterStore(),
+    needsLogin: ref(false),
+    loading: ref(false),
+    loadError,
+    submitting: ref(false),
+    submitError: ref(''),
+    username,
+    email: ref(''),
+    savedAvatarRaw,
+    pendingAvatarTempPath,
+    nicknameReviewFailed: ref(false),
+    form,
+    fieldErrors: reactive<ProfileFormSnapshot>({ nickname: '', bio: '' }),
+    initialSnapshot,
+    loadErrorRef: loadError,
+    isDirty,
+    disposed: false,
+    initialized: false,
+    modalOpen: false,
+    activeSession: null,
+    loadedUserId: null,
+    loadedRole: 0,
+    loadSeq: 0,
+    submitSeq: 0,
+  }
 
   const nicknameLength = computed(() => getTrimmedLength(form.nickname))
   const bioLength = computed(() => getTrimmedLength(form.bio))
   const isNicknameOverLimit = computed(() => nicknameLength.value > NICKNAME_MAX_LENGTH)
   const isBioOverLimit = computed(() => bioLength.value > BIO_MAX_LENGTH)
-  const hasPendingAvatar = computed(() => pendingAvatarTempPath.value.trim().length > 0)
-  const avatarPreviewUrl = computed(() =>
-    resolveAvatarUrl(
-      pendingAvatarTempPath.value.trim() ||
-        savedAvatarRaw.value ||
-        authStore.loginUser?.avatar ||
-        null,
-    ),
-  )
-  const avatarInitial = computed(() => {
-    const source = form.nickname.trim() || username.value.trim()
-    const first = Array.from(source)[0] ?? ''
-    return first ? first.toUpperCase() : '学'
-  })
-  const isDirty = computed(
-    () => hasPendingAvatar.value || isProfileFormDirty(form, initialSnapshot.value),
-  )
-
-  function getSessionSnapshot(): SessionSnapshot | null {
-    if (!authStore.isLoggedIn) {
-      return null
-    }
-    const uid = authStore.loginUser?.userId
-    return {
-      token: authStore.token.trim(),
-      userId: typeof uid === 'number' && Number.isFinite(uid) ? uid : null,
-    }
-  }
-
-  function isSameSession(a: SessionSnapshot | null, b: SessionSnapshot | null): boolean {
-    if (!a || !b) {
-      return false
-    }
-    return a.token === b.token && (a.userId === null || b.userId === null || a.userId === b.userId)
-  }
-
-  function resetState(): void {
-    loadSeq += 1
-    submitSeq += 1
-    initialized = false
-    loadedUserId = null
-    loadedRole = 0
-    loading.value = false
-    loadError.value = ''
-    submitting.value = false
-    submitError.value = ''
-    username.value = ''
-    email.value = ''
-    savedAvatarRaw.value = null
-    pendingAvatarTempPath.value = ''
-    nicknameReviewFailed.value = false
-    form.nickname = ''
-    form.bio = ''
-    fieldErrors.nickname = ''
-    fieldErrors.bio = ''
-    initialSnapshot.value = { nickname: '', bio: '' }
-    modalOpen = false
-  }
-
-  function navigateBackToMine(): void {
-    const fallbackSwitch = () => {
-      try {
-        uni.switchTab({ url: MINE_TAB_URL })
-      } catch {
-        // 忽略宿主导航异常
-      }
-    }
-
-    if (typeof getCurrentPages === 'function') {
-      try {
-        if (getCurrentPages().length > 1) {
-          uni.navigateBack({
-            delta: 1,
-            fail: fallbackSwitch,
-          })
-          return
-        }
-      } catch {
-        // 回退至 switchTab
-      }
-    }
-
-    fallbackSwitch()
-  }
-
-  async function loadProfile(): Promise<boolean> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
-      return false
-    }
-
-    const reqSeq = ++loadSeq
-    loading.value = true
-    loadError.value = ''
-
-    try {
-      const profile = await getUserProfile({ silentError: true })
-      if (disposed || reqSeq !== loadSeq || !isSameSession(sessionAtStart, getSessionSnapshot())) {
-        return false
-      }
-
-      const safeEmail = profile.email ?? ''
-      loadedUserId = profile.userId
-      loadedRole = profile.role
-      username.value = profile.username
-      email.value = safeEmail
-      savedAvatarRaw.value = profile.avatar ?? authStore.loginUser?.avatar ?? null
-      pendingAvatarTempPath.value = ''
-      nicknameReviewFailed.value = false
-      form.nickname = profile.nickname ?? ''
-      form.bio = profile.bio ?? ''
-      initialSnapshot.value = {
-        nickname: form.nickname,
-        bio: form.bio,
-      }
-      fieldErrors.nickname = ''
-      fieldErrors.bio = ''
-      submitError.value = ''
-
-      const token = authStore.token.trim()
-      if (token && (!authStore.loginUser || authStore.loginUser.userId === profile.userId)) {
-        authStore.setLoginUser({
-          token,
-          userId: profile.userId,
-          username: profile.username,
-          email: safeEmail,
-          avatar: profile.avatar ?? authStore.loginUser?.avatar ?? null,
-          nickname: profile.nickname ?? null,
-          bio: profile.bio ?? null,
-          role: profile.role,
-        })
-      }
-      return true
-    } catch (error) {
-      if (disposed) {
-        return false
-      }
-      if (!authStore.isLoggedIn) {
-        initialized = false
-        activeSession = null
-        return false
-      }
-      if (reqSeq !== loadSeq) {
-        return false
-      }
-      loadError.value = sanitizeUserSettingsError(error, '个人资料加载失败，请检查网络后重试')
-      return false
-    } finally {
-      if (!disposed && reqSeq === loadSeq) {
-        loading.value = false
-      }
-    }
-  }
-
-  function initializeAuthenticated(): void {
-    if (disposed || initialized || !authStore.isLoggedIn) {
-      return
-    }
-    initialized = true
-    activeSession = getSessionSnapshot()
-    if (authStore.loginUser) {
-      username.value = authStore.loginUser.username
-      email.value = authStore.loginUser.email ?? ''
-      savedAvatarRaw.value = authStore.loginUser.avatar ?? null
-    }
-    void loadProfile()
-  }
-
-  function handleLoad(): void {
-    disposed = false
-    resetState()
-    authStore.hydrate()
-
-    if (!authStore.isLoggedIn) {
-      needsLogin.value = true
-      activeSession = null
-      return
-    }
-
-    needsLogin.value = false
-    initializeAuthenticated()
-  }
-
-  function handleShow(): void {
-    if (disposed) {
-      return
-    }
-    authStore.hydrate()
-
-    if (!authStore.isLoggedIn) {
-      needsLogin.value = true
-      resetState()
-      activeSession = null
-      return
-    }
-
-    needsLogin.value = false
-    const currentSession = getSessionSnapshot()
-    if (initialized && !isSameSession(activeSession, currentSession)) {
-      resetState()
-    } else if (
-      initialized &&
-      activeSession &&
-      currentSession &&
-      activeSession.userId === null &&
-      currentSession.userId !== null
-    ) {
-      activeSession = currentSession
-    }
-    if (!initialized) {
-      initializeAuthenticated()
-    }
-  }
-
-  function handleRequestLogin(): void {
-    authStore.setPendingRedirect(PROFILE_EDIT_PAGE_URL)
-    try {
-      uni.navigateTo({
-        url: buildAuthPageUrl(LOGIN_PAGE_URL, PROFILE_EDIT_PAGE_URL),
-        fail: () => {
-          authStore.clearPendingRedirect()
-          uni.showToast({ title: '暂时无法打开登录页，请稍后重试', icon: 'none' })
-        },
-      })
-    } catch {
-      authStore.clearPendingRedirect()
-      uni.showToast({ title: '暂时无法打开登录页，请稍后重试', icon: 'none' })
-    }
-  }
-
-  function handleRetryLoad(): void {
-    if (loading.value || !authStore.isLoggedIn) {
-      return
-    }
-    void loadProfile()
-  }
-
-  function selectAvatar(filePath: string): void {
-    if (disposed || loading.value || submitting.value) {
-      return
-    }
-    const trimmed = typeof filePath === 'string' ? filePath.trim() : ''
-    if (!trimmed) {
-      return
-    }
-    pendingAvatarTempPath.value = trimmed
-    submitError.value = ''
-  }
-
-  function updateNickname(value: string): void {
-    if (submitting.value) {
-      return
-    }
-    form.nickname = value
-    nicknameReviewFailed.value = false
-    fieldErrors.nickname = ''
-    submitError.value = ''
-  }
-
-  function handleNicknameReview(passed: boolean): void {
-    nicknameReviewFailed.value = !passed
-    if (!passed) {
-      fieldErrors.nickname = NICKNAME_REVIEW_ERROR
-    } else if (fieldErrors.nickname === NICKNAME_REVIEW_ERROR) {
-      fieldErrors.nickname = ''
-    }
-  }
-
-  function updateBio(value: string): void {
-    if (submitting.value) {
-      return
-    }
-    form.bio = value
-    fieldErrors.bio = ''
-    submitError.value = ''
-  }
-
-  function validateForm(): boolean {
-    if (nicknameReviewFailed.value) {
-      fieldErrors.nickname = NICKNAME_REVIEW_ERROR
-      uni.showToast({ title: NICKNAME_REVIEW_ERROR, icon: 'none' })
-      return false
-    }
-    const nicknameError = validateNickname(form.nickname)
-    const bioError = validateBio(form.bio)
-    fieldErrors.nickname = nicknameError ?? ''
-    fieldErrors.bio = bioError ?? ''
-    const firstError = fieldErrors.nickname || fieldErrors.bio
-    if (firstError) {
-      uni.showToast({ title: firstError, icon: 'none' })
-      return false
-    }
-    return true
-  }
-
-  function syncSessionUser(
-    avatarValue: string | null,
-    nicknameValue: string | null,
-    bioValue: string | null,
-  ): void {
-    const token = authStore.token.trim()
-    if (!token) {
-      return
-    }
-    const existingUser = authStore.loginUser
-    const resolvedUserId = existingUser?.userId ?? loadedUserId ?? 0
-    authStore.setLoginUser({
-      token,
-      userId: resolvedUserId,
-      username: existingUser?.username || username.value,
-      email: existingUser?.email || email.value,
-      avatar: avatarValue,
-      nickname: nicknameValue,
-      bio: bioValue,
-      role: existingUser?.role ?? loadedRole,
-    })
-  }
-
-  async function handleSubmit(): Promise<boolean> {
-    if (
-      disposed ||
-      needsLogin.value ||
-      loading.value ||
-      Boolean(loadError.value) ||
-      submitting.value ||
-      modalOpen ||
-      !authStore.isLoggedIn
-    ) {
-      return false
-    }
-
-    if (!validateForm()) {
-      return false
-    }
-
-    const sessionAtStart = getSessionSnapshot()
-    const reqSeq = ++submitSeq
-    submitting.value = true
-    submitError.value = ''
-
-    const avatarTempPath = pendingAvatarTempPath.value.trim()
-    const hasAvatarUpload = avatarTempPath.length > 0
-    const trimmedNickname = form.nickname.trim()
-    const trimmedBio = form.bio.trim()
-    const hasProfileTextChanged = isProfileFormDirty(form, initialSnapshot.value)
-
-    try {
-      let latestAvatar = savedAvatarRaw.value ?? authStore.loginUser?.avatar ?? null
-
-      if (hasAvatarUpload) {
-        const uploaded = await uploadUserAvatar(avatarTempPath, { silentError: true })
-        if (
-          disposed ||
-          reqSeq !== submitSeq ||
-          !isSameSession(sessionAtStart, getSessionSnapshot())
-        ) {
-          return false
-        }
-        latestAvatar = uploaded.avatar
-        savedAvatarRaw.value = uploaded.avatar
-        pendingAvatarTempPath.value = ''
-        syncSessionUser(
-          uploaded.avatar,
-          authStore.loginUser?.nickname ?? (initialSnapshot.value.nickname.trim() || null),
-          authStore.loginUser?.bio ?? (initialSnapshot.value.bio.trim() || null),
-        )
-        noteFilterStore.markNotesDirty()
-      }
-
-      if (hasProfileTextChanged || !hasAvatarUpload) {
-        await updateUserProfile(
-          {
-            nickname: trimmedNickname,
-            bio: trimmedBio,
-          },
-          { silentError: true },
-        )
-
-        if (
-          disposed ||
-          reqSeq !== submitSeq ||
-          !isSameSession(sessionAtStart, getSessionSnapshot())
-        ) {
-          return false
-        }
-
-        syncSessionUser(latestAvatar, trimmedNickname || null, trimmedBio || null)
-        form.nickname = trimmedNickname
-        form.bio = trimmedBio
-        initialSnapshot.value = {
-          nickname: trimmedNickname,
-          bio: trimmedBio,
-        }
-        noteFilterStore.markNotesDirty()
-      }
-
-      uni.showToast({
-        title: hasAvatarUpload && !hasProfileTextChanged ? '头像已更新' : '个人资料已更新',
-        icon: 'none',
-      })
-      navigateBackToMine()
-      return true
-    } catch (error) {
-      if (disposed || reqSeq !== submitSeq || !authStore.isLoggedIn) {
-        return false
-      }
-      const message = sanitizeUserSettingsError(error, '个人资料更新失败，请稍后重试')
-      submitError.value = message
-      uni.showToast({ title: message, icon: 'none' })
-      return false
-    } finally {
-      if (!disposed && reqSeq === submitSeq) {
-        submitting.value = false
-      }
-    }
-  }
-
-  function handleCancel(): Promise<boolean> {
-    if (disposed || submitting.value || modalOpen) {
-      return Promise.resolve(false)
-    }
-
-    if (needsLogin.value || Boolean(loadError.value) || !isDirty.value) {
-      navigateBackToMine()
-      return Promise.resolve(true)
-    }
-
-    modalOpen = true
-    return new Promise<boolean>((resolve) => {
-      let settled = false
-      const finish = (result: boolean) => {
-        if (!settled) {
-          settled = true
-          resolve(result)
-        }
-      }
-
-      try {
-        uni.showModal({
-          title: '放弃修改',
-          content: '当前有未保存的资料修改，确认放弃并返回吗？',
-          confirmText: '放弃修改',
-          cancelText: '继续编辑',
-          confirmColor: '#b53333',
-          success: (res) => {
-            modalOpen = false
-            if (!res.confirm || disposed) {
-              finish(false)
-              return
-            }
-            navigateBackToMine()
-            finish(true)
-          },
-          fail: () => {
-            modalOpen = false
-            finish(false)
-          },
-          complete: () => {
-            modalOpen = false
-          },
-        })
-      } catch {
-        modalOpen = false
-        finish(false)
-      }
-    })
-  }
-
-  function handleUnload(): void {
-    if (disposed) {
-      return
-    }
-    disposed = true
-    modalOpen = false
-    loadSeq += 1
-    submitSeq += 1
-    submitting.value = false
-    loading.value = false
-  }
+  const avatarPreviewUrl = computed(() => resolveProfileAvatarPreview(ctx))
+  const avatarInitial = computed(() => resolveProfileAvatarInitial(form.nickname, username.value))
 
   if (getCurrentScope()) {
-    onScopeDispose(handleUnload)
+    onScopeDispose(() => handleProfileEditUnload(ctx))
   }
 
   return {
-    needsLogin,
-    loading,
+    needsLogin: ctx.needsLogin,
+    loading: ctx.loading,
     loadError,
-    submitting,
-    submitError,
+    submitting: ctx.submitting,
+    submitError: ctx.submitError,
     username,
-    email,
+    email: ctx.email,
     avatarPreviewUrl,
     avatarInitial,
     hasPendingAvatar,
     form,
-    fieldErrors,
+    fieldErrors: ctx.fieldErrors,
     nicknameLength,
     bioLength,
     isNicknameOverLimit,
     isBioOverLimit,
     isDirty,
-    handleLoad,
-    handleShow,
-    handleUnload,
-    handleRequestLogin,
-    handleRetryLoad,
+    handleLoad: () => handleProfileEditLoad(ctx),
+    handleShow: () => handleProfileEditShow(ctx),
+    handleUnload: () => handleProfileEditUnload(ctx),
+    handleRequestLogin: () => requestProfileEditLogin(ctx),
+    handleRetryLoad: () => retryProfileEditLoad(ctx),
     handleGoBack: navigateBackToMine,
-    selectAvatar,
-    updateNickname,
-    handleNicknameReview,
-    updateBio,
-    handleSubmit,
-    handleCancel,
+    selectAvatar: (filePath: string) => selectPendingAvatarFile(ctx, filePath),
+    updateNickname: (value: string) => updateProfileNicknameField(ctx, value),
+    handleNicknameReview: (passed: boolean) => applyNicknameReviewResult(ctx, passed),
+    updateBio: (value: string) => updateProfileBioField(ctx, value),
+    handleSubmit: () => executeProfileEditSubmit(ctx),
+    handleCancel: () => executeProfileEditCancel(ctx),
   }
 }

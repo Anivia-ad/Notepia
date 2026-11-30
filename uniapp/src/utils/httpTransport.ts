@@ -124,6 +124,40 @@ function parseErrorData(raw: unknown): ErrorPayloadShape | null {
   return null
 }
 
+function findBackendErrorMessage(err: ErrorLikeShape): string | undefined {
+  const directData = parseErrorData(err.data)
+  const responseData = parseErrorData(err.response?.data)
+  return [directData?.message, responseData?.message].find(
+    (msg): msg is string => typeof msg === 'string' && msg.trim().length > 0,
+  )
+}
+
+function isTimeoutError(err: ErrorLikeShape, rawText: string, lowerText: string): boolean {
+  return (
+    err.code === 'ECONNABORTED' ||
+    lowerText.includes('timeout') ||
+    lowerText.includes('timed out') ||
+    lowerText.includes('time out') ||
+    rawText.includes('超时')
+  )
+}
+
+function isNetworkError(lowerText: string): boolean {
+  return (
+    lowerText.includes('request:fail') ||
+    lowerText.includes('network error') ||
+    lowerText.includes('network')
+  )
+}
+
+function readStatusFallbackMessage(err: ErrorLikeShape): string | null {
+  const statusCandidate = err.statusCode ?? err.status ?? err.response?.status
+  if (typeof statusCandidate === 'number' && STATUS_FALLBACK_MESSAGES[statusCandidate]) {
+    return STATUS_FALLBACK_MESSAGES[statusCandidate]
+  }
+  return null
+}
+
 /**
  * 按优先级提取中文错误文案：
  * 1. 后端响应体 data.message
@@ -138,12 +172,7 @@ export function extractErrorMessage(error: unknown): string {
   }
 
   const err = error as ErrorLikeShape
-  const directData = parseErrorData(err.data)
-  const responseData = parseErrorData(err.response?.data)
-  const backendMessage = [directData?.message, responseData?.message].find(
-    (msg): msg is string => typeof msg === 'string' && msg.trim().length > 0,
-  )
-
+  const backendMessage = findBackendErrorMessage(err)
   if (backendMessage) {
     return backendMessage
   }
@@ -153,30 +182,14 @@ export function extractErrorMessage(error: unknown): string {
     .join(' ')
   const lowerText = rawText.toLowerCase()
 
-  if (
-    err.code === 'ECONNABORTED' ||
-    lowerText.includes('timeout') ||
-    lowerText.includes('timed out') ||
-    lowerText.includes('time out') ||
-    rawText.includes('超时')
-  ) {
+  if (isTimeoutError(err, rawText, lowerText)) {
     return '请求超时，请稍后重试'
   }
-
-  if (
-    lowerText.includes('request:fail') ||
-    lowerText.includes('network error') ||
-    lowerText.includes('network')
-  ) {
+  if (isNetworkError(lowerText)) {
     return '网络异常，请检查连接后重试'
   }
 
-  const statusCandidate = err.statusCode ?? err.status ?? err.response?.status
-  if (typeof statusCandidate === 'number' && STATUS_FALLBACK_MESSAGES[statusCandidate]) {
-    return STATUS_FALLBACK_MESSAGES[statusCandidate]
-  }
-
-  return '请求失败，请稍后重试'
+  return readStatusFallbackMessage(err) ?? '请求失败，请稍后重试'
 }
 
 function isAlreadyInAuthSubpackage(): boolean {
@@ -193,75 +206,85 @@ function isAlreadyInAuthSubpackage(): boolean {
   }
 }
 
+function createUnauthorizedLockReleaser(currentEpoch: number): () => void {
+  let lockReleased = false
+  return () => {
+    if (lockReleased || currentEpoch !== lockEpoch) {
+      return
+    }
+    lockReleased = true
+    if (activeFallbackTimer !== undefined) {
+      clearTimeout(activeFallbackTimer)
+      activeFallbackTimer = undefined
+    }
+    activeReleaseTimer = setTimeout(() => {
+      activeReleaseTimer = undefined
+      if (currentEpoch === lockEpoch) {
+        isHandlingUnauthorized = false
+      }
+    }, 0)
+  }
+}
+
+function clearSessionOnUnauthorized(): void {
+  const activePinia = getActivePinia()
+  if (activePinia) {
+    useAuthStore(activePinia).clearLoginUser()
+    return
+  }
+  clearAuthSession()
+}
+
+function navigateToLoginForUnauthorized(releaseLock: () => void): void {
+  const currentRedirect = getCurrentPageRedirectPath()
+  const targetUrl = currentRedirect
+    ? buildAuthPageUrl(LOGIN_PAGE_URL, currentRedirect)
+    : LOGIN_PAGE_URL
+
+  uni.navigateTo({
+    url: targetUrl,
+    success: releaseLock,
+    fail: () => {
+      try {
+        uni.reLaunch({
+          url: targetUrl,
+          complete: releaseLock,
+        })
+      } catch {
+        releaseLock()
+      }
+    },
+  })
+}
+
+function handleUnauthorizedStatus(): void {
+  if (isHandlingUnauthorized) {
+    return
+  }
+  isHandlingUnauthorized = true
+  const releaseLock = createUnauthorizedLockReleaser(lockEpoch)
+  activeFallbackTimer = setTimeout(releaseLock, AUTH_REDIRECT_FALLBACK_MS)
+
+  try {
+    clearSessionOnUnauthorized()
+    uni.showToast({
+      title: '登录已过期，请重新登录',
+      icon: 'none',
+    })
+
+    if (isAlreadyInAuthSubpackage()) {
+      releaseLock()
+      return
+    }
+    navigateToLoginForUnauthorized(releaseLock)
+  } catch {
+    releaseLock()
+  }
+}
+
 export function handleAuthErrorStatus(status: number): boolean {
   if (status === 401) {
-    if (isHandlingUnauthorized) {
-      return true
-    }
-    isHandlingUnauthorized = true
-    const currentEpoch = lockEpoch
-    let lockReleased = false
-
-    const releaseLock = () => {
-      if (lockReleased || currentEpoch !== lockEpoch) {
-        return
-      }
-      lockReleased = true
-      if (activeFallbackTimer !== undefined) {
-        clearTimeout(activeFallbackTimer)
-        activeFallbackTimer = undefined
-      }
-      activeReleaseTimer = setTimeout(() => {
-        activeReleaseTimer = undefined
-        if (currentEpoch === lockEpoch) {
-          isHandlingUnauthorized = false
-        }
-      }, 0)
-    }
-
-    activeFallbackTimer = setTimeout(releaseLock, AUTH_REDIRECT_FALLBACK_MS)
-
-    try {
-      const activePinia = getActivePinia()
-      if (activePinia) {
-        useAuthStore(activePinia).clearLoginUser()
-      } else {
-        clearAuthSession()
-      }
-
-      uni.showToast({
-        title: '登录已过期，请重新登录',
-        icon: 'none',
-      })
-
-      if (isAlreadyInAuthSubpackage()) {
-        releaseLock()
-        return true
-      }
-
-      const currentRedirect = getCurrentPageRedirectPath()
-      const targetUrl = currentRedirect
-        ? buildAuthPageUrl(LOGIN_PAGE_URL, currentRedirect)
-        : LOGIN_PAGE_URL
-
-      uni.navigateTo({
-        url: targetUrl,
-        success: releaseLock,
-        fail: () => {
-          try {
-            uni.reLaunch({
-              url: targetUrl,
-              complete: releaseLock,
-            })
-          } catch {
-            releaseLock()
-          }
-        },
-      })
-    } catch {
-      releaseLock()
-    }
-
+    handleUnauthorizedStatus()
     return true
   }
 
