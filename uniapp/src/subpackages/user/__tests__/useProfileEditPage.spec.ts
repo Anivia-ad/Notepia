@@ -1,11 +1,12 @@
 import { effectScope } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import { installUniMock, type UniMockController } from '@/test/uniMock'
 import type { LoginUser, UserProfile } from '@/types/user'
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/utils/auth'
+import { resetAuthRedirectLock } from '@/utils/httpTransport'
 import { useProfileEditPage } from '../composables/useProfileEditPage'
 
 const userA: LoginUser = {
@@ -45,6 +46,10 @@ describe('useProfileEditPage', () => {
       writable: true,
       configurable: true,
     })
+  })
+
+  afterEach(() => {
+    resetAuthRedirectLock()
   })
 
   it('guards unauthenticated access with zero requests, initializes onShow after login, and resets on user switch', async () => {
@@ -386,6 +391,69 @@ describe('useProfileEditPage', () => {
     expect(callOrder).toEqual(['upload-avatar', 'put-profile'])
     expect(authStore.loginUser?.avatar).toBe('/api/files/avatars/u9_second.png')
     expect(authStore.loginUser?.nickname).toBe('微信林溪')
+
+    scope.stop()
+  })
+
+  it('clears User A form inputs and pending avatar immediately on 401 so User B sees no stale profile', async () => {
+    const authStore = useAuthStore()
+    authStore.setLoginUser(userA)
+
+    let mode: 'okA' | 'fail401' | 'failB' = 'okA'
+    uniMock.request.mockImplementation((options) => {
+      if (mode === 'fail401') {
+        options.success?.({ statusCode: 401, data: { code: 0, message: '未登录' } })
+        return
+      }
+      if (mode === 'failB') {
+        options.fail?.({ errMsg: 'request:fail' })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: {
+          code: 1,
+          message: 'ok',
+          data: {
+            userId: 9,
+            username: 'linxi',
+            email: 'linxi@campus.edu',
+            avatar: null,
+            nickname: '林溪',
+            bio: 'UserA个人简介',
+            role: 0,
+          },
+        },
+      })
+    })
+
+    const scope = effectScope()
+    const page = scope.run(() => useProfileEditPage())!
+    page.handleLoad()
+    await flushMicrotasks()
+
+    page.updateNickname('UserA待保存昵称')
+    page.selectAvatar('wxfile://tmp_user_a.png')
+
+    mode = 'fail401'
+    page.handleRetryLoad()
+    await flushMicrotasks()
+
+    expect(page.needsLogin.value).toBe(true)
+    expect(page.username.value).toBe('')
+    expect(page.email.value).toBe('')
+    expect(page.form.nickname).toBe('')
+    expect(page.form.bio).toBe('')
+    expect(page.hasPendingAvatar.value).toBe(false)
+
+    mode = 'failB'
+    authStore.setLoginUser(userB)
+    page.handleShow()
+    await flushMicrotasks()
+
+    expect(page.form.nickname).toBe('')
+    expect(page.form.bio).toBe('')
+    expect(page.hasPendingAvatar.value).toBe(false)
 
     scope.stop()
   })

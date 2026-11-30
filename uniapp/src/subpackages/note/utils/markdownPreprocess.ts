@@ -47,6 +47,58 @@ export function formatDiagramFallbackLabel(language: 'mermaid' | 'markmap'): str
   return `${language} · 源码预览（移动端暂不渲染图形）`
 }
 
+interface ActiveFenceState {
+  char: '`' | '~'
+  length: number
+}
+
+interface ParsedOpeningFence {
+  leadingIndent: string
+  marker: string
+  info: string
+  fenceChar: '`' | '~'
+}
+
+function isClosingFenceLine(line: string, activeFence: ActiveFenceState): boolean {
+  const closeMatch = FENCE_CLOSE_PATTERN.exec(line)
+  const closeMarker = closeMatch?.[2] ?? ''
+  return closeMarker.length >= activeFence.length && closeMarker[0] === activeFence.char
+}
+
+function parseOpeningFenceLine(line: string): ParsedOpeningFence | null {
+  const openMatch = FENCE_OPEN_PATTERN.exec(line)
+  if (!openMatch) {
+    return null
+  }
+  const leadingIndent = openMatch[1] ?? ''
+  const marker = openMatch[2] ?? ''
+  const info = openMatch[3] ?? ''
+  const fenceChar = marker[0] === '~' ? '~' : '`'
+
+  // CommonMark 规则：反引号围栏的 info 字符串中不能包含反引号（应视为行内代码）
+  if (fenceChar === '`' && info.includes('`')) {
+    return null
+  }
+  return { leadingIndent, marker, info, fenceChar }
+}
+
+function appendDegradedDiagramFence(
+  output: string[],
+  leadingIndent: string,
+  marker: string,
+  diagramLang: 'mermaid' | 'markmap',
+): void {
+  const prevLine = output[output.length - 1]
+  if (prevLine !== undefined && prevLine.trim().length > 0) {
+    output.push('')
+  }
+  output.push(
+    `${leadingIndent}<div class="md-diagram-note">${formatDiagramFallbackLabel(diagramLang)}</div>`,
+  )
+  output.push('')
+  output.push(`${leadingIndent}${marker}text`)
+}
+
 /**
  * 将顶层 mermaid / markmap 代码围栏降级为普通 text 代码块并插入轻量源码标注，
  * 同时基于围栏字符与长度追踪保护外层嵌套围栏内的示例代码不被误改写。
@@ -58,53 +110,32 @@ export function degradeDiagramFences(markdown: string): string {
 
   const lines = markdown.split('\n')
   const output: string[] = []
-  let activeFence: { char: '`' | '~'; length: number } | null = null
+  let activeFence: ActiveFenceState | null = null
 
   for (const line of lines) {
     if (activeFence) {
-      const closeMatch = FENCE_CLOSE_PATTERN.exec(line)
-      const closeMarker = closeMatch?.[2] ?? ''
-      if (closeMarker.length >= activeFence.length && closeMarker[0] === activeFence.char) {
+      if (isClosingFenceLine(line, activeFence)) {
         activeFence = null
       }
       output.push(line)
       continue
     }
 
-    const openMatch = FENCE_OPEN_PATTERN.exec(line)
-    if (!openMatch) {
+    const opening = parseOpeningFenceLine(line)
+    if (!opening) {
       output.push(line)
       continue
     }
 
-    const leadingIndent = openMatch[1] ?? ''
-    const marker = openMatch[2] ?? ''
-    const info = openMatch[3] ?? ''
-    const fenceChar = marker[0] === '~' ? '~' : '`'
-
-    // CommonMark 规则：反引号围栏的 info 字符串中不能包含反引号（应视为行内代码）
-    if (fenceChar === '`' && info.includes('`')) {
-      output.push(line)
-      continue
-    }
-
-    activeFence = {
-      char: fenceChar,
-      length: marker.length,
-    }
-
-    const langToken = info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+    activeFence = { char: opening.fenceChar, length: opening.marker.length }
+    const langToken = opening.info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
     if (DEGRADED_DIAGRAM_LANGUAGES.has(langToken)) {
-      const diagramLang = langToken as 'mermaid' | 'markmap'
-      const prevLine = output[output.length - 1]
-      if (prevLine !== undefined && prevLine.trim().length > 0) {
-        output.push('')
-      }
-      output.push(
-        `${leadingIndent}<div class="md-diagram-note">${formatDiagramFallbackLabel(diagramLang)}</div>`,
+      appendDegradedDiagramFence(
+        output,
+        opening.leadingIndent,
+        opening.marker,
+        langToken as 'mermaid' | 'markmap',
       )
-      output.push('')
-      output.push(`${leadingIndent}${marker}text`)
       continue
     }
 

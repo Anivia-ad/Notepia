@@ -1,9 +1,7 @@
 <template>
   <view :class="buttonClasses" :aria-disabled="disabled || loading" @tap="handleTap">
-    <text class="font-medium leading-none">
-      <template v-if="loading">处理中...</template>
-      <slot v-else />
-    </text>
+    <text v-if="loading" class="font-medium leading-none">处理中...</text>
+    <text v-else class="font-medium leading-none"><slot /></text>
   </view>
 </template>
 

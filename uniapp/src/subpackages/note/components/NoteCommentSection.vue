@@ -74,7 +74,7 @@
         </view>
 
         <view class="flex flex-row items-center justify-between gap-3 pt-0.5">
-          <text :class="['text-xs', isOverLimit ? 'font-medium text-danger' : 'text-subtle']">
+          <text :class="draftCounterClass">
             {{ draftLength }}/{{ COMMENT_MAX_LENGTH }}
           </text>
           <AppButton variant="primary" size="md" :loading="submitting" @click="emit('submit')">
@@ -120,10 +120,7 @@
           <view
             v-for="(comment, index) in comments"
             :key="comment.id"
-            :class="[
-              'flex flex-col gap-2 py-3.5',
-              index < comments.length - 1 ? 'border-b border-line' : '',
-            ]"
+            :class="commentItemClass(index)"
           >
             <view class="flex flex-row items-center justify-between gap-2">
               <view class="flex min-w-0 flex-row items-center gap-2">
@@ -212,6 +209,15 @@ watch(
     }
   },
 )
+
+const draftCounterClass = computed(
+  () => `text-xs ${props.isOverLimit ? 'font-medium text-danger' : 'text-subtle'}`,
+)
+
+function commentItemClass(index: number): string {
+  const borderClass = index < props.comments.length - 1 ? 'border-b border-line' : ''
+  return borderClass ? `flex flex-col gap-2 py-3.5 ${borderClass}` : 'flex flex-col gap-2 py-3.5'
+}
 
 const composerBoxClasses = computed(() => [
   'rounded-xl border bg-surface-pure px-3.5 py-2.5 transition-colors',

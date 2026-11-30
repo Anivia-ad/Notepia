@@ -93,6 +93,54 @@ function showToastIfAllowed(message: string, silentError?: boolean): void {
   }
 }
 
+function handleRequestNonOkStatus(
+  res: UniApp.RequestSuccessCallbackResult,
+  config: RequestConfig | undefined,
+  reject: (reason: Error) => void,
+): void {
+  const handled = handleAuthErrorStatus(res.statusCode)
+  const msg =
+    res.statusCode === 401
+      ? '登录已过期，请重新登录'
+      : res.statusCode === 403
+        ? '没有权限访问该资源'
+        : extractErrorMessage(res)
+
+  if (!handled) {
+    showToastIfAllowed(msg, config?.silentError)
+  }
+  reject(new Error(msg))
+}
+
+function handleRequestSuccess<T>(
+  res: UniApp.RequestSuccessCallbackResult,
+  config: RequestConfig | undefined,
+  resolve: (value: T) => void,
+  reject: (reason: Error) => void,
+): void {
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    handleRequestNonOkStatus(res, config, reject)
+    return
+  }
+
+  const result = parseApiResult<T>(res.data)
+  if (!result) {
+    const msg = '响应格式异常，请稍后重试'
+    showToastIfAllowed(msg, config?.silentError)
+    reject(new Error(msg))
+    return
+  }
+
+  if (result.code !== 1) {
+    const msg = result.message.trim() || '请求失败'
+    showToastIfAllowed(msg, config?.silentError)
+    reject(new Error(msg))
+    return
+  }
+
+  resolve(result.data)
+}
+
 function sendRequest<T>(method: HttpMethod, url: string, config?: RequestConfig): Promise<T> {
   const fullUrl = appendQueryParams(resolveApiUrl(url), config?.params)
   const headers = buildAuthHeaders(config?.header)
@@ -104,40 +152,7 @@ function sendRequest<T>(method: HttpMethod, url: string, config?: RequestConfig)
       data: config?.data as string | AnyObject | ArrayBuffer | undefined,
       header: headers,
       timeout: config?.timeout ?? DEFAULT_TIMEOUT,
-      success: (res) => {
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          const result = parseApiResult<T>(res.data)
-          if (!result) {
-            const msg = '响应格式异常，请稍后重试'
-            showToastIfAllowed(msg, config?.silentError)
-            reject(new Error(msg))
-            return
-          }
-
-          if (result.code !== 1) {
-            const msg = result.message.trim() || '请求失败'
-            showToastIfAllowed(msg, config?.silentError)
-            reject(new Error(msg))
-            return
-          }
-
-          resolve(result.data)
-          return
-        }
-
-        const handled = handleAuthErrorStatus(res.statusCode)
-        const msg =
-          res.statusCode === 401
-            ? '登录已过期，请重新登录'
-            : res.statusCode === 403
-              ? '没有权限访问该资源'
-              : extractErrorMessage(res)
-
-        if (!handled) {
-          showToastIfAllowed(msg, config?.silentError)
-        }
-        reject(new Error(msg))
-      },
+      success: (res) => handleRequestSuccess<T>(res, config, resolve, reject),
       fail: (err) => {
         const msg = extractErrorMessage(err)
         showToastIfAllowed(msg, config?.silentError)

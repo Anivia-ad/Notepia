@@ -12,12 +12,7 @@
 
           <view class="flex min-h-[88rpx] flex-row items-center justify-between gap-3 py-2.5">
             <view class="flex min-w-0 flex-1 flex-row items-center gap-3">
-              <view
-                :class="[
-                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums',
-                  index === 0 ? 'bg-brand text-surface' : 'bg-surface-sand text-ink-charcoal',
-                ]"
-              >
+              <view :class="rankBadgeClass(index)">
                 <text>{{ index + 1 }}</text>
               </view>
 
@@ -69,5 +64,12 @@ const unitText = computed(() => (props.metric === 'share' ? '篇' : '次'))
 
 function primaryValue(item: CourseStatItem): string {
   return props.metric === 'share' ? String(item.noteCount) : formatCompactNumber(item.totalViews)
+}
+
+function rankBadgeClass(index: number): string {
+  const base =
+    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums'
+  const tone = index === 0 ? 'bg-brand text-surface' : 'bg-surface-sand text-ink-charcoal'
+  return `${base} ${tone}`
 }
 </script>

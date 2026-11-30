@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
 import { sendVerificationCode } from '@/api/user'
 import { validateEmailAddress } from '@/utils/validation'
 
@@ -26,6 +26,19 @@ export type UseVerificationCodeOptions =
 
 type ResolvedTarget = { ok: true; email?: string } | { ok: false }
 
+interface VerificationCodeContext {
+  options: UseVerificationCodeOptions
+  cooldownDuration: number
+  sendingCode: Ref<boolean>
+  codeSent: Ref<boolean>
+  countdown: Ref<number>
+  isCountingDown: ComputedRef<boolean>
+  timer: ReturnType<typeof setInterval> | undefined
+  expiresAt: number
+  isDisposed: boolean
+  requestSeq: number
+}
+
 function showToastMessage(title: string): void {
   uni.showToast({
     title,
@@ -33,168 +46,189 @@ function showToastMessage(title: string): void {
   })
 }
 
-function resolveTargetEmail(options: UseVerificationCodeOptions): ResolvedTarget {
-  if (options.purpose === 'PASSWORD_CHANGE') {
-    const boundEmail = options.getEmail ? (options.getEmail() ?? '').trim() : undefined
-    if (options.getEmail && !boundEmail) {
-      const message = options.missingEmailMessage ?? '当前账号未绑定邮箱'
-      options.onValidationError?.(message)
-      showToastMessage(message)
-      return { ok: false }
-    }
+function notifyValidationFailure(options: UseVerificationCodeOptions, message: string): ResolvedTarget {
+  options.onValidationError?.(message)
+  showToastMessage(message)
+  return { ok: false }
+}
 
-    const customError = options.validateBeforeSend?.(boundEmail)
-    if (customError) {
-      options.onValidationError?.(customError)
-      showToastMessage(customError)
-      return { ok: false }
-    }
-
-    return { ok: true }
+function resolvePasswordChangeTarget(
+  options: Extract<UseVerificationCodeOptions, { purpose: 'PASSWORD_CHANGE' }>,
+): ResolvedTarget {
+  const boundEmail = options.getEmail ? (options.getEmail() ?? '').trim() : undefined
+  if (options.getEmail && !boundEmail) {
+    return notifyValidationFailure(options, options.missingEmailMessage ?? '当前账号未绑定邮箱')
   }
 
+  const customError = options.validateBeforeSend?.(boundEmail)
+  return customError ? notifyValidationFailure(options, customError) : { ok: true }
+}
+
+function resolveEmailTarget(
+  options: Exclude<UseVerificationCodeOptions, { purpose: 'PASSWORD_CHANGE' }>,
+): ResolvedTarget {
   const email = (options.getEmail() ?? '').trim()
   const errorMessage = validateEmailAddress(email)
   if (errorMessage) {
-    options.onValidationError?.(errorMessage)
-    showToastMessage(errorMessage)
-    return { ok: false }
+    return notifyValidationFailure(options, errorMessage)
   }
 
   const customError = options.validateBeforeSend?.(email)
-  if (customError) {
-    options.onValidationError?.(customError)
-    showToastMessage(customError)
-    return { ok: false }
+  return customError ? notifyValidationFailure(options, customError) : { ok: true, email }
+}
+
+function resolveTargetEmail(options: UseVerificationCodeOptions): ResolvedTarget {
+  return options.purpose === 'PASSWORD_CHANGE'
+    ? resolvePasswordChangeTarget(options)
+    : resolveEmailTarget(options)
+}
+
+function resolveCooldownDuration(rawCooldown?: number): number {
+  const candidate = rawCooldown ?? DEFAULT_COOLDOWN_SECONDS
+  return Number.isFinite(candidate) ? Math.max(0, Math.floor(candidate)) : 0
+}
+
+function clearCountdownTimer(ctx: VerificationCodeContext): void {
+  if (ctx.timer !== undefined) {
+    clearInterval(ctx.timer)
+    ctx.timer = undefined
+  }
+}
+
+function syncVerificationCountdown(ctx: VerificationCodeContext): void {
+  if (ctx.expiresAt <= 0) {
+    ctx.countdown.value = 0
+    clearCountdownTimer(ctx)
+    return
   }
 
-  return { ok: true, email }
+  const remainingMs = ctx.expiresAt - Date.now()
+  if (remainingMs <= 0) {
+    ctx.expiresAt = 0
+    ctx.countdown.value = 0
+    clearCountdownTimer(ctx)
+    return
+  }
+
+  ctx.countdown.value = Math.ceil(remainingMs / 1000)
+}
+
+function startVerificationCountdown(ctx: VerificationCodeContext): void {
+  clearCountdownTimer(ctx)
+
+  if (ctx.cooldownDuration <= 0) {
+    ctx.expiresAt = 0
+    ctx.countdown.value = 0
+    return
+  }
+
+  ctx.expiresAt = Date.now() + ctx.cooldownDuration * 1000
+  ctx.countdown.value = ctx.cooldownDuration
+  ctx.timer = setInterval(() => syncVerificationCountdown(ctx), 1000)
+}
+
+function handleSendCodeFailure(ctx: VerificationCodeContext, seq: number, error: unknown): void {
+  if (ctx.isDisposed || seq !== ctx.requestSeq) {
+    return
+  }
+  const fallback = '验证码发送失败，请稍后重试'
+  const message =
+    error instanceof Error && error.message.trim().length > 0 ? error.message : fallback
+  ctx.options.onSendError?.(message)
+}
+
+function sendCodeByPurpose(
+  options: UseVerificationCodeOptions,
+  email?: string,
+): Promise<void> {
+  return options.purpose === 'PASSWORD_CHANGE'
+    ? sendVerificationCode(options.purpose)
+    : sendVerificationCode(options.purpose, email)
+}
+
+async function executeSendVerificationCode(ctx: VerificationCodeContext): Promise<boolean> {
+  if (ctx.isDisposed || ctx.sendingCode.value || ctx.isCountingDown.value) {
+    return false
+  }
+
+  const target = resolveTargetEmail(ctx.options)
+  if (!target.ok) {
+    return false
+  }
+
+  const seq = ++ctx.requestSeq
+  ctx.sendingCode.value = true
+  try {
+    await sendCodeByPurpose(ctx.options, target.email)
+    if (ctx.isDisposed || seq !== ctx.requestSeq) {
+      return false
+    }
+    showToastMessage('验证码已发送，请查收邮件')
+    ctx.codeSent.value = true
+    startVerificationCountdown(ctx)
+    ctx.options.onSendSuccess?.()
+    return true
+  } catch (error) {
+    handleSendCodeFailure(ctx, seq, error)
+    // 错误提示已由 request.ts 统一处理，此处避免重复 Toast
+    return false
+  } finally {
+    if (seq === ctx.requestSeq) {
+      ctx.sendingCode.value = false
+    }
+  }
+}
+
+function resetVerificationCodeState(ctx: VerificationCodeContext): void {
+  ctx.requestSeq += 1
+  ctx.expiresAt = 0
+  clearCountdownTimer(ctx)
+  ctx.sendingCode.value = false
+  ctx.codeSent.value = false
+  ctx.countdown.value = 0
+}
+
+function disposeVerificationCode(ctx: VerificationCodeContext): void {
+  ctx.isDisposed = true
+  ctx.requestSeq += 1
+  ctx.expiresAt = 0
+  clearCountdownTimer(ctx)
+  ctx.sendingCode.value = false
 }
 
 /**
  * 封装邮箱验证码发送、60s 冷却倒计时、防连点防竞态及作用域销毁清理逻辑。
  */
 export function useVerificationCode(options: UseVerificationCodeOptions) {
-  const rawCooldown = options.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS
-  const cooldownDuration = Number.isFinite(rawCooldown) ? Math.max(0, Math.floor(rawCooldown)) : 0
   const formatCountdownText =
     options.formatCountdownText ?? ((seconds: number) => `${seconds}秒后重试`)
 
   const sendingCode = ref(false)
   const codeSent = ref(false)
   const countdown = ref(0)
-
-  let timer: ReturnType<typeof setInterval> | undefined
-  let expiresAt = 0
-  let isDisposed = false
-  let requestSeq = 0
-
   const isCountingDown = computed(() => countdown.value > 0)
+
+  const ctx: VerificationCodeContext = {
+    options,
+    cooldownDuration: resolveCooldownDuration(options.cooldownSeconds),
+    sendingCode,
+    codeSent,
+    countdown,
+    isCountingDown,
+    timer: undefined,
+    expiresAt: 0,
+    isDisposed: false,
+    requestSeq: 0,
+  }
+
   const sendDisabled = computed(() => sendingCode.value || isCountingDown.value)
   const buttonText = computed(() =>
     isCountingDown.value ? formatCountdownText(countdown.value) : '发送验证码',
   )
 
-  function clearTimer(): void {
-    if (timer !== undefined) {
-      clearInterval(timer)
-      timer = undefined
-    }
+  if (getCurrentScope()) {
+    onScopeDispose(() => disposeVerificationCode(ctx))
   }
-
-  function syncCountdown(): void {
-    if (expiresAt <= 0) {
-      countdown.value = 0
-      clearTimer()
-      return
-    }
-
-    const remainingMs = expiresAt - Date.now()
-    if (remainingMs <= 0) {
-      expiresAt = 0
-      countdown.value = 0
-      clearTimer()
-      return
-    }
-
-    countdown.value = Math.ceil(remainingMs / 1000)
-  }
-
-  function startCountdown(): void {
-    clearTimer()
-
-    if (cooldownDuration <= 0) {
-      expiresAt = 0
-      countdown.value = 0
-      return
-    }
-
-    expiresAt = Date.now() + cooldownDuration * 1000
-    countdown.value = cooldownDuration
-    timer = setInterval(() => {
-      syncCountdown()
-    }, 1000)
-  }
-
-  async function sendCode(): Promise<boolean> {
-    if (isDisposed || sendingCode.value || isCountingDown.value) {
-      return false
-    }
-
-    const target = resolveTargetEmail(options)
-    if (!target.ok) {
-      return false
-    }
-
-    const seq = ++requestSeq
-    sendingCode.value = true
-    try {
-      await (options.purpose === 'PASSWORD_CHANGE'
-        ? sendVerificationCode(options.purpose)
-        : sendVerificationCode(options.purpose, target.email))
-
-      if (isDisposed || seq !== requestSeq) {
-        return false
-      }
-
-      showToastMessage('验证码已发送，请查收邮件')
-      codeSent.value = true
-      startCountdown()
-      options.onSendSuccess?.()
-      return true
-    } catch (error) {
-      if (!isDisposed && seq === requestSeq) {
-        const message =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : '验证码发送失败，请稍后重试'
-        options.onSendError?.(message)
-      }
-      // 错误提示已由 request.ts 统一处理，此处避免重复 Toast
-      return false
-    } finally {
-      if (seq === requestSeq) {
-        sendingCode.value = false
-      }
-    }
-  }
-
-  function reset(): void {
-    requestSeq += 1
-    expiresAt = 0
-    clearTimer()
-    sendingCode.value = false
-    codeSent.value = false
-    countdown.value = 0
-  }
-
-  onScopeDispose(() => {
-    isDisposed = true
-    requestSeq += 1
-    expiresAt = 0
-    clearTimer()
-    sendingCode.value = false
-  })
 
   return {
     sendingCode,
@@ -203,8 +237,8 @@ export function useVerificationCode(options: UseVerificationCodeOptions) {
     isCountingDown,
     sendDisabled,
     buttonText,
-    sendCode,
-    syncCountdown,
-    reset,
+    sendCode: () => executeSendVerificationCode(ctx),
+    syncCountdown: () => syncVerificationCountdown(ctx),
+    reset: () => resetVerificationCodeState(ctx),
   }
 }

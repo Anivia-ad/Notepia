@@ -8,6 +8,7 @@ import { installUniMock, type UniMockController } from '@/test/uniMock'
 import type { NoteListItem } from '@/types/note'
 import type { LoginUser, UserProfile, UserStats } from '@/types/user'
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/utils/auth'
+import { resetAuthRedirectLock } from '@/utils/httpTransport'
 
 const emojiUser: LoginUser = {
   token: 'emoji-jwt',
@@ -82,6 +83,7 @@ describe('useMinePage', () => {
   })
 
   afterEach(() => {
+    resetAuthRedirectLock()
     vi.useRealTimers()
   })
 
@@ -603,7 +605,7 @@ describe('useMinePage', () => {
         })
         return
       }
-      if (options.url === '/api/user/notes') {
+      if (options.url.startsWith('/api/user/notes')) {
         options.success?.({
           statusCode: 200,
           data: { code: 1, message: 'ok', data: SAMPLE_NOTES },
@@ -634,6 +636,97 @@ describe('useMinePage', () => {
     minePage.handleShow()
     await flushMicrotasks()
     expect(minePage.profile.value?.bio).toBe('重登后最新简介')
+
+    scope.stop()
+  })
+
+  it('clears User A profile, stats, notes, and course filter immediately on 401 so User B never sees stale data', async () => {
+    const authStore = useAuthStore()
+    authStore.setLoginUser(emojiUser)
+
+    let mode: 'okA' | 'fail401' | 'failB' = 'okA'
+    const requestedNoteUrls: string[] = []
+
+    uniMock.request.mockImplementation((options) => {
+      if (mode === 'fail401') {
+        options.success?.({
+          statusCode: 401,
+          data: { code: 0, message: '未登录' },
+        })
+        return
+      }
+      if (mode === 'failB') {
+        if (options.url.startsWith('/api/user/notes')) {
+          requestedNoteUrls.push(options.url)
+        }
+        options.fail?.({ errMsg: 'request:fail' })
+        return
+      }
+      if (options.url === '/api/user/profile') {
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: {
+              userId: 8,
+              username: 'linus',
+              email: 'linus@campus.edu',
+              avatar: null,
+              nickname: 'UserA昵称',
+              bio: 'UserA简介',
+              role: 0,
+            },
+          },
+        })
+        return
+      }
+      if (options.url === '/api/user/stats') {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: { totalNotes: 3, totalViews: 248 } },
+        })
+        return
+      }
+      if (options.url.startsWith('/api/user/notes')) {
+        options.success?.({
+          statusCode: 200,
+          data: { code: 1, message: 'ok', data: SAMPLE_NOTES },
+        })
+      }
+    })
+
+    const scope = effectScope()
+    const minePage = scope.run(() => useMinePage())!
+    minePage.handleShow()
+    await flushMicrotasks()
+
+    minePage.selectCourse(3)
+    await flushMicrotasks()
+    expect(minePage.selectedCourseId.value).toBe(3)
+    expect(minePage.profile.value?.nickname).toBe('UserA昵称')
+    expect(minePage.myNotes.value).toHaveLength(3)
+
+    // User A 遇到 401 时必须立即清空状态，防止切号 User B 时串数据与串 courseId
+    mode = 'fail401'
+    minePage.retryProfile()
+    await flushMicrotasks()
+
+    expect(authStore.isLoggedIn).toBe(false)
+    expect(minePage.profile.value).toBeNull()
+    expect(minePage.stats.value).toBeNull()
+    expect(minePage.myNotes.value).toEqual([])
+    expect(minePage.selectedCourseId.value).toBeNull()
+
+    mode = 'failB'
+    authStore.setLoginUser({ ...adminRoleUser, userId: 99, username: 'user_b', token: 'user-b-jwt' })
+    minePage.handleShow()
+    await flushMicrotasks()
+
+    expect(minePage.profile.value).toBeNull()
+    expect(minePage.myNotes.value).toEqual([])
+    expect(minePage.selectedCourseId.value).toBeNull()
+    expect(requestedNoteUrls).toEqual(['/api/user/notes'])
 
     scope.stop()
   })

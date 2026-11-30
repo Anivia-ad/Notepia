@@ -30,6 +30,56 @@ function isCancelError(err: unknown): boolean {
   return typeof errMsg === 'string' && errMsg.toLowerCase().includes('cancel')
 }
 
+function handlePickFailure(err: unknown): PickMarkdownFileResult {
+  if (isCancelError(err)) {
+    return { status: 'cancelled' }
+  }
+  return {
+    status: 'error',
+    message: PICK_FAILED_MESSAGE,
+  }
+}
+
+async function finalizePickedMarkdownFile(
+  fileName: string,
+  size: number | undefined,
+  hasSource: boolean,
+  readContent: () => Promise<string>,
+): Promise<PickMarkdownFileResult> {
+  const fileValidation = validateMarkdownFile({ name: fileName, size })
+  if (!fileValidation.valid) {
+    return {
+      status: 'error',
+      message: fileValidation.message ?? '请选择 .md 或 .markdown 文件',
+    }
+  }
+  if (!hasSource) {
+    return { status: 'error', message: READ_FAILED_MESSAGE }
+  }
+
+  try {
+    const rawText = await readContent()
+    const contentValidation = validateMarkdownContent(rawText)
+    if (!contentValidation.valid) {
+      return {
+        status: 'error',
+        message: contentValidation.message ?? 'Markdown 文件内容为空',
+      }
+    }
+    return {
+      status: 'success',
+      fileName,
+      size,
+      content: contentValidation.content,
+    }
+  } catch {
+    return {
+      status: 'error',
+      message: READ_FAILED_MESSAGE,
+    }
+  }
+}
+
 // #ifdef MP-WEIXIN
 function readWeChatTempFile(filePath: string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
@@ -68,65 +118,19 @@ function pickMarkdownFileFromWeChat(): Promise<PickMarkdownFileResult> {
             resolve({ status: 'cancelled' })
             return
           }
-
           const fileName = typeof tempFile.name === 'string' ? tempFile.name.trim() : ''
-          const fileValidation = validateMarkdownFile({
-            name: fileName,
-            size: tempFile.size,
-          })
-          if (!fileValidation.valid) {
-            resolve({
-              status: 'error',
-              message: fileValidation.message ?? '请选择 .md 或 .markdown 文件',
-            })
-            return
-          }
-
-          if (!tempFile.path) {
-            resolve({ status: 'error', message: READ_FAILED_MESSAGE })
-            return
-          }
-
-          try {
-            const rawText = await readWeChatTempFile(tempFile.path)
-            const contentValidation = validateMarkdownContent(rawText)
-            if (!contentValidation.valid) {
-              resolve({
-                status: 'error',
-                message: contentValidation.message ?? 'Markdown 文件内容为空',
-              })
-              return
-            }
-
-            resolve({
-              status: 'success',
-              fileName,
-              size: tempFile.size,
-              content: contentValidation.content,
-            })
-          } catch {
-            resolve({
-              status: 'error',
-              message: READ_FAILED_MESSAGE,
-            })
-          }
+          const result = await finalizePickedMarkdownFile(
+            fileName,
+            tempFile.size,
+            Boolean(tempFile.path),
+            () => readWeChatTempFile(tempFile.path),
+          )
+          resolve(result)
         },
-        fail: (err) => {
-          if (isCancelError(err)) {
-            resolve({ status: 'cancelled' })
-            return
-          }
-          resolve({
-            status: 'error',
-            message: PICK_FAILED_MESSAGE,
-          })
-        },
+        fail: (err) => resolve(handlePickFailure(err)),
       })
     } catch {
-      resolve({
-        status: 'error',
-        message: PICK_FAILED_MESSAGE,
-      })
+      resolve({ status: 'error', message: PICK_FAILED_MESSAGE })
     }
   })
 }
@@ -175,69 +179,20 @@ function pickMarkdownFileFromH5(): Promise<PickMarkdownFileResult> {
             resolve({ status: 'cancelled' })
             return
           }
-
           const fileName = typeof selected.name === 'string' ? selected.name.trim() : ''
           const fileSize = typeof selected.size === 'number' ? selected.size : undefined
-          const fileValidation = validateMarkdownFile({
-            name: fileName,
-            size: fileSize,
-          })
-          if (!fileValidation.valid) {
-            resolve({
-              status: 'error',
-              message: fileValidation.message ?? '请选择 .md 或 .markdown 文件',
-            })
-            return
-          }
-
-          if (typeof selected.text !== 'function') {
-            resolve({
-              status: 'error',
-              message: READ_FAILED_MESSAGE,
-            })
-            return
-          }
-
-          try {
-            const rawText = await (selected.text as () => Promise<string>)()
-            const contentValidation = validateMarkdownContent(rawText)
-            if (!contentValidation.valid) {
-              resolve({
-                status: 'error',
-                message: contentValidation.message ?? 'Markdown 文件内容为空',
-              })
-              return
-            }
-
-            resolve({
-              status: 'success',
-              fileName,
-              size: fileSize,
-              content: contentValidation.content,
-            })
-          } catch {
-            resolve({
-              status: 'error',
-              message: READ_FAILED_MESSAGE,
-            })
-          }
+          const result = await finalizePickedMarkdownFile(
+            fileName,
+            fileSize,
+            typeof selected.text === 'function',
+            () => (selected.text as (this: unknown) => Promise<string>).call(selected),
+          )
+          resolve(result)
         },
-        fail: (err) => {
-          if (isCancelError(err)) {
-            resolve({ status: 'cancelled' })
-            return
-          }
-          resolve({
-            status: 'error',
-            message: PICK_FAILED_MESSAGE,
-          })
-        },
+        fail: (err) => resolve(handlePickFailure(err)),
       })
     } catch {
-      resolve({
-        status: 'error',
-        message: PICK_FAILED_MESSAGE,
-      })
+      resolve({ status: 'error', message: PICK_FAILED_MESSAGE })
     }
   })
 }

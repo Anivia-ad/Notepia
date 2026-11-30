@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
 import { deleteNote } from '@/api/note'
 import { getUserNotes, getUserProfile, getUserStats } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
@@ -39,701 +39,701 @@ interface SessionSnapshot {
   userId: number | null
 }
 
+interface MinePageContext {
+  authStore: ReturnType<typeof useAuthStore>
+  noteFilterStore: ReturnType<typeof useNoteFilterStore>
+  profile: Ref<UserProfile | null>
+  profileLoading: Ref<boolean>
+  profileError: Ref<string>
+  stats: Ref<UserStats | null>
+  statsLoading: Ref<boolean>
+  statsError: Ref<string>
+  myNotes: Ref<NoteListItem[]>
+  notesLoading: Ref<boolean>
+  notesError: Ref<string>
+  notesInitialized: Ref<boolean>
+  selectedCourseId: Ref<number | null>
+  selectedCourseFallbackName: Ref<string>
+  cachedCourseList: Ref<MyNoteCourseOption[]>
+  cachedTotalNotes: Ref<number>
+  deletingNoteId: Ref<number | null>
+  studentUsername: ComputedRef<string>
+  studentDisplayName: ComputedRef<string>
+  disposed: boolean
+  isNavigating: boolean
+  deleteModalOpen: boolean
+  navTimer: ReturnType<typeof setTimeout> | undefined
+  hasLoadedOnce: boolean
+  activeSession: SessionSnapshot | null
+  profileSeq: number
+  statsSeq: number
+  notesSeq: number
+  cacheSeq: number
+}
+
+function resolveNoteCourseLabel(note: NoteListItem, courseId: number): string {
+  const name = typeof note.courseName === 'string' ? note.courseName.trim() : ''
+  return name || `课程 #${courseId}`
+}
+
+function accumulateCourseOption(courseMap: Map<number, MyNoteCourseOption>, note: NoteListItem): void {
+  if (!isValidPositiveId(note.courseId)) {
+    return
+  }
+  const existing = courseMap.get(note.courseId)
+  if (existing) {
+    existing.count += 1
+    return
+  }
+  courseMap.set(note.courseId, {
+    courseId: note.courseId,
+    courseName: resolveNoteCourseLabel(note, note.courseId),
+    count: 1,
+  })
+}
+
 function buildCourseOptionsFromNotes(notes: NoteListItem[]): MyNoteCourseOption[] {
   const courseMap = new Map<number, MyNoteCourseOption>()
-
   for (const note of notes) {
-    if (
-      typeof note.courseId !== 'number' ||
-      !Number.isSafeInteger(note.courseId) ||
-      note.courseId <= 0
-    ) {
-      continue
-    }
-
-    const courseId = note.courseId
-    const courseName =
-      typeof note.courseName === 'string' && note.courseName.trim().length > 0
-        ? note.courseName.trim()
-        : `课程 #${courseId}`
-
-    const existing = courseMap.get(courseId)
-    if (existing) {
-      existing.count += 1
-    } else {
-      courseMap.set(courseId, {
-        courseId,
-        courseName,
-        count: 1,
-      })
-    }
+    accumulateCourseOption(courseMap, note)
   }
-
   return Array.from(courseMap.values()).sort(
     (a, b) => b.count - a.count || (a.courseId ?? 0) - (b.courseId ?? 0),
   )
 }
 
-export function useMinePage() {
-  const authStore = useAuthStore()
-  const noteFilterStore = useNoteFilterStore()
+function resolveStudentBio(ctx: MinePageContext): string | null {
+  if (ctx.profile.value && ctx.profile.value.bio !== undefined) {
+    return ctx.profile.value.bio
+  }
+  return ctx.authStore.loginUser?.bio ?? null
+}
 
-  const profile = ref<UserProfile | null>(null)
-  const profileLoading = ref(false)
-  const profileError = ref('')
+function resolveStudentDisplayName(ctx: MinePageContext): string {
+  const profileNickname = ctx.profile.value?.nickname?.trim()
+  if (profileNickname) {
+    return profileNickname
+  }
+  const authNickname = ctx.authStore.loginUser?.nickname?.trim()
+  if (authNickname) {
+    return authNickname
+  }
+  return ctx.studentUsername.value.trim() || '已登录同学'
+}
 
-  const stats = ref<UserStats | null>(null)
-  const statsLoading = ref(false)
-  const statsError = ref('')
+function buildCoursePickerOptions(ctx: MinePageContext): MyNoteCourseOption[] {
+  const base: MyNoteCourseOption[] = [
+    { courseId: null, courseName: '全部课程', count: ctx.cachedTotalNotes.value },
+    ...ctx.cachedCourseList.value,
+  ]
+  const activeId = ctx.selectedCourseId.value
+  if (activeId !== null && !ctx.cachedCourseList.value.some((item) => item.courseId === activeId)) {
+    base.push({
+      courseId: activeId,
+      courseName: ctx.selectedCourseFallbackName.value || `课程 #${activeId}`,
+      count: 0,
+    })
+  }
+  return base
+}
 
-  const myNotes = ref<NoteListItem[]>([])
-  const notesLoading = ref(false)
-  const notesError = ref('')
-  const notesInitialized = ref(false)
+function clearMineNavTimer(ctx: MinePageContext): void {
+  if (ctx.navTimer !== undefined) {
+    clearTimeout(ctx.navTimer)
+    ctx.navTimer = undefined
+  }
+}
 
-  const selectedCourseId = ref<number | null>(null)
-  const selectedCourseFallbackName = ref('')
-  const cachedCourseList = ref<MyNoteCourseOption[]>([])
-  const cachedTotalNotes = ref(0)
-  const deletingNoteId = ref<number | null>(null)
+function releaseMineNavLock(ctx: MinePageContext): void {
+  clearMineNavTimer(ctx)
+  ctx.isNavigating = false
+}
 
-  let disposed = false
-  let isNavigating = false
-  let deleteModalOpen = false
-  let navTimer: ReturnType<typeof setTimeout> | undefined
-  let hasLoadedOnce = false
-  let activeSession: SessionSnapshot | null = null
-  let profileSeq = 0
-  let statsSeq = 0
-  let notesSeq = 0
-  let cacheSeq = 0
+function getMineSessionSnapshot(ctx: MinePageContext): SessionSnapshot | null {
+  if (!ctx.authStore.isLoggedIn) {
+    return null
+  }
+  const uid = ctx.authStore.loginUser?.userId
+  return {
+    token: ctx.authStore.token.trim(),
+    userId: typeof uid === 'number' && Number.isFinite(uid) ? uid : null,
+  }
+}
 
-  const studentUsername = computed(
-    () => profile.value?.username || authStore.loginUser?.username || '',
-  )
-  const studentEmail = computed(() => profile.value?.email || authStore.loginUser?.email || '')
-  const studentBio = computed(() => {
-    if (profile.value && profile.value.bio !== undefined) {
-      return profile.value.bio
-    }
-    return authStore.loginUser?.bio ?? null
+function isSameMineSession(a: SessionSnapshot | null, b: SessionSnapshot | null): boolean {
+  if (!a || !b) {
+    return false
+  }
+  return a.token === b.token && (a.userId === null || b.userId === null || a.userId === b.userId)
+}
+
+function resetMineRuntimeState(ctx: MinePageContext): void {
+  ctx.profileSeq += 1
+  ctx.statsSeq += 1
+  ctx.notesSeq += 1
+  ctx.cacheSeq += 1
+  ctx.profile.value = null
+  ctx.profileLoading.value = false
+  ctx.profileError.value = ''
+  ctx.stats.value = null
+  ctx.statsLoading.value = false
+  ctx.statsError.value = ''
+  ctx.myNotes.value = []
+  ctx.notesLoading.value = false
+  ctx.notesError.value = ''
+  ctx.notesInitialized.value = false
+  ctx.selectedCourseId.value = null
+  ctx.selectedCourseFallbackName.value = ''
+  ctx.cachedCourseList.value = []
+  ctx.cachedTotalNotes.value = 0
+  ctx.deletingNoteId.value = null
+  ctx.deleteModalOpen = false
+  ctx.hasLoadedOnce = false
+  ctx.activeSession = null
+}
+
+function updateMineCourseCache(ctx: MinePageContext, allNotes: NoteListItem[]): void {
+  ctx.cachedTotalNotes.value = allNotes.length
+  ctx.cachedCourseList.value = buildCourseOptionsFromNotes(allNotes)
+}
+
+function syncLocalAuthToProfile(ctx: MinePageContext): void {
+  const loginUser = ctx.authStore.loginUser
+  if (!loginUser || !ctx.profile.value || ctx.profile.value.userId !== loginUser.userId) {
+    return
+  }
+  ctx.profile.value = {
+    ...ctx.profile.value,
+    username: loginUser.username,
+    email: loginUser.email ?? '',
+    avatar: loginUser.avatar !== undefined ? loginUser.avatar : ctx.profile.value.avatar,
+    nickname: loginUser.nickname ?? null,
+    bio: loginUser.bio !== undefined ? loginUser.bio : ctx.profile.value.bio,
+  }
+}
+
+function applyLoadedMineProfile(ctx: MinePageContext, data: UserProfile): void {
+  ctx.profile.value = data
+  const token = ctx.authStore.token.trim()
+  const canBackfill = !ctx.authStore.loginUser || ctx.authStore.loginUser.userId === data.userId
+  if (!token || !canBackfill) {
+    return
+  }
+  ctx.authStore.setLoginUser({
+    token,
+    userId: data.userId,
+    username: data.username,
+    email: data.email ?? '',
+    avatar: data.avatar ?? ctx.authStore.loginUser?.avatar ?? null,
+    nickname: data.nickname ?? null,
+    bio: data.bio ?? null,
+    role: data.role,
   })
+}
 
-  const studentDisplayName = computed(() => {
-    const profileNickname = profile.value?.nickname?.trim()
-    if (profileNickname) {
-      return profileNickname
-    }
-    const authNickname = authStore.loginUser?.nickname?.trim()
-    if (authNickname) {
-      return authNickname
-    }
-    const username = studentUsername.value.trim()
-    if (username) {
-      return username
-    }
-    return '已登录同学'
-  })
-
-  const avatarInitial = computed(() => {
-    const firstChar = Array.from(studentDisplayName.value.trim())[0] ?? ''
-    return firstChar ? firstChar.toUpperCase() : '学'
-  })
-
-  const studentAvatarUrl = computed(() =>
-    resolveAvatarUrl(profile.value?.avatar ?? authStore.loginUser?.avatar ?? null),
-  )
-
-  const totalNotesCount = computed(() => stats.value?.totalNotes ?? null)
-  const totalViewsCount = computed(() => stats.value?.totalViews ?? null)
-
-  const coursePickerOptions = computed<MyNoteCourseOption[]>(() => {
-    const base: MyNoteCourseOption[] = [
-      {
-        courseId: null,
-        courseName: '全部课程',
-        count: cachedTotalNotes.value,
-      },
-      ...cachedCourseList.value,
-    ]
-
-    if (
-      selectedCourseId.value !== null &&
-      !cachedCourseList.value.some((item) => item.courseId === selectedCourseId.value)
-    ) {
-      base.push({
-        courseId: selectedCourseId.value,
-        courseName: selectedCourseFallbackName.value || `课程 #${selectedCourseId.value}`,
-        count: 0,
-      })
-    }
-
-    return base
-  })
-
-  const showCoursePicker = computed(
-    () =>
-      cachedTotalNotes.value > 0 ||
-      cachedCourseList.value.length > 0 ||
-      selectedCourseId.value !== null,
-  )
-
-  function clearNavTimer(): void {
-    if (navTimer !== undefined) {
-      clearTimeout(navTimer)
-      navTimer = undefined
-    }
+async function runMineSectionFetch(
+  ctx: MinePageContext,
+  getSeq: () => number,
+  nextSeq: () => number,
+  loadingRef: Ref<boolean>,
+  errorRef: Ref<string>,
+  fallbackError: string,
+  task: () => Promise<void>,
+): Promise<void> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (ctx.disposed || !sessionAtStart) {
+    return
   }
+  const reqSeq = nextSeq()
+  loadingRef.value = true
+  errorRef.value = ''
 
-  function releaseNavLock(): void {
-    clearNavTimer()
-    isNavigating = false
-  }
-
-  function getSessionSnapshot(): SessionSnapshot | null {
-    if (!authStore.isLoggedIn) {
-      return null
-    }
-    const uid = authStore.loginUser?.userId
-    return {
-      token: authStore.token.trim(),
-      userId: typeof uid === 'number' && Number.isFinite(uid) ? uid : null,
-    }
-  }
-
-  function isSameSession(a: SessionSnapshot | null, b: SessionSnapshot | null): boolean {
-    if (!a || !b) {
-      return false
-    }
-    return a.token === b.token && (a.userId === null || b.userId === null || a.userId === b.userId)
-  }
-
-  function resetMineState(): void {
-    profileSeq += 1
-    statsSeq += 1
-    notesSeq += 1
-    cacheSeq += 1
-
-    profile.value = null
-    profileLoading.value = false
-    profileError.value = ''
-
-    stats.value = null
-    statsLoading.value = false
-    statsError.value = ''
-
-    myNotes.value = []
-    notesLoading.value = false
-    notesError.value = ''
-    notesInitialized.value = false
-
-    selectedCourseId.value = null
-    selectedCourseFallbackName.value = ''
-    cachedCourseList.value = []
-    cachedTotalNotes.value = 0
-    deletingNoteId.value = null
-    deleteModalOpen = false
-    hasLoadedOnce = false
-    activeSession = null
-  }
-
-  function updateFullCourseCache(allNotes: NoteListItem[]): void {
-    cachedTotalNotes.value = allNotes.length
-    cachedCourseList.value = buildCourseOptionsFromNotes(allNotes)
-  }
-
-  function syncLocalAuthToProfileSnapshot(): void {
-    const loginUser = authStore.loginUser
-    if (!loginUser || !profile.value || profile.value.userId !== loginUser.userId) {
+  try {
+    await task()
+  } catch (error) {
+    if (ctx.disposed) {
       return
     }
-    profile.value = {
-      ...profile.value,
-      username: loginUser.username,
-      email: loginUser.email ?? '',
-      avatar: loginUser.avatar !== undefined ? loginUser.avatar : profile.value.avatar,
-      nickname: loginUser.nickname ?? null,
-      bio: loginUser.bio !== undefined ? loginUser.bio : profile.value.bio,
-    }
-  }
-
-  async function loadProfile(): Promise<void> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
+    if (!ctx.authStore.isLoggedIn) {
+      resetMineRuntimeState(ctx)
       return
     }
-    const reqSeq = ++profileSeq
-    profileLoading.value = true
-    profileError.value = ''
+    if (reqSeq === getSeq()) {
+      errorRef.value = sanitizeMineErrorMessage(error, fallbackError)
+    }
+  } finally {
+    if (!ctx.disposed && reqSeq === getSeq()) {
+      loadingRef.value = false
+    }
+  }
+}
 
-    try {
+function isActiveMineResult(
+  ctx: MinePageContext,
+  reqSeq: number,
+  currentSeq: number,
+  sessionAtStart: SessionSnapshot,
+): boolean {
+  return (
+    !ctx.disposed &&
+    reqSeq === currentSeq &&
+    isSameMineSession(sessionAtStart, getMineSessionSnapshot(ctx))
+  )
+}
+
+function loadMineProfile(ctx: MinePageContext): Promise<void> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (!sessionAtStart) {
+    return Promise.resolve()
+  }
+  let capturedSeq = 0
+  return runMineSectionFetch(
+    ctx,
+    () => ctx.profileSeq,
+    () => {
+      capturedSeq = ++ctx.profileSeq
+      return capturedSeq
+    },
+    ctx.profileLoading,
+    ctx.profileError,
+    '个人资料同步失败',
+    async () => {
       const data = await getUserProfile({ silentError: true })
-      if (
-        disposed ||
-        reqSeq !== profileSeq ||
-        !isSameSession(sessionAtStart, getSessionSnapshot())
-      ) {
-        return
+      if (isActiveMineResult(ctx, capturedSeq, ctx.profileSeq, sessionAtStart)) {
+        applyLoadedMineProfile(ctx, data)
       }
-      profile.value = data
-      const token = authStore.token.trim()
-      if (token && (!authStore.loginUser || authStore.loginUser.userId === data.userId)) {
-        authStore.setLoginUser({
-          token,
-          userId: data.userId,
-          username: data.username,
-          email: data.email ?? '',
-          avatar: data.avatar ?? authStore.loginUser?.avatar ?? null,
-          nickname: data.nickname ?? null,
-          bio: data.bio ?? null,
-          role: data.role,
-        })
-      }
-    } catch (error) {
-      if (disposed) {
-        return
-      }
-      if (!authStore.isLoggedIn) {
-        hasLoadedOnce = false
-        activeSession = null
-        return
-      }
-      if (reqSeq !== profileSeq) {
-        return
-      }
-      profileError.value = sanitizeMineErrorMessage(error, '个人资料同步失败')
-    } finally {
-      if (!disposed && reqSeq === profileSeq) {
-        profileLoading.value = false
-      }
-    }
+    },
+  )
+}
+
+function loadMineStats(ctx: MinePageContext): Promise<void> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (!sessionAtStart) {
+    return Promise.resolve()
   }
-
-  async function loadStats(): Promise<void> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
-      return
-    }
-    const reqSeq = ++statsSeq
-    statsLoading.value = true
-    statsError.value = ''
-
-    try {
+  let capturedSeq = 0
+  return runMineSectionFetch(
+    ctx,
+    () => ctx.statsSeq,
+    () => {
+      capturedSeq = ++ctx.statsSeq
+      return capturedSeq
+    },
+    ctx.statsLoading,
+    ctx.statsError,
+    '学习概览加载失败',
+    async () => {
       const data = await getUserStats({ silentError: true })
-      if (disposed || reqSeq !== statsSeq || !isSameSession(sessionAtStart, getSessionSnapshot())) {
+      if (!isActiveMineResult(ctx, capturedSeq, ctx.statsSeq, sessionAtStart)) {
         return
       }
-      stats.value = {
+      ctx.stats.value = {
         totalNotes: typeof data?.totalNotes === 'number' ? data.totalNotes : 0,
         totalViews: typeof data?.totalViews === 'number' ? data.totalViews : 0,
       }
-    } catch (error) {
-      if (disposed) {
-        return
-      }
-      if (!authStore.isLoggedIn) {
-        hasLoadedOnce = false
-        activeSession = null
-        return
-      }
-      if (reqSeq !== statsSeq) {
-        return
-      }
-      statsError.value = sanitizeMineErrorMessage(error, '学习概览加载失败')
-    } finally {
-      if (!disposed && reqSeq === statsSeq) {
-        statsLoading.value = false
-      }
-    }
+    },
+  )
+}
+
+function loadMineNotes(ctx: MinePageContext, courseId = ctx.selectedCourseId.value): Promise<void> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (!sessionAtStart) {
+    return Promise.resolve()
   }
-
-  async function loadNotes(courseId: number | null = selectedCourseId.value): Promise<void> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
-      return
-    }
-    const reqSeq = ++notesSeq
-    notesLoading.value = true
-    notesError.value = ''
-
-    try {
+  let capturedSeq = 0
+  return runMineSectionFetch(
+    ctx,
+    () => ctx.notesSeq,
+    () => {
+      capturedSeq = ++ctx.notesSeq
+      return capturedSeq
+    },
+    ctx.notesLoading,
+    ctx.notesError,
+    '我的笔记加载失败，请检查网络后重试',
+    async () => {
       const list = await getUserNotes(courseId !== null ? { courseId } : undefined, {
         silentError: true,
       })
-      if (disposed || reqSeq !== notesSeq || !isSameSession(sessionAtStart, getSessionSnapshot())) {
+      if (!isActiveMineResult(ctx, capturedSeq, ctx.notesSeq, sessionAtStart)) {
         return
       }
       const safeList = Array.isArray(list) ? list : []
-      myNotes.value = safeList
-      notesInitialized.value = true
+      ctx.myNotes.value = safeList
+      ctx.notesInitialized.value = true
       if (courseId === null) {
-        updateFullCourseCache(safeList)
+        updateMineCourseCache(ctx, safeList)
       }
-    } catch (error) {
-      if (disposed) {
-        return
-      }
-      if (!authStore.isLoggedIn) {
-        hasLoadedOnce = false
-        activeSession = null
-        return
-      }
-      if (reqSeq !== notesSeq) {
-        return
-      }
-      notesError.value = sanitizeMineErrorMessage(error, '我的笔记加载失败，请检查网络后重试')
-    } finally {
-      if (!disposed && reqSeq === notesSeq) {
-        notesLoading.value = false
-      }
-    }
-  }
+    },
+  )
+}
 
-  async function refreshFullCourseOptionsCache(): Promise<void> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
+async function refreshMineCourseCache(ctx: MinePageContext): Promise<void> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (ctx.disposed || !sessionAtStart) {
+    return
+  }
+  const reqSeq = ++ctx.cacheSeq
+  try {
+    const list = await getUserNotes(undefined, { silentError: true })
+    if (isActiveMineResult(ctx, reqSeq, ctx.cacheSeq, sessionAtStart) && Array.isArray(list)) {
+      updateMineCourseCache(ctx, list)
+    }
+  } catch {
+    // 保留既有全量选项缓存，不中断主列表渲染
+  }
+}
+
+async function refreshAllMineSections(ctx: MinePageContext): Promise<void> {
+  if (ctx.disposed || !ctx.authStore.isLoggedIn) {
+    return
+  }
+  const activeCourse = ctx.selectedCourseId.value
+  const tasks: Promise<unknown>[] = [
+    loadMineProfile(ctx),
+    loadMineStats(ctx),
+    loadMineNotes(ctx, activeCourse),
+  ]
+  if (activeCourse !== null) {
+    tasks.push(refreshMineCourseCache(ctx))
+  }
+  await Promise.allSettled(tasks)
+}
+
+function runMineLockedNavigation(
+  ctx: MinePageContext,
+  invoke: (done: () => void) => void,
+): boolean {
+  if (ctx.isNavigating) {
+    return false
+  }
+  ctx.isNavigating = true
+  let released = false
+  const done = () => {
+    if (released) {
       return
     }
-    const reqSeq = ++cacheSeq
-    try {
-      const list = await getUserNotes(undefined, { silentError: true })
-      if (disposed || reqSeq !== cacheSeq || !isSameSession(sessionAtStart, getSessionSnapshot())) {
-        return
-      }
-      if (Array.isArray(list)) {
-        updateFullCourseCache(list)
-      }
-    } catch {
-      // 保留既有全量选项缓存，不中断主列表渲染
-    }
+    released = true
+    releaseMineNavLock(ctx)
   }
 
-  async function refreshAll(): Promise<void> {
-    if (disposed || !authStore.isLoggedIn) {
-      return
+  ctx.navTimer = setTimeout(done, MINE_NAVIGATE_LOCK_MS)
+  try {
+    invoke(done)
+    return true
+  } catch {
+    done()
+    return false
+  }
+}
+
+function navigateMineWithLock(ctx: MinePageContext, url: string): boolean {
+  return runMineLockedNavigation(ctx, (done) => {
+    uni.navigateTo({ url, fail: done, complete: done })
+  })
+}
+
+function hasSessionChanged(
+  ctx: MinePageContext,
+  currentSession: SessionSnapshot | null,
+): boolean {
+  if (ctx.activeSession !== null && !isSameMineSession(ctx.activeSession, currentSession)) {
+    return true
+  }
+  return Boolean(
+    ctx.profile.value !== null &&
+    currentSession?.userId !== null &&
+    ctx.profile.value.userId !== currentSession?.userId,
+  )
+}
+
+function handleMinePageShow(ctx: MinePageContext): void {
+  releaseMineNavLock(ctx)
+  ctx.authStore.hydrate()
+
+  if (!ctx.authStore.isLoggedIn) {
+    ctx.noteFilterStore.consumeMineDirty()
+    resetMineRuntimeState(ctx)
+    return
+  }
+
+  const currentSession = getMineSessionSnapshot(ctx)
+  const sessionChanged = hasSessionChanged(ctx, currentSession)
+  if (sessionChanged) {
+    resetMineRuntimeState(ctx)
+  } else {
+    syncLocalAuthToProfile(ctx)
+  }
+
+  const mineDirty = ctx.noteFilterStore.consumeMineDirty()
+  const shouldRefresh = !ctx.hasLoadedOnce || mineDirty || sessionChanged || ctx.activeSession === null
+  ctx.activeSession = currentSession
+
+  if (shouldRefresh) {
+    ctx.hasLoadedOnce = true
+    void refreshAllMineSections(ctx)
+  }
+}
+
+function selectMineCourse(ctx: MinePageContext, courseId: number | null): void {
+  if (ctx.notesLoading.value || ctx.deletingNoteId.value !== null || !ctx.authStore.isLoggedIn) {
+    return
+  }
+  if (courseId === ctx.selectedCourseId.value && !ctx.notesError.value) {
+    return
+  }
+  if (courseId !== ctx.selectedCourseId.value) {
+    ctx.myNotes.value = []
+    ctx.notesError.value = ''
+    ctx.notesInitialized.value = false
+  }
+  const matched =
+    courseId !== null ? ctx.cachedCourseList.value.find((item) => item.courseId === courseId) : null
+  ctx.selectedCourseFallbackName.value = matched?.courseName || ''
+  ctx.selectedCourseId.value = courseId
+  void loadMineNotes(ctx, courseId)
+}
+
+function applyOptimisticNoteDeletion(ctx: MinePageContext, note: NoteListItem): void {
+  ctx.myNotes.value = ctx.myNotes.value.filter((item) => item.id !== note.id)
+  ctx.cachedTotalNotes.value = Math.max(0, ctx.cachedTotalNotes.value - 1)
+  ctx.cachedCourseList.value = ctx.cachedCourseList.value
+    .map((item) =>
+      item.courseId === note.courseId ? { ...item, count: Math.max(0, item.count - 1) } : item,
+    )
+    .filter((item) => item.count > 0 || item.courseId === ctx.selectedCourseId.value)
+
+  if (ctx.stats.value) {
+    ctx.stats.value = { ...ctx.stats.value, totalNotes: Math.max(0, ctx.stats.value.totalNotes - 1) }
+  }
+}
+
+async function executeMineDeleteNote(ctx: MinePageContext, note: NoteListItem): Promise<boolean> {
+  const sessionAtStart = getMineSessionSnapshot(ctx)
+  if (ctx.disposed || !sessionAtStart) {
+    return false
+  }
+
+  ctx.deletingNoteId.value = note.id
+  try {
+    await deleteNote(note.id, { silentError: true })
+    if (ctx.disposed || !isSameMineSession(sessionAtStart, getMineSessionSnapshot(ctx))) {
+      return false
     }
-    const activeCourse = selectedCourseId.value
-    const tasks: Promise<unknown>[] = [loadProfile(), loadStats(), loadNotes(activeCourse)]
+
+    applyOptimisticNoteDeletion(ctx, note)
+    ctx.noteFilterStore.markNotesDirty({ includeMine: false })
+    uni.showToast({ title: '已删除笔记', icon: 'none' })
+
+    const activeCourse = ctx.selectedCourseId.value
+    const tasks: Promise<unknown>[] = [loadMineStats(ctx), loadMineNotes(ctx, activeCourse)]
     if (activeCourse !== null) {
-      tasks.push(refreshFullCourseOptionsCache())
+      tasks.push(refreshMineCourseCache(ctx))
     }
     await Promise.allSettled(tasks)
-  }
-
-  function runLockedNavigation(invoke: (done: () => void) => void): boolean {
-    if (isNavigating) {
+    return true
+  } catch (error) {
+    if (ctx.disposed) {
       return false
     }
-    isNavigating = true
-    let released = false
-    const done = () => {
-      if (released) {
+    if (!ctx.authStore.isLoggedIn) {
+      resetMineRuntimeState(ctx)
+      return false
+    }
+    uni.showToast({
+      title: sanitizeMineErrorMessage(error, '删除笔记失败，请稍后重试'),
+      icon: 'none',
+    })
+    return false
+  } finally {
+    if (!ctx.disposed) {
+      ctx.deletingNoteId.value = null
+    }
+  }
+}
+
+function openMineDeleteModal(ctx: MinePageContext, note: NoteListItem): Promise<boolean> {
+  if (
+    ctx.disposed ||
+    ctx.deletingNoteId.value !== null ||
+    ctx.deleteModalOpen ||
+    !ctx.authStore.isLoggedIn
+  ) {
+    return Promise.resolve(false)
+  }
+
+  ctx.deleteModalOpen = true
+  return new Promise<boolean>((resolve) => {
+    let settled = false
+    const finish = (result: boolean) => {
+      if (!settled) {
+        settled = true
+        resolve(result)
+      }
+    }
+    const release = () => {
+      ctx.deleteModalOpen = false
+    }
+
+    try {
+      uni.showModal({
+        title: '删除笔记',
+        content: `确定要删除《${note.title}》吗？删除后该笔记及关联评论将无法恢复。`,
+        confirmText: '确认删除',
+        cancelText: '保留',
+        confirmColor: '#b53333',
+        success: (res) => {
+          release()
+          if (!res.confirm || ctx.disposed) {
+            finish(false)
+            return
+          }
+          void executeMineDeleteNote(ctx, note).then(finish)
+        },
+        fail: () => {
+          release()
+          finish(false)
+        },
+        complete: release,
+      })
+    } catch {
+      release()
+      finish(false)
+    }
+  })
+}
+
+function openMineLogoutModal(ctx: MinePageContext): void {
+  uni.showModal({
+    title: '退出登录',
+    content: '确认退出当前账号吗？退出后仍可继续匿名浏览课程与笔记。',
+    confirmText: '退出登录',
+    cancelText: '取消',
+    confirmColor: '#c96442',
+    success: (res) => {
+      if (!res.confirm) {
         return
       }
-      released = true
-      releaseNavLock()
-    }
+      ctx.authStore.logout()
+      resetMineRuntimeState(ctx)
+      uni.showToast({ title: '已退出登录', icon: 'none' })
+    },
+  })
+}
 
-    navTimer = setTimeout(done, MINE_NAVIGATE_LOCK_MS)
-    try {
-      invoke(done)
-      return true
-    } catch {
-      done()
-      return false
-    }
+function resolveStudentUsername(ctx: MinePageContext): string {
+  return ctx.profile.value?.username || ctx.authStore.loginUser?.username || ''
+}
+
+function resolveStudentEmail(ctx: MinePageContext): string {
+  return ctx.profile.value?.email || ctx.authStore.loginUser?.email || ''
+}
+
+function resolveAvatarInitialChar(displayName: string): string {
+  const firstChar = Array.from(displayName.trim())[0] ?? ''
+  return firstChar ? firstChar.toUpperCase() : '学'
+}
+
+function resolveShowCoursePicker(ctx: MinePageContext): boolean {
+  return (
+    ctx.cachedTotalNotes.value > 0 ||
+    ctx.cachedCourseList.value.length > 0 ||
+    ctx.selectedCourseId.value !== null
+  )
+}
+
+function retryMineNotes(ctx: MinePageContext): void {
+  if (ctx.notesLoading.value || !ctx.authStore.isLoggedIn) {
+    return
   }
-
-  function handleShow(): void {
-    releaseNavLock()
-    authStore.hydrate()
-
-    if (!authStore.isLoggedIn) {
-      noteFilterStore.consumeMineDirty()
-      resetMineState()
-      return
-    }
-
-    const currentSession = getSessionSnapshot()
-    const sessionChanged = activeSession !== null && !isSameSession(activeSession, currentSession)
-    if (sessionChanged) {
-      resetMineState()
-    } else {
-      syncLocalAuthToProfileSnapshot()
-    }
-
-    const mineDirty = noteFilterStore.consumeMineDirty()
-    const shouldRefresh = !hasLoadedOnce || mineDirty || sessionChanged || activeSession === null
-    activeSession = currentSession
-
-    if (shouldRefresh) {
-      hasLoadedOnce = true
-      void refreshAll()
-    }
+  const activeCourse = ctx.selectedCourseId.value
+  void loadMineNotes(ctx, activeCourse)
+  if (activeCourse !== null) {
+    void refreshMineCourseCache(ctx)
   }
+}
 
-  function retryProfile(): void {
-    if (profileLoading.value || !authStore.isLoggedIn) {
-      return
-    }
-    void loadProfile()
+function openMineNoteById(ctx: MinePageContext, noteId: number, buildUrl: (id: number) => string): boolean {
+  return isValidPositiveId(noteId) ? navigateMineWithLock(ctx, buildUrl(noteId)) : false
+}
+
+function resolveMineAvatarUrl(ctx: MinePageContext): string {
+  const profileAvatar = ctx.profile.value ? ctx.profile.value.avatar : null
+  const loginUserAvatar = ctx.authStore.loginUser ? ctx.authStore.loginUser.avatar : null
+  return resolveAvatarUrl(profileAvatar ?? loginUserAvatar)
+}
+
+function resolveOptionalCount(value: number | null | undefined): number | null {
+  return value ?? null
+}
+
+function retryMineProfileLoad(ctx: MinePageContext): void {
+  if (!ctx.profileLoading.value && ctx.authStore.isLoggedIn) {
+    void loadMineProfile(ctx)
   }
+}
 
-  function retryStats(): void {
-    if (statsLoading.value || !authStore.isLoggedIn) {
-      return
-    }
-    void loadStats()
+function retryMineStatsLoad(ctx: MinePageContext): void {
+  if (!ctx.statsLoading.value && ctx.authStore.isLoggedIn) {
+    void loadMineStats(ctx)
   }
+}
 
-  function retryNotes(): void {
-    if (notesLoading.value || !authStore.isLoggedIn) {
-      return
-    }
-    const activeCourse = selectedCourseId.value
-    void loadNotes(activeCourse)
-    if (activeCourse !== null) {
-      void refreshFullCourseOptionsCache()
-    }
-  }
+function goToCoursesMainTab(ctx: MinePageContext): boolean {
+  return runMineLockedNavigation(ctx, (done) => {
+    uni.switchTab({ url: DEFAULT_AUTH_REDIRECT, fail: done, complete: done })
+  })
+}
 
-  function selectCourse(courseId: number | null): void {
-    if (notesLoading.value || deletingNoteId.value !== null || !authStore.isLoggedIn) {
-      return
-    }
-    if (courseId === selectedCourseId.value && !notesError.value) {
-      return
-    }
+function openMineNoteDetail(ctx: MinePageContext, noteId: number): boolean {
+  return openMineNoteById(ctx, noteId, (id) => `${NOTE_DETAIL_PAGE_URL}?id=${id}`)
+}
 
-    if (courseId !== selectedCourseId.value) {
-      myNotes.value = []
-      notesError.value = ''
-      notesInitialized.value = false
-    }
+function openMineEditNote(ctx: MinePageContext, noteId: number): boolean {
+  return openMineNoteById(ctx, noteId, (id) => buildNoteEditorUrl({ id }))
+}
 
-    if (courseId !== null) {
-      const matched = cachedCourseList.value.find((item) => item.courseId === courseId)
-      selectedCourseFallbackName.value = matched?.courseName || ''
-    } else {
-      selectedCourseFallbackName.value = ''
-    }
+function disposeMinePage(ctx: MinePageContext): void {
+  ctx.disposed = true
+  releaseMineNavLock(ctx)
+  ctx.deleteModalOpen = false
+}
 
-    selectedCourseId.value = courseId
-    void loadNotes(courseId)
-  }
-
-  function navigateWithLock(url: string): boolean {
-    return runLockedNavigation((done) => {
-      uni.navigateTo({
-        url,
-        fail: done,
-        complete: done,
-      })
-    })
-  }
-
-  function goToLogin(): boolean {
-    return navigateWithLock(buildAuthPageUrl(LOGIN_PAGE_URL, MINE_PAGE_URL))
-  }
-
-  function goToRegister(): boolean {
-    return navigateWithLock(buildAuthPageUrl(REGISTER_PAGE_URL, MINE_PAGE_URL))
-  }
-
-  function goToProfileEdit(): boolean {
-    return navigateWithLock(PROFILE_EDIT_PAGE_URL)
-  }
-
-  function goToSecurity(): boolean {
-    return navigateWithLock(SECURITY_PAGE_URL)
-  }
-
-  function goToStats(): boolean {
-    return navigateWithLock(STATS_PAGE_URL)
-  }
-
-  function goToCreateNote(): boolean {
-    return navigateWithLock(buildNoteEditorUrl())
-  }
-
-  function openNoteDetail(noteId: number): boolean {
-    if (!isValidPositiveId(noteId)) {
-      return false
-    }
-    return navigateWithLock(`${NOTE_DETAIL_PAGE_URL}?id=${noteId}`)
-  }
-
-  function goToEditNote(noteId: number): boolean {
-    if (!isValidPositiveId(noteId)) {
-      return false
-    }
-    return navigateWithLock(buildNoteEditorUrl({ id: noteId }))
-  }
-
-  function goToCoursesTab(): boolean {
-    return runLockedNavigation((done) => {
-      uni.switchTab({
-        url: DEFAULT_AUTH_REDIRECT,
-        fail: done,
-        complete: done,
-      })
-    })
-  }
-
-  async function executeDeleteNote(note: NoteListItem): Promise<boolean> {
-    const sessionAtStart = getSessionSnapshot()
-    if (disposed || !sessionAtStart) {
-      return false
-    }
-
-    deletingNoteId.value = note.id
-    try {
-      await deleteNote(note.id, { silentError: true })
-      if (disposed || !isSameSession(sessionAtStart, getSessionSnapshot())) {
-        return false
-      }
-
-      myNotes.value = myNotes.value.filter((item) => item.id !== note.id)
-      cachedTotalNotes.value = Math.max(0, cachedTotalNotes.value - 1)
-      cachedCourseList.value = cachedCourseList.value
-        .map((item) =>
-          item.courseId === note.courseId ? { ...item, count: Math.max(0, item.count - 1) } : item,
-        )
-        .filter((item) => item.count > 0 || item.courseId === selectedCourseId.value)
-
-      if (stats.value) {
-        stats.value = {
-          ...stats.value,
-          totalNotes: Math.max(0, stats.value.totalNotes - 1),
-        }
-      }
-
-      noteFilterStore.markNotesDirty({ includeMine: false })
-      uni.showToast({
-        title: '已删除笔记',
-        icon: 'none',
-      })
-
-      const activeCourse = selectedCourseId.value
-      const refreshTasks: Promise<unknown>[] = [loadStats(), loadNotes(activeCourse)]
-      if (activeCourse !== null) {
-        refreshTasks.push(refreshFullCourseOptionsCache())
-      }
-      await Promise.allSettled(refreshTasks)
-      return true
-    } catch (error) {
-      if (disposed) {
-        return false
-      }
-      if (!authStore.isLoggedIn) {
-        hasLoadedOnce = false
-        activeSession = null
-        return false
-      }
-      uni.showToast({
-        title: sanitizeMineErrorMessage(error, '删除笔记失败，请稍后重试'),
-        icon: 'none',
-      })
-      return false
-    } finally {
-      if (!disposed) {
-        deletingNoteId.value = null
-      }
-    }
-  }
-
-  function handleDeleteNote(note: NoteListItem): Promise<boolean> {
-    if (disposed || deletingNoteId.value !== null || deleteModalOpen || !authStore.isLoggedIn) {
-      return Promise.resolve(false)
-    }
-
-    deleteModalOpen = true
-    return new Promise<boolean>((resolve) => {
-      let settled = false
-      const finish = (result: boolean) => {
-        if (!settled) {
-          settled = true
-          resolve(result)
-        }
-      }
-
-      try {
-        uni.showModal({
-          title: '删除笔记',
-          content: `确定要删除《${note.title}》吗？删除后该笔记及关联评论将无法恢复。`,
-          confirmText: '确认删除',
-          cancelText: '保留',
-          confirmColor: '#b53333',
-          success: (res) => {
-            deleteModalOpen = false
-            if (!res.confirm || disposed) {
-              finish(false)
-              return
-            }
-            void executeDeleteNote(note).then(finish)
-          },
-          fail: () => {
-            deleteModalOpen = false
-            finish(false)
-          },
-          complete: () => {
-            deleteModalOpen = false
-          },
-        })
-      } catch {
-        deleteModalOpen = false
-        finish(false)
-      }
-    })
-  }
-
-  function handleLogout(): void {
-    uni.showModal({
-      title: '退出登录',
-      content: '确认退出当前账号吗？退出后仍可继续匿名浏览课程与笔记。',
-      confirmText: '退出登录',
-      cancelText: '取消',
-      confirmColor: '#c96442',
-      success: (res) => {
-        if (!res.confirm) {
-          return
-        }
-        authStore.logout()
-        resetMineState()
-        uni.showToast({
-          title: '已退出登录',
-          icon: 'none',
-        })
-      },
-    })
-  }
+function buildMinePageBindings(
+  ctx: MinePageContext,
+  studentDisplayName: ComputedRef<string>,
+) {
+  const studentEmail = computed(() => resolveStudentEmail(ctx))
+  const studentBio = computed(() => resolveStudentBio(ctx))
+  const avatarInitial = computed(() => resolveAvatarInitialChar(studentDisplayName.value))
+  const studentAvatarUrl = computed(() => resolveMineAvatarUrl(ctx))
+  const totalNotesCount = computed(() => resolveOptionalCount(ctx.stats.value?.totalNotes))
+  const totalViewsCount = computed(() => resolveOptionalCount(ctx.stats.value?.totalViews))
+  const coursePickerOptions = computed<MyNoteCourseOption[]>(() => buildCoursePickerOptions(ctx))
+  const showCoursePicker = computed(() => resolveShowCoursePicker(ctx))
 
   if (getCurrentScope()) {
-    onScopeDispose(() => {
-      disposed = true
-      releaseNavLock()
-      deleteModalOpen = false
-    })
+    onScopeDispose(() => disposeMinePage(ctx))
   }
 
   return {
-    authStore,
-    profile,
-    profileLoading,
-    profileError,
-    stats,
-    statsLoading,
-    statsError,
-    myNotes,
-    notesLoading,
-    notesError,
-    notesInitialized,
-    selectedCourseId,
-    cachedTotalNotes,
+    authStore: ctx.authStore,
+    profile: ctx.profile,
+    profileLoading: ctx.profileLoading,
+    profileError: ctx.profileError,
+    stats: ctx.stats,
+    statsLoading: ctx.statsLoading,
+    statsError: ctx.statsError,
+    myNotes: ctx.myNotes,
+    notesLoading: ctx.notesLoading,
+    notesError: ctx.notesError,
+    notesInitialized: ctx.notesInitialized,
+    selectedCourseId: ctx.selectedCourseId,
+    cachedTotalNotes: ctx.cachedTotalNotes,
     coursePickerOptions,
     showCoursePicker,
-    deletingNoteId,
-    studentUsername,
+    deletingNoteId: ctx.deletingNoteId,
+    studentUsername: ctx.studentUsername,
     studentEmail,
     studentBio,
     studentDisplayName,
@@ -741,22 +741,71 @@ export function useMinePage() {
     studentAvatarUrl,
     totalNotesCount,
     totalViewsCount,
-    handleShow,
-    refreshAll,
-    retryProfile,
-    retryStats,
-    retryNotes,
-    selectCourse,
-    goToLogin,
-    goToRegister,
-    goToProfileEdit,
-    goToSecurity,
-    goToStats,
-    goToCreateNote,
-    openNoteDetail,
-    goToEditNote,
-    goToCoursesTab,
-    handleDeleteNote,
-    handleLogout,
+    handleShow: () => handleMinePageShow(ctx),
+    refreshAll: () => refreshAllMineSections(ctx),
+    retryProfile: () => retryMineProfileLoad(ctx),
+    retryStats: () => retryMineStatsLoad(ctx),
+    retryNotes: () => retryMineNotes(ctx),
+    selectCourse: (courseId: number | null) => selectMineCourse(ctx, courseId),
+    goToLogin: () => navigateMineWithLock(ctx, buildAuthPageUrl(LOGIN_PAGE_URL, MINE_PAGE_URL)),
+    goToRegister: () => navigateMineWithLock(ctx, buildAuthPageUrl(REGISTER_PAGE_URL, MINE_PAGE_URL)),
+    goToProfileEdit: () => navigateMineWithLock(ctx, PROFILE_EDIT_PAGE_URL),
+    goToSecurity: () => navigateMineWithLock(ctx, SECURITY_PAGE_URL),
+    goToStats: () => navigateMineWithLock(ctx, STATS_PAGE_URL),
+    goToCreateNote: () => navigateMineWithLock(ctx, buildNoteEditorUrl()),
+    openNoteDetail: (noteId: number) => openMineNoteDetail(ctx, noteId),
+    goToEditNote: (noteId: number) => openMineEditNote(ctx, noteId),
+    goToCoursesTab: () => goToCoursesMainTab(ctx),
+    handleDeleteNote: (note: NoteListItem) => openMineDeleteModal(ctx, note),
+    handleLogout: () => openMineLogoutModal(ctx),
   }
+}
+
+export function useMinePage() {
+  const authStore = useAuthStore()
+  const noteFilterStore = useNoteFilterStore()
+  const profile = ref<UserProfile | null>(null)
+  const stats = ref<UserStats | null>(null)
+  const myNotes = ref<NoteListItem[]>([])
+  const selectedCourseId = ref<number | null>(null)
+  const selectedCourseFallbackName = ref('')
+  const cachedCourseList = ref<MyNoteCourseOption[]>([])
+  const cachedTotalNotes = ref(0)
+
+  const studentUsername = computed(() => resolveStudentUsername(ctx))
+  const studentDisplayName = computed(() => resolveStudentDisplayName(ctx))
+
+  const ctx: MinePageContext = {
+    authStore,
+    noteFilterStore,
+    profile,
+    profileLoading: ref(false),
+    profileError: ref(''),
+    stats,
+    statsLoading: ref(false),
+    statsError: ref(''),
+    myNotes,
+    notesLoading: ref(false),
+    notesError: ref(''),
+    notesInitialized: ref(false),
+    selectedCourseId,
+    selectedCourseFallbackName,
+    cachedCourseList,
+    cachedTotalNotes,
+    deletingNoteId: ref<number | null>(null),
+    studentUsername,
+    studentDisplayName,
+    disposed: false,
+    isNavigating: false,
+    deleteModalOpen: false,
+    navTimer: undefined,
+    hasLoadedOnce: false,
+    activeSession: null,
+    profileSeq: 0,
+    statsSeq: 0,
+    notesSeq: 0,
+    cacheSeq: 0,
+  }
+
+  return buildMinePageBindings(ctx, studentDisplayName)
 }

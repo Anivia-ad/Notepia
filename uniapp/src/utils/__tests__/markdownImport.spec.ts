@@ -233,5 +233,29 @@ describe('markdownImport and markdownFilePicker', () => {
       status: 'error',
       message: '选择文件失败，请稍后重试',
     })
+
+    // H5 File.prototype.text() 必须以文件实例为 this 调用，否则真实浏览器会抛出 Illegal invocation
+    const strictFile = {
+      name: 'strict-h5.md',
+      size: 64,
+      async text(this: unknown): Promise<string> {
+        if (this !== strictFile) {
+          throw new TypeError('Illegal invocation')
+        }
+        return '\uFEFF# 正确绑定 this'
+      },
+    }
+    uniMock.chooseFile.mockImplementationOnce((options) => {
+      options.success?.({
+        tempFilePaths: ['blob:http://localhost/strict'],
+        tempFiles: [strictFile],
+      })
+    })
+    await expect(pickMarkdownFile()).resolves.toEqual({
+      status: 'success',
+      fileName: 'strict-h5.md',
+      size: 64,
+      content: '# 正确绑定 this',
+    })
   })
 })

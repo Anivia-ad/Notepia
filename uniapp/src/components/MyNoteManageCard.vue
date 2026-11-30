@@ -22,10 +22,7 @@
       <view class="flex flex-row flex-wrap items-center justify-end gap-3" @tap.stop>
         <view
           :aria-disabled="deleting"
-          :class="[
-            'inline-flex min-h-[88rpx] items-center justify-center rounded-lg border border-line-warm bg-surface-sand px-4 text-xs font-medium text-ink-charcoal transition-opacity',
-            deleting ? 'opacity-50' : 'active:opacity-80',
-          ]"
+          :class="editButtonClass"
           @tap.stop="handleEditTap"
         >
           <text>编辑</text>
@@ -33,10 +30,7 @@
 
         <view
           :aria-disabled="deleting"
-          :class="[
-            'inline-flex min-h-[88rpx] items-center justify-center rounded-lg border border-danger bg-surface px-4 text-xs font-medium text-danger transition-opacity',
-            deleting ? 'opacity-50' : 'active:opacity-80',
-          ]"
+          :class="deleteButtonClass"
           @tap.stop="handleDeleteTap"
         >
           <text>{{ deleting ? '删除中...' : '删除' }}</text>
@@ -78,6 +72,16 @@ const emit = defineEmits<{
 const courseLabel = computed(() => props.note.courseName?.trim() || '未分类课程')
 const formattedViews = computed(() => formatCompactNumber(props.note.viewCount))
 const formattedDate = computed(() => formatDisplayDate(props.note.createTime))
+const editButtonClass = computed(() => {
+  const base =
+    'inline-flex min-h-[88rpx] items-center justify-center rounded-lg border border-line-warm bg-surface-sand px-4 text-xs font-medium text-ink-charcoal transition-opacity'
+  return `${base} ${props.deleting ? 'opacity-50' : 'active:opacity-80'}`
+})
+const deleteButtonClass = computed(() => {
+  const base =
+    'inline-flex min-h-[88rpx] items-center justify-center rounded-lg border border-danger bg-surface px-4 text-xs font-medium text-danger transition-opacity'
+  return `${base} ${props.deleting ? 'opacity-50' : 'active:opacity-80'}`
+})
 
 function handleOpenTap(): void {
   if (props.deleting) {

@@ -53,19 +53,15 @@ export function clearNoteEditorDraft(userId?: number | null): void {
   safeRemoveDraftKey(getNoteEditorDraftKey(userId))
 }
 
-export function loadNoteEditorDraft(userId?: number | null): NoteEditorDraft | null {
-  const key = getNoteEditorDraftKey(userId)
-  let raw: unknown
+function readRawDraftStorage(key: string): unknown {
   try {
-    raw = uni.getStorageSync(key)
+    return uni.getStorageSync(key)
   } catch {
     return null
   }
+}
 
-  if (raw === null || raw === undefined || raw === '') {
-    return null
-  }
-
+function parseValidatedDraft(raw: unknown, key: string): NoteEditorDraft | null {
   let parsed: unknown
   try {
     parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
@@ -87,10 +83,7 @@ export function loadNoteEditorDraft(userId?: number | null): NoteEditorDraft | n
 
   const courseId = normalizeCourseId(candidate.courseId)
   const savedAt = typeof candidate.savedAt === 'string' ? candidate.savedAt : ''
-
-  if (
-    !hasNoteEditorDraftContent({ title: candidate.title, content: candidate.content, courseId })
-  ) {
+  if (!hasNoteEditorDraftContent({ title: candidate.title, content: candidate.content, courseId })) {
     safeRemoveDraftKey(key)
     return null
   }
@@ -101,6 +94,15 @@ export function loadNoteEditorDraft(userId?: number | null): NoteEditorDraft | n
     courseId,
     savedAt,
   }
+}
+
+export function loadNoteEditorDraft(userId?: number | null): NoteEditorDraft | null {
+  const key = getNoteEditorDraftKey(userId)
+  const raw = readRawDraftStorage(key)
+  if (raw === null || raw === undefined || raw === '') {
+    return null
+  }
+  return parseValidatedDraft(raw, key)
 }
 
 export function saveNoteEditorDraft(

@@ -18,6 +18,14 @@ const requiredOutputs = [
   'project.config.json',
   'pages/courses/index.js',
   'pages/notes/index.js',
+  'pages/mine/index.js',
+  'pages/mine/index.wxml',
+  'subpackages/auth/login.wxml',
+  'subpackages/note/detail.wxml',
+  'subpackages/note/editor.wxml',
+  'subpackages/user/profile-edit.wxml',
+  'subpackages/user/security.wxml',
+  'subpackages/user/stats.wxml',
   ...discoveryFiles,
 ]
 
@@ -83,7 +91,11 @@ function collectWxmlFiles(dir) {
 const allWxmlFiles = [
   ...collectWxmlFiles(path.join(distDir, 'pages')),
   ...collectWxmlFiles(path.join(distDir, 'components')),
-]
+  ...collectWxmlFiles(path.join(distDir, 'subpackages')),
+].filter((filePath) => {
+  const rel = path.relative(distDir, filePath).replace(/\\/g, '/')
+  return !rel.includes('/mp-html/')
+})
 
 for (const filePath of allWxmlFiles) {
   const rel = path.relative(distDir, filePath).replace(/\\/g, '/')
@@ -91,17 +103,9 @@ for (const filePath of allWxmlFiles) {
   if (/<scroll-view\b[^>]*catchtouchmove=/i.test(content)) {
     errors.push(`${rel}: catchtouchmove on <scroll-view> breaks scrolling on WeChat Mini Program`)
   }
-}
-
-for (const rel of discoveryFiles) {
-  const abs = path.join(distDir, rel)
-  if (!fs.existsSync(abs)) continue
-  const content = fs.readFileSync(abs, 'utf-8')
-
   if (hasBlockInsideText(content)) {
     errors.push(`${rel}: forbidden <block> nested inside <text>`)
   }
-
   if (/class="[^"]*\{\{\s*\[/.test(content)) {
     errors.push(`${rel}: invalid WXML array literal binding inside class="{{[...]}}"`)
   }
@@ -121,5 +125,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `mp-weixin post-build verification PASSED (${discoveryFiles.length} discovery WXML files + ${allWxmlFiles.length} scroll-view checks).`,
+  `mp-weixin post-build verification PASSED (${allWxmlFiles.length} WXML files across pages/components/subpackages verified).`,
 )

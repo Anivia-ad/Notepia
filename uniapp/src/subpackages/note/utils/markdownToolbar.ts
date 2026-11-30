@@ -98,6 +98,55 @@ function wrapInlineSyntax(
   }
 }
 
+function insertCodeBlock(before: string, selected: string, after: string): MarkdownInsertResult {
+  const leading = before.length === 0 || before.endsWith('\n') ? '' : '\n'
+  const openFence = `${leading}\`\`\`text\n`
+  const closeFence = `\n\`\`\`${after.length === 0 || !after.startsWith('\n') ? '\n' : ''}`
+  const nextContent = `${before}${openFence}${selected}${closeFence}${after}`
+  const bodyEnd = before.length + openFence.length + selected.length
+  return {
+    content: nextContent,
+    selection: { start: bodyEnd, end: bodyEnd },
+  }
+}
+
+function resolveDividerLeading(before: string): string {
+  if (before.length === 0 || before.endsWith('\n\n')) {
+    return ''
+  }
+  return before.endsWith('\n') ? '\n' : '\n\n'
+}
+
+function resolveDividerTrailing(after: string): string {
+  if (after.startsWith('\n\n')) {
+    return ''
+  }
+  return after.startsWith('\n') ? '\n' : '\n\n'
+}
+
+function insertDivider(before: string, after: string): MarkdownInsertResult {
+  const leading = resolveDividerLeading(before)
+  const trailing = resolveDividerTrailing(after)
+  const inserted = `${leading}---${trailing}`
+  const nextCursor = before.length + inserted.length
+  return {
+    content: `${before}${inserted}${after}`,
+    selection: { start: nextCursor, end: nextCursor },
+  }
+}
+
+type ToolbarActionHandler = (before: string, selected: string, after: string) => MarkdownInsertResult
+
+const TOOLBAR_ACTION_HANDLERS: Record<MarkdownToolbarActionId, ToolbarActionHandler> = {
+  heading: (before, selected, after) => insertLinePrefix(before, selected, after, '# '),
+  list: (before, selected, after) => insertLinePrefix(before, selected, after, '- '),
+  quote: (before, selected, after) => insertLinePrefix(before, selected, after, '> '),
+  bold: (before, selected, after) => wrapInlineSyntax(before, selected, after, '**', '加粗文字'),
+  inlineCode: (before, selected, after) => wrapInlineSyntax(before, selected, after, '`', '代码'),
+  codeBlock: insertCodeBlock,
+  divider: (before, _selected, after) => insertDivider(before, after),
+}
+
 export function applyMarkdownToolbarAction(
   content: string,
   actionId: MarkdownToolbarActionId,
@@ -109,44 +158,5 @@ export function applyMarkdownToolbarAction(
   const selected = safeContent.slice(start, end)
   const after = safeContent.slice(end)
 
-  switch (actionId) {
-    case 'heading':
-      return insertLinePrefix(before, selected, after, '# ')
-    case 'list':
-      return insertLinePrefix(before, selected, after, '- ')
-    case 'quote':
-      return insertLinePrefix(before, selected, after, '> ')
-    case 'bold':
-      return wrapInlineSyntax(before, selected, after, '**', '加粗文字')
-    case 'inlineCode':
-      return wrapInlineSyntax(before, selected, after, '`', '代码')
-    case 'codeBlock': {
-      const leading = before.length === 0 || before.endsWith('\n') ? '' : '\n'
-      const openFence = `${leading}\`\`\`text\n`
-      const closeFence = `\n\`\`\`${after.length === 0 || !after.startsWith('\n') ? '\n' : ''}`
-      const nextContent = `${before}${openFence}${selected}${closeFence}${after}`
-      const bodyEnd = before.length + openFence.length + selected.length
-      return {
-        content: nextContent,
-        selection: { start: bodyEnd, end: bodyEnd },
-      }
-    }
-    case 'divider': {
-      const leading =
-        before.length === 0
-          ? ''
-          : before.endsWith('\n\n')
-            ? ''
-            : before.endsWith('\n')
-              ? '\n'
-              : '\n\n'
-      const trailing = after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
-      const inserted = `${leading}---${trailing}`
-      const nextCursor = before.length + inserted.length
-      return {
-        content: `${before}${inserted}${after}`,
-        selection: { start: nextCursor, end: nextCursor },
-      }
-    }
-  }
+  return TOOLBAR_ACTION_HANDLERS[actionId](before, selected, after)
 }
