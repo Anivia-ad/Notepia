@@ -1,7 +1,12 @@
 import { useAuthStore } from '@/stores/auth'
-import { createRouter, createWebHistory } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type NavigationFailure,
+  type RouteLocationNormalized,
+} from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
-import { initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
+import { beginWeChatShareNavigation, initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -131,6 +136,9 @@ const router = createRouter({
       path: '/notes/:id',
       name: 'noteDetail',
       component: () => import('@/views/notes/NoteDetailView.vue'),
+      meta: {
+        customWeChatShare: true,
+      },
     },
     {
       path: '/note/publish',
@@ -217,10 +225,21 @@ router.beforeEach((to) => {
   }
 })
 
-router.afterEach(() => {
-  if (isWeChatBrowser()) {
+export function syncWeChatShareAfterNavigation(
+  to: RouteLocationNormalized,
+  failure?: NavigationFailure | Error | void,
+) {
+  if (failure || !isWeChatBrowser()) {
+    return
+  }
+  beginWeChatShareNavigation()
+  if (!to.meta.customWeChatShare) {
     void initWeChatShare()
   }
+}
+
+router.afterEach((to, _from, failure) => {
+  syncWeChatShareAfterNavigation(to, failure)
 })
 
 export default router
