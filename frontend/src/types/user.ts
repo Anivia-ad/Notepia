@@ -26,7 +26,7 @@ export interface LoginUser {
   token: string
   userId: number
   username: string
-  email: string
+  email?: string | null
   role: number
   avatar?: string | null
   nickname?: string | null
@@ -35,7 +35,7 @@ export interface LoginUser {
 export interface UserProfile {
   userId: number
   username: string
-  email: string
+  email?: string | null
   avatar: string
   nickname?: string | null
   bio?: string | null

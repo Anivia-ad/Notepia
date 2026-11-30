@@ -128,8 +128,8 @@
                 <span>绑定邮箱</span>
               </div>
               <div class="info-value">
-                {{ userInfo.email }}
-                <el-tag size="small" type="success">已验证</el-tag>
+                {{ userInfo.email || '暂未绑定' }}
+                <el-tag v-if="userInfo.email" size="small" type="success">已验证</el-tag>
               </div>
             </div>
 
@@ -273,7 +273,7 @@ const {
   reset: resetVerification,
 } = useVerificationCode({
   purpose: 'PASSWORD_CHANGE',
-  getEmail: () => userInfo.email,
+  getEmail: () => userInfo.email || '',
   missingEmailMessage: '当前账号未绑定邮箱',
 })
 
@@ -312,7 +312,7 @@ async function loadUserInfo() {
     Object.assign(userInfo, {
       userId: profile.userId,
       username: profile.username,
-      email: profile.email,
+      email: profile.email || '',
       avatar: profile.avatar || '',
       nickname: profile.nickname || '',
       bio: profile.bio || '',
