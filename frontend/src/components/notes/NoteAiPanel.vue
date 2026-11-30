@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ChatDotRound, Minus } from '@element-plus/icons-vue'
@@ -8,6 +8,7 @@ import NoteAiSessionList from '@/components/notes/NoteAiSessionList.vue'
 import NoteMindmapPanel from '@/components/notes/NoteMindmapPanel.vue'
 import { useNoteAiChat } from '@/composables/useNoteAiChat'
 import { useAuthStore } from '@/stores/auth'
+import { resolveAssistantTab } from '@/utils/assistantEntry'
 
 const props = defineProps<{
   noteId: number
@@ -17,6 +18,18 @@ const router = useRouter()
 const route = useRoute()
 const minimized = ref(false)
 const activeTab = ref<'chat' | 'mindmap'>('chat')
+
+watch(
+  () => route.query.aiTab,
+  (rawTab) => {
+    const rawValue = Array.isArray(rawTab) ? rawTab[0] : rawTab
+    if (rawValue === 'chat' || rawValue === 'mindmap') {
+      activeTab.value = resolveAssistantTab(rawValue)
+      minimized.value = false
+    }
+  },
+  { immediate: true },
+)
 
 const { isLoggedIn: loggedIn, loginUser } = storeToRefs(useAuthStore())
 

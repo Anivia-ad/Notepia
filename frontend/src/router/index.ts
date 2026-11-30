@@ -110,6 +110,24 @@ const router = createRouter({
       component: () => import('@/views/notes/NoteListView.vue'),
     },
     {
+      path: '/ai-chat',
+      name: 'aiChatEntry',
+      component: () => import('@/views/notes/NoteToolEntryView.vue'),
+      meta: {
+        assistantTab: 'chat',
+        title: 'AI 对话研讨',
+      },
+    },
+    {
+      path: '/mindmap',
+      name: 'mindmapEntry',
+      component: () => import('@/views/notes/NoteToolEntryView.vue'),
+      meta: {
+        assistantTab: 'mindmap',
+        title: '思维导图导览',
+      },
+    },
+    {
       path: '/notes/:id',
       name: 'noteDetail',
       component: () => import('@/views/notes/NoteDetailView.vue'),
