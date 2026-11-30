@@ -178,6 +178,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
             @CacheEvict(cacheNames = "note:list", allEntries = true, condition = "#request.nickname != null"),
+            @CacheEvict(cacheNames = "note:search", allEntries = true, condition = "#request.nickname != null"),
             @CacheEvict(cacheNames = "note:comments", allEntries = true, condition = "#request.nickname != null"),
             @CacheEvict(cacheNames = "user:notes", allEntries = true, condition = "#request.nickname != null")
     })
@@ -210,6 +211,10 @@ public class UserServiceImpl implements UserService {
 
         // 更新密码（如果提供新密码）
         if (hasPasswordChange) {
+            if (StrUtil.isBlank(user.getEmail())) {
+                throw new BusinessException(EMAIL_NOT_BOUND);
+            }
+
             if (StrUtil.isBlank(request.getOldPassword())) {
                 throw new BusinessException(OLD_PASSWORD_REQUIRED);
             }
@@ -330,6 +335,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
+            @CacheEvict(cacheNames = "course", allEntries = true),
             @CacheEvict(cacheNames = "adminStats", allEntries = true),
             @CacheEvict(cacheNames = "note:list", allEntries = true),
             @CacheEvict(cacheNames = "note:search", allEntries = true),

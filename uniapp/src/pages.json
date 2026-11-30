@@ -1,0 +1,141 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^App(.*)": "@/components/App$1.vue",
+      "^Course(.*)": "@/components/Course$1.vue",
+      "^Note(.*)": "@/components/Note$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/courses/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 课程",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/notes/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 笔记",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 80
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "Notepia · 我的"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "subpackages/auth",
+      "pages": [
+        {
+          "path": "login",
+          "style": {
+            "navigationBarTitleText": "登录 Notepia"
+          }
+        },
+        {
+          "path": "register",
+          "style": {
+            "navigationBarTitleText": "注册 Notepia"
+          }
+        },
+        {
+          "path": "reset-password",
+          "style": {
+            "navigationBarTitleText": "重置密码"
+          }
+        }
+      ]
+    },
+    {
+      "root": "subpackages/note",
+      "pages": [
+        {
+          "path": "detail",
+          "style": {
+            "navigationBarTitleText": "笔记详情"
+          }
+        },
+        {
+          "path": "editor",
+          "style": {
+            "navigationBarTitleText": "发布笔记",
+            "enablePullDownRefresh": false
+          }
+        }
+      ]
+    },
+    {
+      "root": "subpackages/user",
+      "pages": [
+        {
+          "path": "profile-edit",
+          "style": {
+            "navigationBarTitleText": "编辑资料",
+            "enablePullDownRefresh": false
+          }
+        },
+        {
+          "path": "security",
+          "style": {
+            "navigationBarTitleText": "账号安全",
+            "enablePullDownRefresh": false
+          }
+        },
+        {
+          "path": "stats",
+          "style": {
+            "navigationBarTitleText": "课程统计",
+            "enablePullDownRefresh": false
+          }
+        }
+      ]
+    }
+  ],
+  "tabBar": {
+    "color": "#87867f",
+    "selectedColor": "#c96442",
+    "backgroundColor": "#faf9f5",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/courses/index",
+        "text": "课程",
+        "iconPath": "static/tabbar/courses.png",
+        "selectedIconPath": "static/tabbar/courses-active.png"
+      },
+      {
+        "pagePath": "pages/notes/index",
+        "text": "笔记",
+        "iconPath": "static/tabbar/notes.png",
+        "selectedIconPath": "static/tabbar/notes-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/mine.png",
+        "selectedIconPath": "static/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "preloadRule": {
+    "pages/notes/index": {
+      "network": "all",
+      "packages": ["subpackages/note"]
+    }
+  },
+  "globalStyle": {
+    "backgroundTextStyle": "dark",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Notepia",
+    "navigationBarBackgroundColor": "#f5f4ed",
+    "backgroundColor": "#f5f4ed"
+  }
+}

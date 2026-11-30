@@ -20,6 +20,7 @@ public class NoteSearchItemVO {
     private String courseName;
     private Integer userId;
     private String username;
+    private String nickname;
     private Integer viewCount;
     private LocalDateTime createTime;
 }

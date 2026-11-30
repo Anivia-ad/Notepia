@@ -66,7 +66,15 @@
                 and u.username like concat('%', #{username}, '%')
             </if>
         </where>
-        order by n.create_time desc, n.id desc
+        order by
+        <choose>
+            <when test="sort == 'popular'">
+                n.view_count desc, n.create_time desc, n.id desc
+            </when>
+            <otherwise>
+                n.create_time desc, n.id desc
+            </otherwise>
+        </choose>
     </select>
 
     <!--顶部搜索结果需要正文生成摘要，但不能调用详情接口，避免递增浏览量-->
@@ -78,15 +86,32 @@
         c.name as course_name,
         n.user_id,
         u.username,
+        u.nickname,
         n.view_count,
         n.create_time
         from note n
         join course c on n.course_id = c.id
         join user u on n.user_id = u.id
-        where n.title like concat('%', #{keyword}, '%')
-        or n.content like concat('%', #{keyword}, '%')
-        or u.username like concat('%', #{keyword}, '%')
-        order by n.create_time desc, n.id desc
+        <where>
+            (
+                n.title like concat('%', #{keyword}, '%') escape '\\'
+                or n.content like concat('%', #{keyword}, '%') escape '\\'
+                or u.username like concat('%', #{keyword}, '%') escape '\\'
+                or (u.nickname is not null and u.nickname like concat('%', #{keyword}, '%') escape '\\')
+            )
+            <if test="courseId != null">
+                and n.course_id = #{courseId}
+            </if>
+        </where>
+        order by
+        <choose>
+            <when test="sort == 'popular'">
+                n.view_count desc, n.create_time desc, n.id desc
+            </when>
+            <otherwise>
+                n.create_time desc, n.id desc
+            </otherwise>
+        </choose>
     </select>
 
     <select id="selectById" resultType="org.backend.vo.NoteDetailVO">

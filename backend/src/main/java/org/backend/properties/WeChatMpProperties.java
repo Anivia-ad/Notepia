@@ -5,13 +5,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * 微信公众号基础与进阶配置属性
- * 为后续模板消息、客服消息、菜单管理和网页授权统一提供凭证管理
+ * 微信公众号（MP）独立配置属性，与小程序（miniapp）配置严格隔离。
+ * 为公众号接入验签、模板消息、客服消息、菜单管理和网页授权提供凭证管理。
  */
 @Data
 @Component
-@ConfigurationProperties(prefix = "notepia.wechat")
-public class WeChatProperties {
+@ConfigurationProperties(prefix = "notepia.wechat.mp")
+public class WeChatMpProperties {
 
     /**
      * 公众号 AppID
@@ -37,6 +37,7 @@ public class WeChatProperties {
      * 前端访问根路径，用于 view 类型菜单跳转拼接，如 http://localhost:5173 或内网穿透域名
      */
     private String frontendUrl = "http://localhost:5173";
+
     /**
      * 后端访问根路径，用于网页授权回调与重定向，如 http://3e0b37ca.r33.cpolar.top 或 http://localhost:8080
      */
@@ -81,6 +82,7 @@ public class WeChatProperties {
     public void setFrontendUrl(String frontendUrl) {
         this.frontendUrl = frontendUrl;
     }
+
     public String getBackendUrl() {
         return backendUrl;
     }

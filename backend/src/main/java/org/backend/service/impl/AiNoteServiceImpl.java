@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.config.AgentServiceProperties;
+import org.backend.dto.AgentRunRequest;
 import org.backend.dto.AiChatRequest;
 import org.backend.entity.AiChatMessage;
 import org.backend.entity.AiChatSession;
@@ -27,7 +28,9 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.backend.constant.MessageConstant.*;
 
@@ -69,6 +72,9 @@ public class AiNoteServiceImpl implements AiNoteService {
 
     @Autowired
     private AiChatPersistenceService aiChatPersistenceService;
+
+    @Autowired
+    private ContentComplianceService contentComplianceService;
 
     private final ChatClient chatClient;
     private final AiMindmapService aiMindmapService;
@@ -156,6 +162,8 @@ public class AiNoteServiceImpl implements AiNoteService {
             return Flux.just(errorEvent(validationMessage));
         }
         String question = StrUtil.trim(request.getQuestion());
+        Objects.requireNonNull(contentComplianceService, "ContentComplianceService must not be null")
+                .validate(question);
 
         List<AiChatMessageVO> memoryMessages =
                 aiChatMessageMapper.selectRecentSuccessful(session.getId(), 10);
@@ -184,7 +192,7 @@ public class AiNoteServiceImpl implements AiNoteService {
                                                           String question,
                                                           StringBuilder assistantAnswer,
                                                           String fallbackPrompt) {
-        org.backend.dto.AgentRunRequest request;
+        AgentRunRequest request;
         try {
             request = agentRequestFactory.create(
                     note, memoryMessages, question, requireCurrentUserId(), session.getId());
@@ -194,57 +202,109 @@ public class AiNoteServiceImpl implements AiNoteService {
             return Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE));
         }
 
-        enum StreamState { RUNNING, AGENT_DONE_PENDING, TERMINAL_EMITTED }
-        AtomicBoolean locked = new AtomicBoolean(false);
-        AtomicBoolean fallbackUsed = new AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicReference<StreamState> state = 
-                new java.util.concurrent.atomic.AtomicReference<>(StreamState.RUNNING);
+        AgentStreamTracker tracker = new AgentStreamTracker();
+        log.info("AI agent request started: requestId={}, sessionId={}, noteId={}, promptVersion={}",
+                request.requestId(), session.getId(), note.getId(), request.promptVersion());
 
-        log.info("AI agent request started: requestId={}, sessionId={}, noteId={}",
-                request.requestId(), session.getId(), note.getId());
+        return agentClient.stream(request)
+                .concatMap(event -> handleAgentEvent(event, session.getId(), assistantAnswer, tracker))
+                .onErrorResume(error -> handleAgentStreamError(
+                        error, request, session.getId(), assistantAnswer, fallbackPrompt, tracker));
+    }
 
-        Flux<ServerSentEvent<String>> agentFlux = agentClient.stream(request)
-                .concatMap(event -> {
-                    if (state.get() == StreamState.TERMINAL_EMITTED) return Flux.empty();
-                    if (event.type() == AgentEvent.Type.CHUNK) {
-                        String chunk = event.data() == null ? "" : event.data();
-                        if (!chunk.trim().isEmpty()) locked.set(true);
-                        assistantAnswer.append(chunk);
-                        return Flux.just(chunkEvent(chunk));
-                    }
-                    if (event.type() == AgentEvent.Type.ERROR) {
-                        return Flux.<ServerSentEvent<String>>error(new AgentClientException(
-                                AgentClientException.Category.PROVIDER,
-                                event.data() == null ? MODEL_ERROR_MESSAGE : event.data()));
-                    }
-                    state.set(StreamState.AGENT_DONE_PENDING);
-                    if (assistantAnswer.toString().isBlank()) {
-                        ServerSentEvent<String> errorEvent = saveAssistantFailedEvent(
-                                session.getId(), AI_EMPTY_RESPONSE);
-                        state.set(StreamState.TERMINAL_EMITTED);
-                        return Flux.just(errorEvent);
-                    }
-                    ServerSentEvent<String> doneEvent = saveAssistantDoneEvent(session.getId(), assistantAnswer);
-                    state.set(StreamState.TERMINAL_EMITTED);
-                    return Flux.just(doneEvent);
-                })
-                .onErrorResume(error -> {
-                    if (state.get() == StreamState.TERMINAL_EMITTED) return Flux.empty();
-                    boolean fallbackEligible = !(error instanceof AgentClientException ace)
-                            || ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE
-                            || ace.getCategory() == AgentClientException.Category.PROVIDER;
-                    if (state.get() == StreamState.RUNNING && !locked.get() && fallbackEligible
-                            && agentProperties.isFallbackEnabled()
-                            && fallbackUsed.compareAndSet(false, true)) {
-                        log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
-                                request.requestId(), session.getId(),
-                                safeError(error));
-                        assistantAnswer.setLength(0);
-                        return streamWithSpringAi(session.getId(), fallbackPrompt, assistantAnswer);
-                    }
-                    return Flux.just(saveAssistantFailedEvent(session.getId(), MODEL_ERROR_MESSAGE));
-                });
-        return agentFlux;
+    private Flux<ServerSentEvent<String>> handleAgentEvent(AgentEvent event,
+                                                           Integer sessionId,
+                                                           StringBuilder assistantAnswer,
+                                                           AgentStreamTracker tracker) {
+        if (tracker.isTerminalEmitted()) {
+            return Flux.empty();
+        }
+        if (event.type() == AgentEvent.Type.CHUNK) {
+            String chunk = event.data() == null ? "" : event.data();
+            tracker.markChunkReceived(chunk);
+            assistantAnswer.append(chunk);
+            return Flux.just(chunkEvent(chunk));
+        }
+        if (event.type() == AgentEvent.Type.ERROR) {
+            String errorMessage = event.data() == null ? MODEL_ERROR_MESSAGE : event.data();
+            return Flux.error(new AgentClientException(
+                    AgentClientException.Category.PROVIDER, errorMessage));
+        }
+        return handleAgentDoneEvent(sessionId, assistantAnswer, tracker);
+    }
+
+    private Flux<ServerSentEvent<String>> handleAgentDoneEvent(Integer sessionId,
+                                                               StringBuilder assistantAnswer,
+                                                               AgentStreamTracker tracker) {
+        tracker.markDonePending();
+        ServerSentEvent<String> terminalEvent = assistantAnswer.toString().isBlank()
+                ? saveAssistantFailedEvent(sessionId, AI_EMPTY_RESPONSE)
+                : saveAssistantDoneEvent(sessionId, assistantAnswer);
+        tracker.markTerminalEmitted();
+        return Flux.just(terminalEvent);
+    }
+
+    private Flux<ServerSentEvent<String>> handleAgentStreamError(Throwable error,
+                                                                 AgentRunRequest request,
+                                                                 Integer sessionId,
+                                                                 StringBuilder assistantAnswer,
+                                                                 String fallbackPrompt,
+                                                                 AgentStreamTracker tracker) {
+        if (tracker.isTerminalEmitted()) {
+            return Flux.empty();
+        }
+        if (tracker.tryClaimFallback(isFallbackEligible(error), agentProperties.isFallbackEnabled())) {
+            log.warn("AI agent fallback to Spring AI: requestId={}, sessionId={}, reason={}",
+                    request.requestId(), sessionId, safeError(error));
+            assistantAnswer.setLength(0);
+            return streamWithSpringAi(sessionId, fallbackPrompt, assistantAnswer);
+        }
+        return Flux.just(saveAssistantFailedEvent(sessionId, MODEL_ERROR_MESSAGE));
+    }
+
+    private boolean isFallbackEligible(Throwable error) {
+        if (!(error instanceof AgentClientException ace)) {
+            return true;
+        }
+        return ace.getCategory() == AgentClientException.Category.INFRASTRUCTURE
+                || ace.getCategory() == AgentClientException.Category.PROVIDER;
+    }
+
+    private enum AgentStreamState {
+        RUNNING, AGENT_DONE_PENDING, TERMINAL_EMITTED
+    }
+
+    private static final class AgentStreamTracker {
+        private final AtomicBoolean locked = new AtomicBoolean(false);
+        private final AtomicBoolean fallbackUsed = new AtomicBoolean(false);
+        private final AtomicReference<AgentStreamState> state =
+                new AtomicReference<>(AgentStreamState.RUNNING);
+
+        private boolean isTerminalEmitted() {
+            return state.get() == AgentStreamState.TERMINAL_EMITTED;
+        }
+
+        private void markChunkReceived(String chunk) {
+            if (!chunk.trim().isEmpty()) {
+                locked.set(true);
+            }
+        }
+
+        private void markDonePending() {
+            state.set(AgentStreamState.AGENT_DONE_PENDING);
+        }
+
+        private void markTerminalEmitted() {
+            state.set(AgentStreamState.TERMINAL_EMITTED);
+        }
+
+        private boolean tryClaimFallback(boolean fallbackAllowedByError, boolean fallbackEnabled) {
+            return state.get() == AgentStreamState.RUNNING
+                    && !locked.get()
+                    && fallbackAllowedByError
+                    && fallbackEnabled
+                    && fallbackUsed.compareAndSet(false, true);
+        }
     }
 
     private Flux<ServerSentEvent<String>> streamWithSpringAi(Integer sessionId,
@@ -260,8 +320,7 @@ public class AiNoteServiceImpl implements AiNoteService {
                     return chunkEvent(chunk == null ? "" : chunk);
                 })
                 .concatWith(Mono.fromSupplier(() -> saveAssistantDoneEvent(sessionId, assistantAnswer)))
-                .onErrorResume(ex -> Flux.just(saveAssistantFailedEvent(
-                        sessionId, assistantAnswer.toString().isBlank() ? MODEL_ERROR_MESSAGE : assistantAnswer.toString())));
+                .onErrorResume(ex -> Flux.just(saveAssistantFailedEvent(sessionId, MODEL_ERROR_MESSAGE)));
     }
 
     private String safeError(Throwable error) {
@@ -275,12 +334,21 @@ public class AiNoteServiceImpl implements AiNoteService {
             return saveAssistantFailedEvent(sessionId, AI_EMPTY_RESPONSE);
         }
 
+        try {
+            Objects.requireNonNull(contentComplianceService, "ContentComplianceService must not be null")
+                    .validate(answer);
+        } catch (BusinessException ex) {
+            log.warn("AI assistant final answer blocked by content compliance: sessionId={}", sessionId);
+            return saveAssistantFailedEvent(sessionId, ex.getMessage());
+        } catch (RuntimeException ex) {
+            log.warn("AI assistant final answer compliance check failed unexpectedly: sessionId={}, errorType={}",
+                    sessionId, ex.getClass().getSimpleName());
+            return saveAssistantFailedEvent(sessionId, MODEL_ERROR_MESSAGE);
+        }
+
         AiChatMessage assistantMessage = aiChatPersistenceService.saveSuccessfulAssistantMessage(sessionId, answer);
 
-        return ServerSentEvent.<String>builder()
-                .event("done")
-                .data(toJson(new AiChatDoneEvent(assistantMessage.getId())))
-                .build();
+        return sseEvent("done", new AiChatDoneEvent(assistantMessage.getId()));
     }
 
     private ServerSentEvent<String> saveAssistantFailedEvent(Integer sessionId, String message) {
@@ -436,16 +504,17 @@ public class AiNoteServiceImpl implements AiNoteService {
     }
 
     private ServerSentEvent<String> chunkEvent(String chunk) {
-        return ServerSentEvent.<String>builder()
-                .event("chunk")
-                .data(toJson(chunk))
-                .build();
+        return sseEvent("chunk", chunk);
     }
 
     private ServerSentEvent<String> errorEvent(String message) {
+        return sseEvent("error", message);
+    }
+
+    private ServerSentEvent<String> sseEvent(String eventName, Object payload) {
         return ServerSentEvent.<String>builder()
-                .event("error")
-                .data(toJson(message))
+                .event(eventName)
+                .data(toJson(payload))
                 .build();
     }
 

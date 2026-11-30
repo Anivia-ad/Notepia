@@ -54,6 +54,9 @@ public class VerificationController {
             }
             case PASSWORD_CHANGE -> {
                 User user = requireUserById(currentUserId);
+                if (StrUtil.isBlank(user.getEmail())) {
+                    throw new BusinessException(EMAIL_NOT_BOUND);
+                }
                 yield new VerificationTarget(user.getId(), user.getEmail());
             }
             case PASSWORD_RESET -> {

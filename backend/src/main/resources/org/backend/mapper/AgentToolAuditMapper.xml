@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.AgentToolAuditMapper">
+    <insert id="insert"
+            parameterType="org.backend.entity.AgentToolAudit"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        insert into agent_tool_audit (
+            request_id,
+            invocation_id,
+            user_id,
+            tool_name,
+            args_summary,
+            prompt_version,
+            status,
+            error_code,
+            started_at,
+            finished_at,
+            duration_ms,
+            create_time
+        )
+        values (
+            #{requestId},
+            #{invocationId},
+            #{userId},
+            #{toolName},
+            #{argsSummary},
+            #{promptVersion},
+            #{status},
+            #{errorCode},
+            #{startedAt},
+            #{finishedAt},
+            #{durationMs},
+            #{createTime}
+        )
+    </insert>
+
+    <update id="updateTerminalState">
+        update agent_tool_audit
+        set status = #{status},
+            error_code = #{errorCode},
+            finished_at = #{finishedAt},
+            duration_ms = #{durationMs}
+        where request_id = #{requestId}
+          and invocation_id = #{invocationId}
+    </update>
+
+    <select id="selectByRequestAndInvocation" resultType="org.backend.entity.AgentToolAudit">
+        select id,
+               request_id,
+               invocation_id,
+               user_id,
+               tool_name,
+               args_summary,
+               prompt_version,
+               status,
+               error_code,
+               started_at,
+               finished_at,
+               duration_ms,
+               create_time
+        from agent_tool_audit
+        where request_id = #{requestId}
+          and invocation_id = #{invocationId}
+    </select>
+</mapper>

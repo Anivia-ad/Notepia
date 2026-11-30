@@ -1,6 +1,8 @@
 package org.backend.service.impl;
 
 import org.backend.dto.NoteCreateRequest;
+import org.backend.dto.NotePageQueryParam;
+import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.CurrentUser;
 import org.backend.exception.BusinessException;
@@ -11,10 +13,15 @@ import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.ContentComplianceService;
 import org.backend.utils.UserContextHolder;
+import org.backend.vo.NoteListItemVO;
+import org.backend.vo.NoteSearchItemVO;
+import org.backend.vo.PageResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -190,6 +197,70 @@ class NoteServiceImplTest {
         verify(contentComplianceService).validate("测试标题");
         verify(contentComplianceService).validate("测试正文");
         verify(noteMapper).update(any());
+    }
+
+    // ────────── list & search sort / courseId ──────────
+
+    @Test
+    void listShouldNormalizeSortAndForwardToCacheService() {
+        NotePageQueryParam defaultParam = new NotePageQueryParam();
+        defaultParam.setCourseId(9);
+        defaultParam.setUsername("  linche  ");
+        PageResult<NoteListItemVO> expectedDefault = new PageResult<>(0L, List.of());
+        when(noteCacheService.list(9, "linche", "latest", 1, 10)).thenReturn(expectedDefault);
+
+        assertEquals(expectedDefault, noteService.list(defaultParam));
+        verify(noteCacheService).list(9, "linche", "latest", 1, 10);
+
+        NotePageQueryParam popularParam = new NotePageQueryParam();
+        popularParam.setPage(2);
+        popularParam.setPageSize(20);
+        popularParam.setSort("  POPULAR ");
+        PageResult<NoteListItemVO> expectedPopular = new PageResult<>(0L, List.of());
+        when(noteCacheService.list(null, null, "popular", 2, 20)).thenReturn(expectedPopular);
+
+        assertEquals(expectedPopular, noteService.list(popularParam));
+        verify(noteCacheService).list(null, null, "popular", 2, 20);
+    }
+
+    @Test
+    void listAndSearchShouldRejectInvalidSort() {
+        NotePageQueryParam listParam = new NotePageQueryParam();
+        listParam.setSort("views");
+        BusinessException listEx = assertThrows(BusinessException.class, () -> noteService.list(listParam));
+        assertEquals("排序方式不合法", listEx.getMessage());
+
+        NoteSearchQueryParam searchParam = new NoteSearchQueryParam();
+        searchParam.setKeyword("TCP");
+        searchParam.setSort("invalid");
+        BusinessException searchEx = assertThrows(BusinessException.class, () -> noteService.search(searchParam));
+        assertEquals("排序方式不合法", searchEx.getMessage());
+        verify(noteCacheService, never()).search(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void searchShouldForwardCourseIdAndSortAndReturnEmptyOnBlankKeyword() {
+        NoteSearchQueryParam blankParam = new NoteSearchQueryParam();
+        blankParam.setKeyword("   ");
+        blankParam.setCourseId(9);
+        blankParam.setSort("popular");
+
+        PageResult<NoteSearchItemVO> blankResult = noteService.search(blankParam);
+        assertEquals(0L, blankResult.getTotal());
+        assertEquals(0, blankResult.getRows().size());
+        verify(noteCacheService, never()).search(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+
+        NoteSearchQueryParam scopedParam = new NoteSearchQueryParam();
+        scopedParam.setKeyword("  TCP ");
+        scopedParam.setCourseId(9);
+        scopedParam.setSort("popular");
+        scopedParam.setPage(1);
+        scopedParam.setPageSize(10);
+        PageResult<NoteSearchItemVO> expected = new PageResult<>(0L, List.of());
+        when(noteCacheService.search("TCP", 9, "popular", 1, 10)).thenReturn(expected);
+
+        assertEquals(expected, noteService.search(scopedParam));
+        verify(noteCacheService).search("TCP", 9, "popular", 1, 10);
     }
 
     private NoteCreateRequest createRequest(String title, String content) {

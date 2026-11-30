@@ -14,9 +14,12 @@ import java.util.List;
 public interface NoteMapper {
 
     List<NoteListItemVO> list(@Param("courseId") Integer courseId,
-                              @Param("username") String username);
+                              @Param("username") String username,
+                              @Param("sort") String sort);
 
-    List<NoteSearchItemVO> search(@Param("keyword") String keyword);
+    List<NoteSearchItemVO> search(@Param("keyword") String keyword,
+                                  @Param("courseId") Integer courseId,
+                                  @Param("sort") String sort);
 
     NoteDetailVO selectById(Integer id);
 

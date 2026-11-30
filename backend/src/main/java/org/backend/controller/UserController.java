@@ -11,15 +11,19 @@ import jakarta.validation.constraints.Positive;
 import lombok.extern.slf4j.Slf4j;
 import org.backend.dto.*;
 import org.backend.entity.Result;
+import org.backend.service.AvatarStorageService;
 import org.backend.service.UserService;
 import org.backend.utils.UserContextHolder;
+import org.backend.vo.AvatarUploadVO;
 import org.backend.vo.LoginResponse;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.UserProfileVO;
 import org.backend.vo.UserStatsVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -31,6 +35,9 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private AvatarStorageService avatarStorageService;
 
     @PostMapping("/register")
     public Result register(@Valid @RequestBody RegisterRequest request) {
@@ -78,6 +85,15 @@ public class UserController {
         Integer userId = UserContextHolder.getUserId();
         userService.updateUser(userId, request);
         return Result.success();
+    }
+
+    /**
+     * 上传并更新当前登录用户头像
+     */
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<AvatarUploadVO> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        Integer userId = UserContextHolder.getUserId();
+        return Result.success(avatarStorageService.uploadAvatar(userId, file));
     }
 
     /**

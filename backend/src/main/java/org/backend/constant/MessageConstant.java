@@ -36,6 +36,7 @@ public final class MessageConstant {
     public static final String USER_NOT_FOUND = "用户不存在";
     public static final String USERNAME_EXISTS = "用户名已存在";
     public static final String EMAIL_EXISTS = "邮箱已存在";
+    public static final String EMAIL_NOT_BOUND = "当前账号未绑定邮箱，请先绑定邮箱";
     public static final String EMAIL_NOT_REGISTERED = "该邮箱未注册";
     public static final String EMAIL_REQUIRED = "邮箱不能为空";
     public static final String EMAIL_FORMAT_ERROR = "邮箱格式不正确";
@@ -131,6 +132,7 @@ public final class MessageConstant {
     public static final String DEPARTMENT_MAX_100 = "院系长度不能超过100个字符";
     public static final String USERNAME_QUERY_MAX_50 = "用户名长度不能超过50字符";
     public static final String SEARCH_KEYWORD_MAX_100 = "搜索关键词不能超过100个字符";
+    public static final String NOTE_SORT_INVALID = "排序方式不合法";
     public static final String NOTE_TITLE_MAX_200 = "笔记标题不能超过200个字符";
 
     public static final String QUESTION_REQUIRED = "问题不能为空";
@@ -161,4 +163,16 @@ public final class MessageConstant {
     public static final String LOGIN_TICKET_REQUIRED = "登录凭证不能为空";
     public static final String CONTENT_CONTAINS_SENSITIVE_WORDS =
             "内容包含敏感词，请修改后再提交";
+
+    public static final String MINIAPP_CODE_REQUIRED = "微信登录凭证不能为空";
+    public static final String MINIAPP_LOGIN_UNAVAILABLE = "微信快捷登录暂不可用，请稍后重试或使用账号密码登录";
+    public static final String MINIAPP_AUTH_FAILED = "微信身份校验未通过，请重新点击或使用账号密码登录";
+    public static final String MINIAPP_LOGIN_RATE_LIMITED = "微信登录请求过于频繁，请稍后重试或使用账号密码登录";
+    public static final String MINIAPP_ACCOUNT_RESTRICTED = "当前微信账号暂无法登录，请使用账号密码登录";
+    public static final String MINIAPP_SERVICE_BUSY = "微信登录暂时失败，请检查网络后重试或使用账号密码登录";
+
+    public static final String AVATAR_FILE_REQUIRED = "请选择需要上传的头像图片";
+    public static final String AVATAR_FILE_TOO_LARGE = "头像图片大小不能超过 2MB";
+    public static final String AVATAR_FILE_TYPE_INVALID = "仅支持 JPG、PNG、WEBP 或 GIF 格式的头像图片";
+    public static final String AVATAR_UPLOAD_FAILED = "头像上传失败，请稍后重试";
 }

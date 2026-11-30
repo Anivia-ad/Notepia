@@ -47,6 +47,7 @@ class AiNoteServiceImplAgentTest {
     private final AiChatMessageMapper messageMapper = mock(AiChatMessageMapper.class);
     private final NoteMapper noteMapper = mock(NoteMapper.class);
     private final AgentClient agentClient = mock(AgentClient.class);
+    private final ContentComplianceService contentComplianceService = mock(ContentComplianceService.class);
     private final AgentServiceProperties properties = new AgentServiceProperties();
     private final AgentRequestFactory requestFactory = new AgentRequestFactory(new AgentCapabilityService(properties));
     private AiNoteServiceImpl service;
@@ -61,6 +62,7 @@ class AiNoteServiceImplAgentTest {
         ReflectionTestUtils.setField(service, "agentClient", agentClient);
         ReflectionTestUtils.setField(service, "agentRequestFactory", requestFactory);
         ReflectionTestUtils.setField(service, "agentProperties", properties);
+        ReflectionTestUtils.setField(service, "contentComplianceService", contentComplianceService);
         ReflectionTestUtils.setField(service, "aiChatPersistenceService",
                 new AiChatPersistenceService(messageMapper, sessionMapper));
         properties.setEnabled(true);

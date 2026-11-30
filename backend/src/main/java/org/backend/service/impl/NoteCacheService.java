@@ -29,23 +29,37 @@ public class NoteCacheService {
      */
     @Cacheable(
             cacheNames = "note:list",
-            key = "'page:' + #page + ':pageSize:' + #pageSize + ':courseId:' + (#courseId == null ? 'all' : #courseId) + ':username:' + (#username == null ? '' : #username)"
+            key = "'page:' + #page + ':pageSize:' + #pageSize + ':courseId:' + (#courseId == null ? 'all' : #courseId) + ':username:' + (#username == null ? '' : #username) + ':sort:' + #sort"
     )
-    public PageResult<NoteListItemVO> list(Integer courseId, String username, int page, int pageSize) {
+    public PageResult<NoteListItemVO> list(Integer courseId, String username, String sort, int page, int pageSize) {
         PageHelper.startPage(page, pageSize);
 
-        List<NoteListItemVO> noteList = noteMapper.list(courseId, username);
+        List<NoteListItemVO> noteList = noteMapper.list(courseId, username, sort);
 
         Page<NoteListItemVO> p = (Page<NoteListItemVO>) noteList;
         return new PageResult<>(p.getTotal(), p.getResult());
     }
 
-    @Cacheable(cacheNames = "note:search", key = "'keyword:' + #keyword + ':page:' + #page + ':pageSize:' + #pageSize")
-    public PageResult<NoteSearchItemVO> search(String keyword, int page, int pageSize) {
+    @Cacheable(
+            cacheNames = "note:search",
+            key = "'keyword:' + #keyword + ':courseId:' + (#courseId == null ? 'all' : #courseId) + ':sort:' + #sort + ':page:' + #page + ':pageSize:' + #pageSize"
+    )
+    public PageResult<NoteSearchItemVO> search(String keyword, Integer courseId, String sort, int page, int pageSize) {
         PageHelper.startPage(page, pageSize);
 
-        List<NoteSearchItemVO> noteList = noteMapper.search(keyword);
+        String escapedKeyword = escapeLikeKeyword(keyword);
+        List<NoteSearchItemVO> noteList = noteMapper.search(escapedKeyword, courseId, sort);
         Page<NoteSearchItemVO> p = (Page<NoteSearchItemVO>) noteList;
         return new PageResult<>(p.getTotal(), p.getResult());
+    }
+
+    static String escapeLikeKeyword(String keyword) {
+        if (keyword == null) {
+            return "";
+        }
+        return keyword
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }

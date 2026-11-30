@@ -7,6 +7,7 @@
 /_bmad/
 /_bmad-output/
 /AGENTS.md
+/uniapp/AGENTS.md
 /frontend/demo/
 .env
 /backend/.env
@@ -57,3 +58,5 @@ replay_pid*.log
 
 /docs/
 /tools/
+/uploads/
+/backend/uploads/
