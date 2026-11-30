@@ -11,6 +11,7 @@ import {
   REGISTER_PAGE_URL,
   buildAuthPageUrl,
 } from '@/utils/authRedirect'
+import { resolveAvatarUrl } from '@/utils/avatar'
 import { buildNoteEditorUrl, isValidPositiveId, NOTE_DETAIL_PAGE_URL } from '@/utils/navigation'
 
 export const MINE_PAGE_URL = '/pages/mine/index'
@@ -139,6 +140,10 @@ export function useMinePage() {
     return firstChar ? firstChar.toUpperCase() : '学'
   })
 
+  const studentAvatarUrl = computed(() =>
+    resolveAvatarUrl(profile.value?.avatar ?? authStore.loginUser?.avatar ?? null),
+  )
+
   const totalNotesCount = computed(() => stats.value?.totalNotes ?? null)
   const totalViewsCount = computed(() => stats.value?.totalViews ?? null)
 
@@ -245,7 +250,8 @@ export function useMinePage() {
     profile.value = {
       ...profile.value,
       username: loginUser.username,
-      email: loginUser.email,
+      email: loginUser.email ?? '',
+      avatar: loginUser.avatar !== undefined ? loginUser.avatar : profile.value.avatar,
       nickname: loginUser.nickname ?? null,
       bio: loginUser.bio !== undefined ? loginUser.bio : profile.value.bio,
     }
@@ -276,7 +282,7 @@ export function useMinePage() {
           token,
           userId: data.userId,
           username: data.username,
-          email: data.email,
+          email: data.email ?? '',
           avatar: data.avatar ?? authStore.loginUser?.avatar ?? null,
           nickname: data.nickname ?? null,
           bio: data.bio ?? null,
@@ -732,6 +738,7 @@ export function useMinePage() {
     studentBio,
     studentDisplayName,
     avatarInitial,
+    studentAvatarUrl,
     totalNotesCount,
     totalViewsCount,
     handleShow,

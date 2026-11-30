@@ -48,6 +48,9 @@
       v-else
       :username="username"
       :email="email"
+      :avatar-url="avatarPreviewUrl"
+      :avatar-initial="avatarInitial"
+      :has-pending-avatar="hasPendingAvatar"
       :nickname="form.nickname"
       :bio="form.bio"
       :nickname-length="nicknameLength"
@@ -58,7 +61,9 @@
       :bio-error="fieldErrors.bio"
       :submit-error="submitError"
       :submitting="submitting"
+      @choose-avatar="selectAvatar"
       @update:nickname="updateNickname"
+      @nickname-review="handleNicknameReview"
       @update:bio="updateBio"
       @submit="handleSubmit"
       @cancel="handleCancel"
@@ -82,6 +87,9 @@ const {
   submitError,
   username,
   email,
+  avatarPreviewUrl,
+  avatarInitial,
+  hasPendingAvatar,
   form,
   fieldErrors,
   nicknameLength,
@@ -94,7 +102,9 @@ const {
   handleRequestLogin,
   handleRetryLoad,
   handleGoBack,
+  selectAvatar,
   updateNickname,
+  handleNicknameReview,
   updateBio,
   handleSubmit,
   handleCancel,

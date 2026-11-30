@@ -262,4 +262,131 @@ describe('useProfileEditPage', () => {
 
     scope.stop()
   })
+
+  it('supports WeChat avatar selection, dirty check, ordered upload-then-profile sync, avatar-only upload, failure rollback, and nickname review block', async () => {
+    const authStore = useAuthStore()
+    const noteFilterStore = useNoteFilterStore()
+    authStore.setLoginUser(userA)
+
+    let failUpload = false
+    const callOrder: string[] = []
+
+    uniMock.request.mockImplementation((options) => {
+      if (options.url === '/api/user/profile' && options.method === 'GET') {
+        options.success?.({
+          statusCode: 200,
+          data: {
+            code: 1,
+            message: 'ok',
+            data: {
+              userId: 9,
+              username: 'linxi',
+              email: 'linxi@campus.edu',
+              avatar: '/images/default-avatar.png',
+              nickname: '林溪',
+              bio: '旧简介',
+              role: 0,
+            },
+          },
+        })
+        return
+      }
+      if (options.url === '/api/user/profile' && options.method === 'PUT') {
+        callOrder.push('put-profile')
+        options.success?.({ statusCode: 200, data: { code: 1, message: 'ok', data: null } })
+      }
+    })
+
+    uniMock.uploadFile.mockImplementation((options) => {
+      callOrder.push('upload-avatar')
+      if (failUpload) {
+        options.success?.({
+          statusCode: 200,
+          data: JSON.stringify({
+            code: 0,
+            message: '仅支持 JPG、PNG、WEBP 或 GIF 格式的头像图片',
+            data: null,
+          }),
+        })
+        return
+      }
+      options.success?.({
+        statusCode: 200,
+        data: JSON.stringify({
+          code: 1,
+          message: 'success',
+          data: { avatar: '/api/files/avatars/u9_wechat.png' },
+        }),
+      })
+    })
+
+    const scope = effectScope()
+    const page = scope.run(() => useProfileEditPage())!
+    page.handleLoad()
+    await flushMicrotasks()
+
+    expect(page.avatarPreviewUrl.value).toBe('')
+    expect(page.isDirty.value).toBe(false)
+
+    // 选择新头像触发 isDirty，未保存取消弹出确认
+    page.selectAvatar('wxfile://new_avatar.png')
+    expect(page.hasPendingAvatar.value).toBe(true)
+    expect(page.avatarPreviewUrl.value).toBe('wxfile://new_avatar.png')
+    expect(page.isDirty.value).toBe(true)
+
+    uniMock.showModal.mockImplementationOnce((options) => {
+      options.success?.({ confirm: false, cancel: true })
+    })
+    await expect(page.handleCancel()).resolves.toBe(false)
+
+    // 微信昵称安全审核不通过时阻断提交
+    page.handleNicknameReview(false)
+    await expect(page.handleSubmit()).resolves.toBe(false)
+    expect(page.fieldErrors.nickname).toBe('该微信昵称暂未通过安全校验，请修改后重试')
+    expect(uniMock.uploadFile).not.toHaveBeenCalled()
+
+    page.updateNickname('林溪')
+    page.handleNicknameReview(true)
+
+    // 头像上传失败保留表单与待上传头像
+    failUpload = true
+    await expect(page.handleSubmit()).resolves.toBe(false)
+    expect(page.submitError.value).toBe('仅支持 JPG、PNG、WEBP 或 GIF 格式的头像图片')
+    expect(page.hasPendingAvatar.value).toBe(true)
+    expect(callOrder).toEqual(['upload-avatar'])
+
+    // 仅更换头像保存：上传头像后不冗余发 PUT /api/user/profile
+    failUpload = false
+    callOrder.length = 0
+    await expect(page.handleSubmit()).resolves.toBe(true)
+    expect(callOrder).toEqual(['upload-avatar'])
+    expect(page.hasPendingAvatar.value).toBe(false)
+    expect(authStore.loginUser?.avatar).toBe('/api/files/avatars/u9_wechat.png')
+    expect(uniMock.storage.get(AUTH_USER_KEY)).toContain('/api/files/avatars/u9_wechat.png')
+    expect(noteFilterStore.notesDirty).toBe(true)
+    expect(noteFilterStore.mineDirty).toBe(true)
+
+    // 同时修改新头像与昵称：先上传头像再更新文本资料
+    noteFilterStore.reset()
+    callOrder.length = 0
+    page.selectAvatar('wxfile://second_avatar.png')
+    page.updateNickname('微信林溪')
+    uniMock.uploadFile.mockImplementationOnce((options) => {
+      callOrder.push('upload-avatar')
+      options.success?.({
+        statusCode: 200,
+        data: JSON.stringify({
+          code: 1,
+          message: 'success',
+          data: { avatar: '/api/files/avatars/u9_second.png' },
+        }),
+      })
+    })
+    await expect(page.handleSubmit()).resolves.toBe(true)
+    expect(callOrder).toEqual(['upload-avatar', 'put-profile'])
+    expect(authStore.loginUser?.avatar).toBe('/api/files/avatars/u9_second.png')
+    expect(authStore.loginUser?.nickname).toBe('微信林溪')
+
+    scope.stop()
+  })
 })

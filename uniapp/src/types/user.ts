@@ -22,17 +22,26 @@ export interface LoginUser {
   token: string
   userId: number
   username: string
-  email: string
+  email?: string | null
   role: number
   avatar?: string | null
   nickname?: string | null
   bio?: string | null
+  isNewUser?: boolean
+}
+
+export interface WeChatMiniappLoginDTO {
+  code: string
+}
+
+export interface AvatarUploadVO {
+  avatar: string
 }
 
 export interface UserProfile {
   userId: number
   username: string
-  email: string
+  email?: string | null
   avatar?: string | null
   nickname?: string | null
   bio?: string | null

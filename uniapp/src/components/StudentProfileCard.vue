@@ -4,9 +4,16 @@
       <view class="flex flex-row items-center justify-between gap-3">
         <view class="flex min-w-0 flex-1 flex-row items-center gap-3">
           <view
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-sand text-lg font-medium text-ink-charcoal"
+            class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-sand text-lg font-medium text-ink-charcoal"
           >
-            <text>{{ avatarInitial }}</text>
+            <image
+              v-if="showAvatarImage"
+              :src="avatarUrl"
+              mode="aspectFill"
+              class="h-full w-full"
+              @error="avatarLoadFailed = true"
+            />
+            <text v-else>{{ avatarInitial }}</text>
           </view>
           <view class="flex min-w-0 flex-1 flex-col gap-0.5">
             <text class="truncate text-lg font-medium text-ink">{{ displayName }}</text>
@@ -46,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppCard from '@/components/AppCard.vue'
 import AppTag from '@/components/AppTag.vue'
 
@@ -60,6 +67,7 @@ defineOptions({
 interface Props {
   displayName: string
   avatarInitial: string
+  avatarUrl?: string
   username?: string
   email?: string
   bio?: string | null
@@ -68,6 +76,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  avatarUrl: '',
   username: '',
   email: '',
   bio: null,
@@ -79,6 +88,16 @@ const emit = defineEmits<{
   retry: []
 }>()
 
+const avatarLoadFailed = ref(false)
+
+watch(
+  () => props.avatarUrl,
+  () => {
+    avatarLoadFailed.value = false
+  },
+)
+
+const showAvatarImage = computed(() => Boolean(props.avatarUrl) && !avatarLoadFailed.value)
 const hasBio = computed(() => typeof props.bio === 'string' && props.bio.trim().length > 0)
 const resolvedBio = computed(() =>
   hasBio.value ? (props.bio as string).trim() : '暂未填写个人简介，点击资料编辑补充',

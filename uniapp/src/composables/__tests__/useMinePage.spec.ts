@@ -541,6 +541,7 @@ describe('useMinePage', () => {
     const reqBeforeSync = uniMock.request.mock.calls.length
     authStore.setLoginUser({
       ...emojiUser,
+      avatar: '/api/files/avatars/u8_fresh.png',
       nickname: '林同学·已更新',
       email: 'updated@campus.edu',
       bio: '新简介',
@@ -551,6 +552,18 @@ describe('useMinePage', () => {
     expect(minePage.studentDisplayName.value).toBe('林同学·已更新')
     expect(minePage.studentEmail.value).toBe('updated@campus.edu')
     expect(minePage.studentBio.value).toBe('新简介')
+    expect(minePage.studentAvatarUrl.value).toBe('/api/files/avatars/u8_fresh.png')
+
+    authStore.setLoginUser({
+      ...emojiUser,
+      avatar: '/images/default-avatar.png',
+      nickname: '林同学·已更新',
+      email: null,
+    })
+    minePage.handleShow()
+    await flushMicrotasks()
+    expect(minePage.studentAvatarUrl.value).toBe('')
+    expect(minePage.studentEmail.value).toBe('')
 
     scope.stop()
   })

@@ -28,6 +28,7 @@
       <StudentProfileCard
         :display-name="studentDisplayName"
         :avatar-initial="avatarInitial"
+        :avatar-url="studentAvatarUrl"
         :username="studentUsername"
         :email="studentEmail"
         :bio="studentBio"
@@ -190,6 +191,7 @@ const {
   studentBio,
   studentDisplayName,
   avatarInitial,
+  studentAvatarUrl,
   totalNotesCount,
   totalViewsCount,
   handleShow,

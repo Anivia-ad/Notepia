@@ -11,6 +11,26 @@ export interface UniRequestMockOptions {
   complete?: (res: { errMsg: string }) => void
 }
 
+export interface UniLoginMockOptions {
+  provider?: string
+  timeout?: number
+  success?: (res: { code?: string; errMsg?: string }) => void
+  fail?: (err: { errMsg?: string }) => void
+  complete?: (res: { errMsg?: string }) => void
+}
+
+export interface UniUploadFileMockOptions {
+  url: string
+  filePath?: string
+  name?: string
+  header?: Record<string, string>
+  formData?: Record<string, unknown>
+  timeout?: number
+  success?: (res: { statusCode: number; data: string; errMsg?: string }) => void
+  fail?: (err: { errMsg?: string; code?: string; message?: string }) => void
+  complete?: (res: { errMsg?: string }) => void
+}
+
 export interface UniNavigateMockOptions {
   url: string
   success?: (res: { errMsg: string }) => void
@@ -95,6 +115,8 @@ export interface UniWindowInfoMockResult {
 export interface UniMockController {
   storage: Map<string, string>
   request: ReturnType<typeof vi.fn<(options: UniRequestMockOptions) => void>>
+  login: ReturnType<typeof vi.fn<(options: UniLoginMockOptions) => void>>
+  uploadFile: ReturnType<typeof vi.fn<(options: UniUploadFileMockOptions) => void>>
   getStorageSync: ReturnType<typeof vi.fn<(key: string) => string>>
   setStorageSync: ReturnType<typeof vi.fn<(key: string, data: string) => void>>
   removeStorageSync: ReturnType<typeof vi.fn<(key: string) => void>>
@@ -132,6 +154,8 @@ export function installUniMock(): UniMockController {
   const storage = new Map<string, string>()
 
   const request = vi.fn<(options: UniRequestMockOptions) => void>()
+  const login = vi.fn<(options: UniLoginMockOptions) => void>()
+  const uploadFile = vi.fn<(options: UniUploadFileMockOptions) => void>()
   const getStorageSync = vi.fn<(key: string) => string>((key: string) => storage.get(key) ?? '')
   const setStorageSync = vi.fn<(key: string, data: string) => void>((key: string, data: string) => {
     storage.set(key, String(data))
@@ -202,6 +226,8 @@ export function installUniMock(): UniMockController {
 
   const uniStub = {
     request,
+    login,
+    uploadFile,
     getStorageSync,
     setStorageSync,
     removeStorageSync,
@@ -234,6 +260,8 @@ export function installUniMock(): UniMockController {
   return {
     storage,
     request,
+    login,
+    uploadFile,
     getStorageSync,
     setStorageSync,
     removeStorageSync,
@@ -259,6 +287,8 @@ export function installUniMock(): UniMockController {
     reset() {
       storage.clear()
       request.mockReset()
+      login.mockReset()
+      uploadFile.mockReset()
       getStorageSync.mockClear()
       setStorageSync.mockClear()
       removeStorageSync.mockClear()

@@ -1,7 +1,9 @@
-import { getCurrentScope, onScopeDispose, reactive, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, reactive, ref } from 'vue'
 import { login, register, resetPassword } from '@/api/user'
+import { updateUserProfile, uploadUserAvatar } from '@/api/userSettings'
 import { useVerificationCode } from '@/composables/useVerificationCode'
 import { useAuthStore } from '@/stores/auth'
+import { useNoteFilterStore } from '@/stores/noteFilter'
 import type { LoginRequest, RegisterRequest, ResetPasswordRequest } from '@/types/user'
 import {
   DEFAULT_AUTH_REDIRECT,
@@ -12,6 +14,7 @@ import {
   resolveAuthRedirectOption,
   switchAuthPage,
 } from '@/utils/authRedirect'
+import { resolveAvatarUrl } from '@/utils/avatar'
 import {
   validateConfirmPassword,
   validateEmailAddress,
@@ -21,8 +24,16 @@ import {
   validateRegisterUsername,
   validateVerificationCode,
 } from '@/utils/validation'
+import {
+  miniappWechatLogin,
+  requestWechatLoginCode,
+  sanitizeWechatAuthError,
+  sanitizeWechatProfileSetupError,
+} from '../api/miniappAuth'
 
 export const POST_TOAST_NAVIGATION_DELAY_MS = 350
+export const WECHAT_SETUP_NICKNAME_MAX_LENGTH = 50
+export const WECHAT_NEW_USER_TOAST = '登录成功，可在「我的」完善昵称或绑定邮箱'
 
 function switchToHomeTab(): void {
   try {
@@ -139,6 +150,43 @@ function createAuthPageLifecycle() {
 
 export function useLoginPage() {
   const lifecycle = createAuthPageLifecycle()
+  const noteFilterStore = useNoteFilterStore()
+
+  const wechatLoading = ref(false)
+  const wechatError = ref('')
+  const isRedirectingAfterLogin = ref(false)
+
+  const wechatProfileSetupVisible = ref(false)
+  const wechatPendingRedirect = ref('')
+  const wechatSetupAvatarTempPath = ref('')
+  const wechatSetupNickname = ref('')
+  const wechatSetupSubmitting = ref(false)
+  const wechatSetupError = ref('')
+  const wechatNicknameReviewFailed = ref(false)
+
+  const isSubmitting = computed(
+    () => lifecycle.loading.value || wechatLoading.value || isRedirectingAfterLogin.value,
+  )
+
+  const wechatSetupAvatarPreviewUrl = computed(() => {
+    const raw =
+      wechatSetupAvatarTempPath.value.trim() || lifecycle.authStore.loginUser?.avatar || ''
+    return resolveAvatarUrl(raw)
+  })
+
+  const wechatSetupAvatarInitial = computed(() => {
+    const source = wechatSetupNickname.value.trim() || lifecycle.authStore.displayName.trim()
+    const first = Array.from(source)[0] ?? ''
+    return first ? first.toUpperCase() : '微'
+  })
+
+  const wechatSetupNicknameLength = computed(() => wechatSetupNickname.value.trim().length)
+  const isWechatSetupNicknameOverLimit = computed(
+    () => wechatSetupNicknameLength.value > WECHAT_SETUP_NICKNAME_MAX_LENGTH,
+  )
+  const hasSelectedWechatSetupAvatar = computed(
+    () => wechatSetupAvatarTempPath.value.trim().length > 0,
+  )
 
   const form = reactive<LoginRequest>({
     username: '',
@@ -153,6 +201,7 @@ export function useLoginPage() {
   function clearFieldError(field: 'username' | 'password'): void {
     errors[field] = ''
     lifecycle.submitError.value = ''
+    wechatError.value = ''
   }
 
   function validateUsernameField(): boolean {
@@ -168,9 +217,12 @@ export function useLoginPage() {
   }
 
   async function handleLogin(): Promise<boolean> {
-    if (lifecycle.loading.value || lifecycle.isDisposed()) {
+    if (isSubmitting.value || wechatProfileSetupVisible.value || lifecycle.isDisposed()) {
       return false
     }
+
+    wechatError.value = ''
+    lifecycle.submitError.value = ''
 
     const usernameValid = validateUsernameField()
     const passwordValid = validatePasswordField()
@@ -178,7 +230,6 @@ export function useLoginPage() {
       return false
     }
 
-    lifecycle.submitError.value = ''
     lifecycle.loading.value = true
     try {
       const loginUser = await login({
@@ -192,6 +243,7 @@ export function useLoginPage() {
       const finalRedirect =
         lifecycle.redirectTarget.value || lifecycle.authStore.consumePendingRedirect()
       lifecycle.authStore.clearPendingRedirect()
+      isRedirectingAfterLogin.value = true
       uni.showToast({
         title: '登录成功',
         icon: 'none',
@@ -215,29 +267,273 @@ export function useLoginPage() {
     }
   }
 
+  async function handleWechatLogin(): Promise<boolean> {
+    if (isSubmitting.value || wechatProfileSetupVisible.value || lifecycle.isDisposed()) {
+      return false
+    }
+
+    wechatError.value = ''
+    lifecycle.submitError.value = ''
+    errors.username = ''
+    errors.password = ''
+    wechatLoading.value = true
+
+    try {
+      const codeResult = await requestWechatLoginCode()
+      if (lifecycle.isDisposed()) {
+        return false
+      }
+
+      if (codeResult.status === 'cancelled') {
+        return false
+      }
+
+      if (codeResult.status === 'error') {
+        wechatError.value = sanitizeWechatAuthError(codeResult.message)
+        return false
+      }
+
+      const loginUser = await miniappWechatLogin(codeResult.code)
+      if (lifecycle.isDisposed()) {
+        return false
+      }
+
+      lifecycle.authStore.setLoginUser(loginUser)
+      const finalRedirect =
+        lifecycle.redirectTarget.value || lifecycle.authStore.consumePendingRedirect()
+      lifecycle.authStore.clearPendingRedirect()
+
+      if (loginUser.isNewUser === true) {
+        wechatPendingRedirect.value = finalRedirect
+        const existingNickname = loginUser.nickname?.trim() ?? ''
+        wechatSetupNickname.value =
+          existingNickname && existingNickname !== '微信用户' ? existingNickname : ''
+        wechatSetupAvatarTempPath.value = ''
+        wechatSetupError.value = ''
+        wechatNicknameReviewFailed.value = false
+        wechatProfileSetupVisible.value = true
+        return true
+      }
+
+      isRedirectingAfterLogin.value = true
+      uni.showToast({
+        title: '微信登录成功',
+        icon: 'none',
+        duration: 1500,
+      })
+      lifecycle.schedulePostToastNavigation(() => {
+        navigateAfterAuth(finalRedirect)
+      })
+      return true
+    } catch (error) {
+      if (!lifecycle.isDisposed()) {
+        wechatError.value = sanitizeWechatAuthError(error)
+      }
+      return false
+    } finally {
+      if (!lifecycle.isDisposed()) {
+        wechatLoading.value = false
+      }
+    }
+  }
+
+  function selectWechatSetupAvatar(filePath: string): void {
+    if (wechatSetupSubmitting.value || isRedirectingAfterLogin.value || lifecycle.isDisposed()) {
+      return
+    }
+    const trimmed = typeof filePath === 'string' ? filePath.trim() : ''
+    if (!trimmed) {
+      return
+    }
+    wechatSetupAvatarTempPath.value = trimmed
+    wechatSetupError.value = ''
+  }
+
+  function updateWechatSetupNickname(value: string): void {
+    if (wechatSetupSubmitting.value || isRedirectingAfterLogin.value || lifecycle.isDisposed()) {
+      return
+    }
+    wechatSetupNickname.value = value
+    wechatNicknameReviewFailed.value = false
+    wechatSetupError.value = ''
+  }
+
+  function handleWechatNicknameReview(passed: boolean): void {
+    wechatNicknameReviewFailed.value = !passed
+    if (!passed) {
+      wechatSetupError.value = '该微信昵称暂未通过安全校验，请修改后重试'
+    } else if (wechatSetupError.value === '该微信昵称暂未通过安全校验，请修改后重试') {
+      wechatSetupError.value = ''
+    }
+  }
+
+  function finishSetupNavigation(toastTitle: string, duration = 1500): void {
+    const finalRedirect = wechatPendingRedirect.value
+    isRedirectingAfterLogin.value = true
+    uni.showToast({
+      title: toastTitle,
+      icon: 'none',
+      duration,
+    })
+    lifecycle.schedulePostToastNavigation(() => {
+      navigateAfterAuth(finalRedirect)
+    })
+  }
+
+  async function handleSubmitWechatProfileSetup(): Promise<boolean> {
+    if (
+      !wechatProfileSetupVisible.value ||
+      wechatSetupSubmitting.value ||
+      isRedirectingAfterLogin.value ||
+      lifecycle.isDisposed()
+    ) {
+      return false
+    }
+
+    if (wechatNicknameReviewFailed.value) {
+      wechatSetupError.value = '该微信昵称暂未通过安全校验，请修改后重试'
+      return false
+    }
+
+    const trimmedNickname = wechatSetupNickname.value.trim()
+    if (trimmedNickname.length > WECHAT_SETUP_NICKNAME_MAX_LENGTH) {
+      wechatSetupError.value = `昵称长度不能超过 ${WECHAT_SETUP_NICKNAME_MAX_LENGTH} 个字符`
+      return false
+    }
+
+    const avatarTempPath = wechatSetupAvatarTempPath.value.trim()
+    const hasAvatar = avatarTempPath.length > 0
+    const hasNickname = trimmedNickname.length > 0
+
+    if (!hasAvatar && !hasNickname) {
+      finishSetupNavigation(WECHAT_NEW_USER_TOAST, 2200)
+      return true
+    }
+
+    wechatSetupSubmitting.value = true
+    wechatSetupError.value = ''
+
+    try {
+      let currentUser = lifecycle.authStore.loginUser
+
+      if (hasAvatar) {
+        const uploadResult = await uploadUserAvatar(avatarTempPath, { silentError: true })
+        if (lifecycle.isDisposed()) {
+          return false
+        }
+        wechatSetupAvatarTempPath.value = ''
+        if (currentUser) {
+          currentUser = {
+            ...currentUser,
+            avatar: uploadResult.avatar,
+          }
+          lifecycle.authStore.setLoginUser(currentUser)
+        }
+        noteFilterStore.markNotesDirty()
+      }
+
+      if (hasNickname) {
+        await updateUserProfile({ nickname: trimmedNickname }, { silentError: true })
+        if (lifecycle.isDisposed()) {
+          return false
+        }
+        if (currentUser) {
+          currentUser = {
+            ...currentUser,
+            nickname: trimmedNickname,
+          }
+          lifecycle.authStore.setLoginUser(currentUser)
+        }
+        noteFilterStore.markNotesDirty()
+      }
+
+      finishSetupNavigation('资料已同步', 1500)
+      return true
+    } catch (error) {
+      if (!lifecycle.isDisposed()) {
+        wechatSetupError.value = sanitizeWechatProfileSetupError(error)
+      }
+      return false
+    } finally {
+      if (!lifecycle.isDisposed()) {
+        wechatSetupSubmitting.value = false
+      }
+    }
+  }
+
+  function handleSkipWechatProfileSetup(): void {
+    if (
+      !wechatProfileSetupVisible.value ||
+      wechatSetupSubmitting.value ||
+      isRedirectingAfterLogin.value ||
+      lifecycle.isDisposed()
+    ) {
+      return
+    }
+    finishSetupNavigation(WECHAT_NEW_USER_TOAST, 2200)
+  }
+
   function goToRegister(): void {
+    if (isSubmitting.value || wechatSetupSubmitting.value) {
+      return
+    }
     lifecycle.navigateToAuthSibling(REGISTER_PAGE_URL)
   }
 
   function goToResetPassword(): void {
+    if (isSubmitting.value || wechatSetupSubmitting.value) {
+      return
+    }
     lifecycle.navigateToAuthSibling(RESET_PASSWORD_PAGE_URL)
+  }
+
+  function handleBackHome(): void {
+    if (isSubmitting.value || wechatSetupSubmitting.value) {
+      return
+    }
+    lifecycle.handleBackHome()
+  }
+
+  function handleUnload(): void {
+    wechatLoading.value = false
+    wechatSetupSubmitting.value = false
+    isRedirectingAfterLogin.value = false
+    lifecycle.handleUnload()
   }
 
   return {
     loading: lifecycle.loading,
+    wechatLoading,
+    isSubmitting,
     redirectTarget: lifecycle.redirectTarget,
     submitError: lifecycle.submitError,
+    wechatError,
+    wechatProfileSetupVisible,
+    wechatSetupAvatarPreviewUrl,
+    wechatSetupAvatarInitial,
+    hasSelectedWechatSetupAvatar,
+    wechatSetupNickname,
+    wechatSetupNicknameLength,
+    isWechatSetupNicknameOverLimit,
+    wechatSetupSubmitting,
+    wechatSetupError,
     form,
     errors,
     handleLoad: lifecycle.handleLoad,
-    handleUnload: lifecycle.handleUnload,
+    handleUnload,
     clearFieldError,
     validateUsernameField,
     validatePasswordField,
     handleLogin,
+    handleWechatLogin,
+    selectWechatSetupAvatar,
+    updateWechatSetupNickname,
+    handleWechatNicknameReview,
+    handleSubmitWechatProfileSetup,
+    handleSkipWechatProfileSetup,
     goToRegister,
     goToResetPassword,
-    handleBackHome: lifecycle.handleBackHome,
+    handleBackHome,
   }
 }
 

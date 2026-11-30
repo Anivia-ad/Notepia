@@ -5,6 +5,8 @@ import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
   clearAccountLocalState,
+  getStoredUser,
+  isValidLoginUser,
   saveAuthSession,
 } from '@/utils/auth'
 
@@ -58,5 +60,26 @@ describe('auth utils clearAccountLocalState', () => {
     expect(uniMock.storage.has(AUTH_USER_KEY)).toBe(false)
     expect(uniMock.storage.has('notepia:draft:note:create:9')).toBe(false)
     expect(uniMock.storage.has('notepia:draft:note:create:guest')).toBe(false)
+  })
+
+  it('accepts and preserves OAuth users with null, undefined, or empty email', () => {
+    const nullEmailUser: LoginUser = { ...sampleUser, email: null }
+    const undefinedEmailUser: LoginUser = {
+      token: 'jwt-linxi',
+      userId: 11,
+      username: 'wxma_noemail',
+      role: 0,
+    }
+    const emptyEmailUser: LoginUser = { ...sampleUser, email: '' }
+
+    expect(isValidLoginUser(nullEmailUser)).toBe(true)
+    expect(isValidLoginUser(undefinedEmailUser)).toBe(true)
+    expect(isValidLoginUser(emptyEmailUser)).toBe(true)
+
+    saveAuthSession(nullEmailUser)
+    expect(getStoredUser()).toEqual(nullEmailUser)
+
+    saveAuthSession(undefinedEmailUser)
+    expect(getStoredUser()).toEqual(undefinedEmailUser)
   })
 })

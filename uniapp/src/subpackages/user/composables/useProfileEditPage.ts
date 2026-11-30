@@ -1,9 +1,10 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref } from 'vue'
 import { getUserProfile } from '@/api/user'
-import { updateUserProfile } from '@/api/userSettings'
+import { updateUserProfile, uploadUserAvatar } from '@/api/userSettings'
 import { useAuthStore } from '@/stores/auth'
 import { useNoteFilterStore } from '@/stores/noteFilter'
 import { LOGIN_PAGE_URL, buildAuthPageUrl } from '@/utils/authRedirect'
+import { resolveAvatarUrl } from '@/utils/avatar'
 import {
   BIO_MAX_LENGTH,
   NICKNAME_MAX_LENGTH,
@@ -17,6 +18,7 @@ import {
 
 export const PROFILE_EDIT_PAGE_URL = '/subpackages/user/profile-edit'
 const MINE_TAB_URL = '/pages/mine/index'
+const NICKNAME_REVIEW_ERROR = '该微信昵称暂未通过安全校验，请修改后重试'
 
 interface SessionSnapshot {
   token: string
@@ -35,6 +37,9 @@ export function useProfileEditPage() {
 
   const username = ref('')
   const email = ref('')
+  const savedAvatarRaw = ref<string | null>(null)
+  const pendingAvatarTempPath = ref('')
+  const nicknameReviewFailed = ref(false)
 
   const form = reactive<ProfileFormSnapshot>({
     nickname: '',
@@ -64,7 +69,23 @@ export function useProfileEditPage() {
   const bioLength = computed(() => getTrimmedLength(form.bio))
   const isNicknameOverLimit = computed(() => nicknameLength.value > NICKNAME_MAX_LENGTH)
   const isBioOverLimit = computed(() => bioLength.value > BIO_MAX_LENGTH)
-  const isDirty = computed(() => isProfileFormDirty(form, initialSnapshot.value))
+  const hasPendingAvatar = computed(() => pendingAvatarTempPath.value.trim().length > 0)
+  const avatarPreviewUrl = computed(() =>
+    resolveAvatarUrl(
+      pendingAvatarTempPath.value.trim() ||
+        savedAvatarRaw.value ||
+        authStore.loginUser?.avatar ||
+        null,
+    ),
+  )
+  const avatarInitial = computed(() => {
+    const source = form.nickname.trim() || username.value.trim()
+    const first = Array.from(source)[0] ?? ''
+    return first ? first.toUpperCase() : '学'
+  })
+  const isDirty = computed(
+    () => hasPendingAvatar.value || isProfileFormDirty(form, initialSnapshot.value),
+  )
 
   function getSessionSnapshot(): SessionSnapshot | null {
     if (!authStore.isLoggedIn) {
@@ -96,6 +117,9 @@ export function useProfileEditPage() {
     submitError.value = ''
     username.value = ''
     email.value = ''
+    savedAvatarRaw.value = null
+    pendingAvatarTempPath.value = ''
+    nicknameReviewFailed.value = false
     form.nickname = ''
     form.bio = ''
     fieldErrors.nickname = ''
@@ -151,6 +175,9 @@ export function useProfileEditPage() {
       loadedRole = profile.role
       username.value = profile.username
       email.value = safeEmail
+      savedAvatarRaw.value = profile.avatar ?? authStore.loginUser?.avatar ?? null
+      pendingAvatarTempPath.value = ''
+      nicknameReviewFailed.value = false
       form.nickname = profile.nickname ?? ''
       form.bio = profile.bio ?? ''
       initialSnapshot.value = {
@@ -205,6 +232,7 @@ export function useProfileEditPage() {
     if (authStore.loginUser) {
       username.value = authStore.loginUser.username
       email.value = authStore.loginUser.email ?? ''
+      savedAvatarRaw.value = authStore.loginUser.avatar ?? null
     }
     void loadProfile()
   }
@@ -278,13 +306,35 @@ export function useProfileEditPage() {
     void loadProfile()
   }
 
+  function selectAvatar(filePath: string): void {
+    if (disposed || loading.value || submitting.value) {
+      return
+    }
+    const trimmed = typeof filePath === 'string' ? filePath.trim() : ''
+    if (!trimmed) {
+      return
+    }
+    pendingAvatarTempPath.value = trimmed
+    submitError.value = ''
+  }
+
   function updateNickname(value: string): void {
     if (submitting.value) {
       return
     }
     form.nickname = value
+    nicknameReviewFailed.value = false
     fieldErrors.nickname = ''
     submitError.value = ''
+  }
+
+  function handleNicknameReview(passed: boolean): void {
+    nicknameReviewFailed.value = !passed
+    if (!passed) {
+      fieldErrors.nickname = NICKNAME_REVIEW_ERROR
+    } else if (fieldErrors.nickname === NICKNAME_REVIEW_ERROR) {
+      fieldErrors.nickname = ''
+    }
   }
 
   function updateBio(value: string): void {
@@ -297,6 +347,11 @@ export function useProfileEditPage() {
   }
 
   function validateForm(): boolean {
+    if (nicknameReviewFailed.value) {
+      fieldErrors.nickname = NICKNAME_REVIEW_ERROR
+      uni.showToast({ title: NICKNAME_REVIEW_ERROR, icon: 'none' })
+      return false
+    }
     const nicknameError = validateNickname(form.nickname)
     const bioError = validateBio(form.bio)
     fieldErrors.nickname = nicknameError ?? ''
@@ -307,6 +362,29 @@ export function useProfileEditPage() {
       return false
     }
     return true
+  }
+
+  function syncSessionUser(
+    avatarValue: string | null,
+    nicknameValue: string | null,
+    bioValue: string | null,
+  ): void {
+    const token = authStore.token.trim()
+    if (!token) {
+      return
+    }
+    const existingUser = authStore.loginUser
+    const resolvedUserId = existingUser?.userId ?? loadedUserId ?? 0
+    authStore.setLoginUser({
+      token,
+      userId: resolvedUserId,
+      username: existingUser?.username || username.value,
+      email: existingUser?.email || email.value,
+      avatar: avatarValue,
+      nickname: nicknameValue,
+      bio: bioValue,
+      role: existingUser?.role ?? loadedRole,
+    })
   }
 
   async function handleSubmit(): Promise<boolean> {
@@ -331,52 +409,64 @@ export function useProfileEditPage() {
     submitting.value = true
     submitError.value = ''
 
+    const avatarTempPath = pendingAvatarTempPath.value.trim()
+    const hasAvatarUpload = avatarTempPath.length > 0
     const trimmedNickname = form.nickname.trim()
     const trimmedBio = form.bio.trim()
+    const hasProfileTextChanged = isProfileFormDirty(form, initialSnapshot.value)
 
     try {
-      await updateUserProfile(
-        {
+      let latestAvatar = savedAvatarRaw.value ?? authStore.loginUser?.avatar ?? null
+
+      if (hasAvatarUpload) {
+        const uploaded = await uploadUserAvatar(avatarTempPath, { silentError: true })
+        if (
+          disposed ||
+          reqSeq !== submitSeq ||
+          !isSameSession(sessionAtStart, getSessionSnapshot())
+        ) {
+          return false
+        }
+        latestAvatar = uploaded.avatar
+        savedAvatarRaw.value = uploaded.avatar
+        pendingAvatarTempPath.value = ''
+        syncSessionUser(
+          uploaded.avatar,
+          authStore.loginUser?.nickname ?? (initialSnapshot.value.nickname.trim() || null),
+          authStore.loginUser?.bio ?? (initialSnapshot.value.bio.trim() || null),
+        )
+        noteFilterStore.markNotesDirty()
+      }
+
+      if (hasProfileTextChanged || !hasAvatarUpload) {
+        await updateUserProfile(
+          {
+            nickname: trimmedNickname,
+            bio: trimmedBio,
+          },
+          { silentError: true },
+        )
+
+        if (
+          disposed ||
+          reqSeq !== submitSeq ||
+          !isSameSession(sessionAtStart, getSessionSnapshot())
+        ) {
+          return false
+        }
+
+        syncSessionUser(latestAvatar, trimmedNickname || null, trimmedBio || null)
+        form.nickname = trimmedNickname
+        form.bio = trimmedBio
+        initialSnapshot.value = {
           nickname: trimmedNickname,
           bio: trimmedBio,
-        },
-        { silentError: true },
-      )
-
-      if (
-        disposed ||
-        reqSeq !== submitSeq ||
-        !isSameSession(sessionAtStart, getSessionSnapshot())
-      ) {
-        return false
+        }
+        noteFilterStore.markNotesDirty()
       }
-
-      const token = authStore.token.trim()
-      if (token) {
-        const existingUser = authStore.loginUser
-        const resolvedUserId = existingUser?.userId ?? loadedUserId ?? 0
-        authStore.setLoginUser({
-          token,
-          userId: resolvedUserId,
-          username: existingUser?.username || username.value,
-          email: existingUser?.email || email.value,
-          avatar: existingUser?.avatar ?? null,
-          nickname: trimmedNickname || null,
-          bio: trimmedBio || null,
-          role: existingUser?.role ?? loadedRole,
-        })
-      }
-
-      form.nickname = trimmedNickname
-      form.bio = trimmedBio
-      initialSnapshot.value = {
-        nickname: trimmedNickname,
-        bio: trimmedBio,
-      }
-      noteFilterStore.markNotesDirty()
 
       uni.showToast({
-        title: '个人资料已更新',
+        title: hasAvatarUpload && !hasProfileTextChanged ? '头像已更新' : '个人资料已更新',
         icon: 'none',
       })
       navigateBackToMine()
@@ -471,6 +561,9 @@ export function useProfileEditPage() {
     submitError,
     username,
     email,
+    avatarPreviewUrl,
+    avatarInitial,
+    hasPendingAvatar,
     form,
     fieldErrors,
     nicknameLength,
@@ -484,7 +577,9 @@ export function useProfileEditPage() {
     handleRequestLogin,
     handleRetryLoad,
     handleGoBack: navigateBackToMine,
+    selectAvatar,
     updateNickname,
+    handleNicknameReview,
     updateBio,
     handleSubmit,
     handleCancel,

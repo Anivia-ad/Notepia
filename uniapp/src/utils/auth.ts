@@ -17,7 +17,9 @@ export function isValidLoginUser(value: unknown): value is LoginUser {
     typeof candidate.userId === 'number' &&
     Number.isFinite(candidate.userId) &&
     typeof candidate.username === 'string' &&
-    typeof candidate.email === 'string' &&
+    (candidate.email === undefined ||
+      candidate.email === null ||
+      typeof candidate.email === 'string') &&
     typeof candidate.role === 'number' &&
     Number.isFinite(candidate.role)
   )
