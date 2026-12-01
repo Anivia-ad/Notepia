@@ -3,6 +3,11 @@ import type { NoteSearchItem } from '@/types/note'
 const SNIPPET_PREFIX_LENGTH = 24
 const SNIPPET_LENGTH = 76
 
+export interface SearchHighlightSegment {
+  text: string
+  matched: boolean
+}
+
 export function buildNoteSearchSnippet(note: NoteSearchItem, keyword: string) {
   const normalizedKeyword = keyword.trim().toLowerCase()
   const contentText = normalizeMarkdownText(note.content)
@@ -38,4 +43,33 @@ export function excerptText(plainText: string, matchStart: number) {
   return `${start > 0 ? '...' : ''}${snippet}${
     start + SNIPPET_LENGTH < plainText.length ? '...' : ''
   }`
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function splitSearchHighlightSegments(
+  text: string,
+  keyword: string,
+): SearchHighlightSegment[] {
+  if (!text) {
+    return []
+  }
+
+  const trimmedKeyword = keyword.trim()
+  if (!trimmedKeyword) {
+    return [{ text, matched: false }]
+  }
+
+  const lowerKeyword = trimmedKeyword.toLowerCase()
+  const matcher = new RegExp(`(${escapeRegExp(trimmedKeyword)})`, 'gi')
+
+  return text
+    .split(matcher)
+    .filter((segment) => segment.length > 0)
+    .map((segment) => ({
+      text: segment,
+      matched: segment.toLowerCase() === lowerKeyword,
+    }))
 }
