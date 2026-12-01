@@ -63,6 +63,12 @@ onMounted(() => {
         <p class="course-department">{{ course.department }}</p>
       </RouterLink>
     </section>
+
+    <footer class="course-footer">
+      <span class="course-footer-brand">Notepia · 码头牛批小组</span>
+      <span class="course-footer-sep" aria-hidden="true">|</span>
+      <RouterLink class="course-about-link" to="/about">关于</RouterLink>
+    </footer>
   </main>
 </template>
 
@@ -155,6 +161,41 @@ onMounted(() => {
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: break-word;
+}
+
+.course-footer {
+  margin-top: 40px;
+  padding: 18px 64px calc(8px + env(safe-area-inset-bottom)) 0;
+  border-top: 1px solid var(--app-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.course-footer-sep {
+  color: var(--app-border);
+}
+
+.course-about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--app-brand);
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.course-about-link:hover {
+  background: var(--app-brand-soft);
+  color: var(--app-brand-hover);
 }
 
 @media (max-width: 767px) {

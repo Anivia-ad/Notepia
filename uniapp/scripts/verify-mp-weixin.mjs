@@ -26,6 +26,7 @@ const requiredOutputs = [
   'subpackages/user/profile-edit.wxml',
   'subpackages/user/security.wxml',
   'subpackages/user/stats.wxml',
+  'subpackages/user/about.wxml',
   ...discoveryFiles,
 ]
 

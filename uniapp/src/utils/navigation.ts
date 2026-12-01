@@ -1,5 +1,6 @@
 export const NOTE_DETAIL_PAGE_URL = '/subpackages/note/detail'
 export const NOTE_EDITOR_PAGE_URL = '/subpackages/note/editor'
+export const ABOUT_PAGE_URL = '/subpackages/user/about'
 export const NOTES_TAB_URL = '/pages/notes/index'
 export const NAVIGATE_LOCK_FALLBACK_MS = 1000
 
@@ -108,6 +109,10 @@ export function navigateToNoteEditor(options?: {
   }
 
   return navigateWithDetailLock(buildNoteEditorUrl(options), '暂时无法打开笔记编辑页，请稍后重试')
+}
+
+export function navigateToAbout(): boolean {
+  return navigateWithDetailLock(ABOUT_PAGE_URL, '暂时无法打开关于页面，请稍后重试')
 }
 
 export function switchToNotesTab(options?: { onFail?: () => void }): boolean {

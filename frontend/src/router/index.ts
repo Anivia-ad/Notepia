@@ -117,6 +117,14 @@ const router = createRouter({
       component: () => import('@/views/notes/NoteListView.vue'),
     },
     {
+      path: '/about',
+      name: 'about',
+      component: () => import('@/views/about/AboutView.vue'),
+      meta: {
+        title: '关于我们',
+      },
+    },
+    {
       path: '/ai-chat',
       name: 'aiChatEntry',
       component: () => import('@/views/notes/NoteToolEntryView.vue'),
