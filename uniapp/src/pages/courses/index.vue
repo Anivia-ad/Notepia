@@ -107,6 +107,14 @@
           />
         </view>
       </template>
+
+      <view
+        class="mt-2 flex min-h-[72rpx] flex-row items-center justify-center gap-1.5 border-t border-line pt-3 text-xs text-subtle active:opacity-80"
+        @tap="handleOpenAbout"
+      >
+        <text>Notepia · 码头牛批小组</text>
+        <text class="font-medium text-brand">关于</text>
+      </view>
     </view>
   </view>
 </template>
@@ -118,6 +126,7 @@ import AppEmptyState from '@/components/AppEmptyState.vue'
 import CourseCard from '@/components/CourseCard.vue'
 import CourseDeptFilterBar from '@/components/CourseDeptFilterBar.vue'
 import { useCoursesPage } from '@/composables/useCoursesPage'
+import { navigateToAbout } from '@/utils/navigation'
 
 const SKELETON_COUNT = 6
 
@@ -158,6 +167,10 @@ const contextSummary = computed(() => {
   }
   return `全部院系 · 共 ${totalCourseCount.value} 门课程，点选进入对应笔记`
 })
+
+function handleOpenAbout(): void {
+  navigateToAbout()
+}
 
 onLoad(() => {
   void loadCourses()

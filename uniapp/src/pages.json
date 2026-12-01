@@ -95,6 +95,13 @@
             "navigationBarTitleText": "课程统计",
             "enablePullDownRefresh": false
           }
+        },
+        {
+          "path": "about",
+          "style": {
+            "navigationBarTitleText": "关于我们",
+            "enablePullDownRefresh": false
+          }
         }
       ]
     }
