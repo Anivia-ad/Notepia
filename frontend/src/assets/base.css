@@ -1,142 +1,193 @@
-/* color palette from <https://github.com/vuejs/theme> */
 :root {
-  --vt-c-white: #ffffff;
-  --vt-c-white-soft: #f8f8f8;
-  --vt-c-white-mute: #f2f2f2;
+  color-scheme: light dark;
 
-  --vt-c-black: #181818;
-  --vt-c-black-soft: #222222;
-  --vt-c-black-mute: #282828;
+  --font-sans: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --vt-c-indigo: #2c3e50;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --vt-c-divider-light-1: rgba(60, 60, 60, 0.29);
-  --vt-c-divider-light-2: rgba(60, 60, 60, 0.12);
-  --vt-c-divider-dark-1: rgba(84, 84, 84, 0.65);
-  --vt-c-divider-dark-2: rgba(84, 84, 84, 0.48);
-
-  --vt-c-text-light-1: var(--vt-c-indigo);
-  --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
-  --vt-c-text-dark-1: var(--vt-c-white);
-  --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
-}
-
-:root {
-  color-scheme: light;
+  /* Light Palette — Cool Paper Light + Slate Teal */
   --app-bg: #f5f7f9;
   --app-surface: #ffffff;
-  --app-surface-soft: #fbfcfd;
-  --app-surface-elevated: rgba(255, 255, 255, 0.82);
-  --app-accent: #2f6f73;
-  --app-accent-strong: #255b5e;
-  --app-accent-soft: #eef4f1;
+  --app-surface-soft: #f8fafb;
+  --app-surface-elevated: rgba(255, 255, 255, 0.88);
+  --app-brand: #2f6f73;
+  --app-brand-hover: #255b5e;
+  --app-brand-active: #1e4b4e;
+  --app-brand-fill: #2f6f73;
+  --app-brand-soft: #eaf3f2;
+  --app-on-brand: #ffffff;
+
+  /* Compatibility Semantic Aliases */
+  --app-accent: var(--app-brand);
+  --app-accent-strong: var(--app-brand-hover);
+  --app-accent-soft: var(--app-brand-soft);
+  --app-on-accent: var(--app-on-brand);
+
   --app-heading: #172026;
   --app-text: #26343c;
-  --app-muted: #66717d;
-  --app-subtle: #5f6b76;
+  --app-subtle: #4c5b66;
+  --app-muted: #596672;
   --app-border: #d9e1e8;
-  --app-border-soft: #edf1f5;
+  --app-border-soft: #e9eef2;
+
   --app-danger: #b42318;
-  --app-on-accent: #ffffff;
-  --app-shadow-soft: 18px 20px 38px rgba(33, 48, 58, 0.08);
-  --app-backdrop-blur: 20px;
+  --app-danger-soft: #fef3f2;
+  --app-warning: #b45309;
+  --app-warning-soft: #fef7ec;
+  --app-success: #1f7a4c;
+  --app-success-soft: #eef8f2;
+  --app-focus: #2f6f73;
+  --app-scrim: rgba(23, 32, 38, 0.42);
+
+  --chart-primary: #2f6f73;
+  --chart-secondary: #4c8c78;
+  --chart-tertiary: #c48a3a;
+
+  --app-shadow-popover: 0 12px 28px rgba(23, 32, 38, 0.1);
+  --app-shadow-soft: 0 12px 28px rgba(23, 32, 38, 0.08);
+  --app-backdrop-blur: 16px;
 
   --color-background: var(--app-bg);
   --color-background-soft: var(--app-surface);
   --color-background-mute: var(--app-surface-soft);
-
   --color-border: var(--app-border);
-  --color-border-hover: var(--app-accent);
-
+  --color-border-hover: var(--app-brand);
   --color-heading: var(--app-heading);
   --color-text: var(--app-text);
 
-  --section-gap: 160px;
-}
-
-html[data-theme='dark'] {
-  color-scheme: dark;
-  --app-bg: #1c1c1e;
-  --app-surface: rgba(44, 44, 46, 0.82);
-  --app-surface-soft: rgba(58, 58, 60, 0.72);
-  --app-surface-elevated: rgba(44, 44, 46, 0.72);
-  --app-accent: #0a84ff;
-  --app-accent-strong: #64d2ff;
-  --app-accent-soft: rgba(10, 132, 255, 0.18);
-  --app-heading: #f5f5f7;
-  --app-text: rgba(235, 235, 245, 0.86);
-  --app-muted: rgba(235, 235, 245, 0.58);
-  --app-subtle: rgba(235, 235, 245, 0.72);
-  --app-border: rgba(255, 255, 255, 0.14);
-  --app-border-soft: rgba(255, 255, 255, 0.08);
-  --app-danger: #ff453a;
-  --app-on-accent: #ffffff;
-  --app-shadow-soft: 0 28px 70px rgba(0, 0, 0, 0.38);
-  --app-backdrop-blur: 30px;
-
-  --color-background: var(--app-bg);
-  --color-background-soft: var(--app-surface);
-  --color-background-mute: var(--app-surface-soft);
-
-  --color-border: var(--app-border);
-  --color-border-hover: var(--app-accent);
-
-  --color-heading: var(--app-heading);
-  --color-text: var(--app-text);
-
-  --el-bg-color: rgba(44, 44, 46, 0.92);
+  /* Element Plus Override Delta (Light) */
+  --el-font-family: var(--font-sans);
+  --el-border-radius-base: var(--radius-md);
+  --el-border-radius-small: var(--radius-sm);
+  --el-color-primary: #2f6f73;
+  --el-color-primary-light-3: #4f8c90;
+  --el-color-primary-light-5: #77a8ab;
+  --el-color-primary-light-7: #a4c7c9;
+  --el-color-primary-light-8: #c6dcdd;
+  --el-color-primary-light-9: #eaf3f2;
+  --el-color-primary-dark-2: #255b5e;
+  --el-color-success: #1f7a4c;
+  --el-color-warning: #b45309;
+  --el-color-danger: #b42318;
+  --el-bg-color: var(--app-surface);
   --el-bg-color-page: var(--app-bg);
-  --el-bg-color-overlay: rgba(44, 44, 46, 0.96);
+  --el-bg-color-overlay: var(--app-surface);
   --el-fill-color-blank: var(--app-surface);
   --el-fill-color-light: var(--app-surface-soft);
-  --el-fill-color-lighter: rgba(72, 72, 74, 0.78);
-  --el-fill-color-dark: rgba(28, 28, 30, 0.92);
+  --el-fill-color-lighter: #f2f5f8;
   --el-text-color-primary: var(--app-heading);
   --el-text-color-regular: var(--app-text);
   --el-text-color-secondary: var(--app-subtle);
   --el-text-color-placeholder: var(--app-muted);
   --el-border-color: var(--app-border);
   --el-border-color-light: var(--app-border-soft);
-  --el-border-color-lighter: rgba(255, 255, 255, 0.07);
-  --el-mask-color: rgba(0, 0, 0, 0.52);
-  --el-box-shadow-light: 0 18px 54px rgba(0, 0, 0, 0.34);
-  --el-color-primary: var(--app-accent);
-  --el-color-primary-light-3: #409cff;
-  --el-color-primary-light-5: #64d2ff;
-  --el-color-primary-dark-2: #0057d9;
+  --el-border-color-lighter: var(--app-border-soft);
+
+  accent-color: var(--app-brand);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+html.dark,
+html[data-theme='dark'] {
+  /* Dark Palette — Slate-Teal Dark */
+  --app-bg: #12171a;
+  --app-surface: #1a2126;
+  --app-surface-soft: #222b31;
+  --app-surface-elevated: rgba(26, 33, 38, 0.88);
+  --app-brand: #52b2b8;
+  --app-brand-hover: #6ac5cb;
+  --app-brand-active: #429aa0;
+  --app-brand-fill: #2c767b;
+  --app-brand-soft: rgba(82, 178, 184, 0.16);
+  --app-on-brand: #ffffff;
+
+  --app-heading: #eef3f6;
+  --app-text: #d4dee4;
+  --app-subtle: #a3b3bd;
+  --app-muted: #8b9ca7;
+  --app-border: #2c373f;
+  --app-border-soft: #232d34;
+
+  --app-danger: #f0756e;
+  --app-danger-soft: rgba(240, 117, 110, 0.14);
+  --app-warning: #e5a84b;
+  --app-warning-soft: rgba(229, 168, 75, 0.14);
+  --app-success: #52be87;
+  --app-success-soft: rgba(82, 190, 135, 0.14);
+  --app-focus: #52b2b8;
+  --app-scrim: rgba(0, 0, 0, 0.62);
+
+  --chart-primary: #52b2b8;
+  --chart-secondary: #52be87;
+  --chart-tertiary: #e5a84b;
+
+  --app-shadow-popover: 0 14px 32px rgba(0, 0, 0, 0.42);
+  --app-shadow-soft: 0 14px 32px rgba(0, 0, 0, 0.32);
+  --app-backdrop-blur: 16px;
+
+  /* Element Plus Override Delta (Dark) */
+  --el-color-primary: #2c767b;
+  --el-color-primary-light-3: #52b2b8;
+  --el-color-primary-light-5: #3f8f95;
+  --el-color-primary-light-7: #2c5b60;
+  --el-color-primary-light-8: #244549;
+  --el-color-primary-light-9: rgba(82, 178, 184, 0.16);
+  --el-color-primary-dark-2: #225e62;
+  --el-color-success: #52be87;
+  --el-color-warning: #e5a84b;
+  --el-color-danger: #f0756e;
+  --el-color-danger-light-5: rgba(240, 117, 110, 0.45);
+  --el-color-danger-light-9: rgba(240, 117, 110, 0.14);
+  --el-bg-color: var(--app-surface);
+  --el-bg-color-page: var(--app-bg);
+  --el-bg-color-overlay: var(--app-surface);
+  --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-soft);
+  --el-fill-color-lighter: #283239;
+  --el-fill-color-dark: #161c20;
+  --el-text-color-primary: var(--app-heading);
+  --el-text-color-regular: var(--app-text);
+  --el-text-color-secondary: var(--app-subtle);
+  --el-text-color-placeholder: var(--app-muted);
+  --el-border-color: var(--app-border);
+  --el-border-color-light: var(--app-border-soft);
+  --el-border-color-lighter: var(--app-border-soft);
+  --el-mask-color: rgba(18, 23, 26, 0.72);
+  --el-box-shadow-light: var(--app-shadow-popover);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  margin: 0;
-  font-weight: normal;
 }
 
+html,
 body {
-  min-height: 100vh;
-  color: var(--color-text);
-  background: var(--color-background);
-  transition:
-    color 0.5s,
-    background-color 0.5s;
-  line-height: 1.6;
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--font-sans);
   font-size: 15px;
+  line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition:
+    color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
 }

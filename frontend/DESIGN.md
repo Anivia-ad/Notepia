@@ -1,3 +1,7 @@
+> [!NOTE]
+> **作用域边界说明**：本文件保留在历史路径仅专供微信小程序端（`uniapp/`）沿用暖羊皮纸（`#f5f4ed`）+ 陶土红（`#c96442`）视觉体系。
+> Web 端（`frontend/`，浅冷纸面 `#f5f7f9` + 青绿色 `#2f6f73`）的权威视觉与交互契约请见 [Web DESIGN.md](../_bmad-output/planning-artifacts/ux-designs/ux-notepia-web-2026-12-01/DESIGN.md) 与 [Web EXPERIENCE.md](../_bmad-output/planning-artifacts/ux-designs/ux-notepia-web-2026-12-01/EXPERIENCE.md)。
+
 # Design System Inspired by Claude (Anthropic)
 
 ## 1. Visual Theme & Atmosphere
