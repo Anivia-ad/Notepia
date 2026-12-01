@@ -46,9 +46,9 @@ watch(
   <section ref="messageListRef" class="ai-message-list" aria-label="AI会话消息">
     <el-skeleton v-if="loading" :rows="5" animated />
 
-    <el-empty v-else-if="!activeSessionId" description="新建会话后开始提问" :image-size="88" />
+    <el-empty v-else-if="!activeSessionId" description="新建会话后开始提问" :image-size="72" />
 
-    <el-empty v-else-if="messages.length === 0" description="围绕这篇笔记提出一个问题" :image-size="88" />
+    <el-empty v-else-if="messages.length === 0" description="围绕这篇笔记提出一个问题" :image-size="72" />
 
     <AiMessageItem
       v-for="message in messages"
@@ -66,9 +66,9 @@ watch(
 .ai-message-list {
   flex: 1;
   min-width: 0;
-  min-height: 280px;
+  min-height: 200px;
   overflow: auto;
-  padding: 16px 18px;
+  padding: 12px 4px 12px 0;
 }
 
 .ai-message {
@@ -77,21 +77,21 @@ watch(
 }
 
 .ai-message-role {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--app-muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .ai-message-content {
   margin: 0;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   background: var(--app-surface-soft);
   color: var(--app-text);
-  font-size: 14px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -115,8 +115,8 @@ watch(
   padding: 0;
   background: transparent;
   color: var(--app-text);
-  font-size: 14px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .markdown-answer :deep(.md-editor-preview) {
@@ -143,33 +143,30 @@ watch(
 .markdown-answer :deep(.md-editor-preview h1),
 .markdown-answer :deep(.md-editor-preview h2),
 .markdown-answer :deep(.md-editor-preview h3) {
-  margin: 14px 0 8px;
+  margin: 12px 0 6px;
   letter-spacing: 0;
   color: var(--app-heading);
 }
 
-.markdown-answer :deep(.md-editor-preview h1) {
-  font-size: 20px;
-}
-
+.markdown-answer :deep(.md-editor-preview h1),
 .markdown-answer :deep(.md-editor-preview h2) {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .markdown-answer :deep(.md-editor-preview h3) {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .markdown-answer :deep(.md-editor-preview ul),
 .markdown-answer :deep(.md-editor-preview ol) {
   margin: 8px 0;
-  padding-left: 22px;
+  padding-left: 20px;
 }
 
 .markdown-answer :deep(.md-editor-preview pre) {
   max-width: 100%;
   overflow: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   white-space: pre;
 }
 
@@ -191,13 +188,14 @@ watch(
 }
 
 .ai-message.user .ai-message-content {
-  border-color: var(--app-accent);
-  background: var(--app-accent-soft);
+  border-color: var(--app-border-soft);
+  background: var(--app-brand-soft);
+  color: var(--app-heading);
 }
 
 .ai-message.failed :deep(.ai-message-content) {
-  border-color: var(--el-color-danger-light-5);
-  background: var(--el-color-danger-light-9);
-  color: var(--el-color-danger);
+  border-color: var(--app-danger);
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
 }
 </style>

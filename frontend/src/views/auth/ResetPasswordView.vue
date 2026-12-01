@@ -63,7 +63,6 @@ const rules: FormRules<ResetPasswordForm> = {
   ],
 }
 
-// 重置密码
 async function handleResetPassword() {
   if (!formRef.value) {
     return
@@ -76,11 +75,10 @@ async function handleResetPassword() {
 
   loading.value = true
   try {
-    // 调用重置密码API
     await put<void>('/user/reset-password', {
       email: form.email,
       verificationCode: form.verificationCode,
-      newPassword: form.newPassword
+      newPassword: form.newPassword,
     })
 
     ElMessage.success('密码重置成功，请使用新密码登录')
@@ -97,9 +95,10 @@ async function handleResetPassword() {
   <main class="reset-password-page">
     <section class="reset-password-shell">
       <div class="reset-password-intro">
-        <p class="eyebrow">Notepia</p>
         <h1>忘记密码</h1>
-        <p class="intro-text">通过邮箱验证重置密码。验证码将发送至你的注册邮箱，请确保邮箱地址正确。</p>
+        <p class="intro-text">
+          通过邮箱验证重置密码。验证码将发送至你的注册邮箱，请确保邮箱地址正确。
+        </p>
       </div>
 
       <el-form
@@ -129,7 +128,6 @@ async function handleResetPassword() {
               placeholder="请输入6位验证码"
               size="large"
               maxlength="6"
-              style="flex: 1; margin-right: 12px"
             />
             <el-button
               type="primary"
@@ -189,21 +187,19 @@ async function handleResetPassword() {
 
 <style scoped>
 .reset-password-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 69px);
   display: grid;
   place-items: center;
-  padding: 48px 20px;
-  background:
-    linear-gradient(135deg, rgba(17, 103, 177, 0.12), transparent 38%),
-    linear-gradient(315deg, rgba(34, 139, 96, 0.16), transparent 42%), #f6f8f5;
-  color: #1d2b24;
+  padding: 48px 24px;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .reset-password-shell {
   width: min(960px, 100%);
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 32px;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
   align-items: center;
 }
 
@@ -211,61 +207,57 @@ async function handleResetPassword() {
   padding: 16px 0;
 }
 
-.eyebrow {
-  margin: 0 0 16px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1167b1;
-  letter-spacing: 0;
-}
-
 .reset-password-intro h1 {
   margin: 0;
   max-width: 560px;
-  font-size: 48px;
-  line-height: 1.08;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .intro-text {
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   max-width: 480px;
-  color: #51645b;
-  font-size: 17px;
-  line-height: 1.8;
+  color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .reset-password-form {
   padding: 32px;
-  border: 1px solid #d9e2dc;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 24px 60px rgba(25, 44, 35, 0.12);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .reset-password-form h2 {
   margin: 0 0 24px;
-  font-size: 24px;
-  color: #1d2b24;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-heading);
 }
 
 .verification-code-group {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
   width: 100%;
 }
 
 .form-hint {
   margin: 6px 0 0;
-  color: #8c8c8c;
-  font-size: 12px;
-  line-height: 1.4;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .reset-button {
   width: 100%;
   margin-top: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .form-footer {
@@ -273,19 +265,22 @@ async function handleResetPassword() {
   justify-content: center;
   gap: 8px;
   margin-top: 18px;
-  color: #51645b;
-  font-size: 14px;
+  color: var(--app-subtle);
+  font-size: 15px;
 }
 
 .form-footer a {
-  color: #1167b1;
-  font-weight: 700;
-  text-decoration: none;
+  color: var(--app-brand);
+  font-weight: 600;
 }
 
-@media (max-width: 760px) {
+.form-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
   .reset-password-page {
-    padding: 28px 16px;
+    padding: 24px 16px 48px;
   }
 
   .reset-password-shell {
@@ -294,21 +289,15 @@ async function handleResetPassword() {
   }
 
   .reset-password-intro h1 {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .reset-password-form {
-    padding: 24px;
+    padding: 24px 20px;
   }
 
   .verification-code-group {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .verification-code-group .el-input {
-    margin-right: 0 !important;
-    width: 100%;
+    grid-template-columns: 1fr;
   }
 
   .verification-code-group .el-button {

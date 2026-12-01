@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import {
@@ -10,6 +11,7 @@ import {
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 echarts.use([
   BarChart,
@@ -34,6 +36,7 @@ const props = withDefaults(
   },
 )
 
+const { isDark } = storeToRefs(useUiPreferencesStore())
 const chartRef = shallowRef<HTMLDivElement>()
 const chartInstance = shallowRef<ECharts>()
 let resizeObserver: ResizeObserver | undefined
@@ -61,16 +64,16 @@ watch(
 )
 
 watch(
-  () => props.loading,
-  (loading) => {
+  [() => props.loading, isDark],
+  ([loading, dark]) => {
     if (!chartInstance.value) return
 
     if (loading) {
       chartInstance.value.showLoading('default', {
         text: '加载中',
-        color: '#2f6f73',
-        textColor: '#5f6b76',
-        maskColor: 'rgba(255, 255, 255, 0.72)',
+        color: dark ? '#52b2b8' : '#2f6f73',
+        textColor: dark ? '#8b9ca7' : '#596672',
+        maskColor: dark ? 'rgba(26, 33, 38, 0.78)' : 'rgba(255, 255, 255, 0.78)',
       })
     } else {
       chartInstance.value.hideLoading()

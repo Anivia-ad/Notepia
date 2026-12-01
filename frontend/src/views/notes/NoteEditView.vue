@@ -16,7 +16,8 @@ import { useUiPreferencesStore } from '@/stores/uiPreferences'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
+const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } =
+  storeToRefs(useUiPreferencesStore())
 
 const formRef = ref<FormInstance>()
 const courses = ref<Course[]>([])
@@ -149,7 +150,6 @@ async function handleSubmit() {
 function handleCancel() {
   if (note.value) {
     void router.back()
-    return
   }
 }
 
@@ -162,7 +162,6 @@ onMounted(() => {
 <template>
   <main class="edit-page">
     <section class="edit-header">
-      <p class="eyebrow">编辑笔记</p>
       <h1>{{ pageTitle }}</h1>
       <p class="summary">更新标题、课程和 Markdown 正文，保存后会回到笔记详情页。</p>
     </section>
@@ -171,12 +170,18 @@ onMounted(() => {
 
     <el-alert
       v-else-if="errorMessage"
-      :title="errorMessage"
       type="error"
       show-icon
       :closable="false"
       class="edit-state"
-    />
+    >
+      <template #title>
+        <div class="alert-row">
+          <span>{{ errorMessage }}</span>
+          <el-button size="small" type="primary" plain @click="loadNote">重新加载</el-button>
+        </div>
+      </template>
+    </el-alert>
 
     <el-form
       v-else
@@ -242,39 +247,46 @@ onMounted(() => {
 .edit-page {
   width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 32px 20px 48px;
+  padding: 32px 24px 64px;
 }
 
 .edit-header {
   margin-bottom: 24px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--app-accent);
-  font-weight: 700;
-}
-
 .edit-header h1 {
   margin: 0;
   color: var(--app-heading);
-  font-size: 32px;
-  line-height: 1.25;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
   overflow-wrap: anywhere;
 }
 
 .summary {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
+  max-width: 65ch;
   color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .edit-state {
   margin-top: 20px;
 }
 
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .edit-form {
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 24px;
   background: var(--app-surface);
 }
@@ -290,8 +302,8 @@ onMounted(() => {
 }
 
 :deep(.md-editor) {
-  min-height: 560px;
-  border-radius: 8px;
+  min-height: 540px;
+  border-radius: var(--radius-md);
 }
 
 .form-actions {
@@ -301,9 +313,9 @@ onMounted(() => {
   margin-top: 20px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .edit-page {
-    padding: 24px 16px 36px;
+    padding: 20px 16px 48px;
   }
 
   .edit-header h1 {
@@ -311,7 +323,7 @@ onMounted(() => {
   }
 
   .edit-form {
-    padding: 18px;
+    padding: 16px;
   }
 
   .form-grid {
@@ -319,7 +331,7 @@ onMounted(() => {
   }
 
   :deep(.md-editor) {
-    min-height: 420px;
+    min-height: 400px;
   }
 
   .form-actions {

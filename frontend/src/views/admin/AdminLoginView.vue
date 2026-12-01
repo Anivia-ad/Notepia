@@ -61,7 +61,7 @@ async function handleLogin() {
   <main class="admin-login-page">
     <section class="login-panel">
       <div class="brand-block">
-        <div class="brand-mark">N</div>
+        <div class="brand-mark" aria-hidden="true">N</div>
         <div>
           <h1>Notepia Admin</h1>
           <p>后台管理系统</p>
@@ -83,7 +83,7 @@ async function handleLogin() {
             autocomplete="username"
           >
             <template #prefix>
-              <el-icon>
+              <el-icon aria-hidden="true">
                 <User />
               </el-icon>
             </template>
@@ -100,7 +100,7 @@ async function handleLogin() {
             show-password
           >
             <template #prefix>
-              <el-icon>
+              <el-icon aria-hidden="true">
                 <Lock />
               </el-icon>
             </template>
@@ -126,51 +126,50 @@ async function handleLogin() {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 32px;
-  background:
-    linear-gradient(135deg, rgba(47, 111, 115, 0.16), transparent 36%),
-    linear-gradient(315deg, rgba(22, 80, 96, 0.14), transparent 40%), #eef3f5;
+  padding: 32px 20px;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .login-panel {
   width: min(420px, 100%);
-  border: 1px solid #d8e1e8;
-  border-radius: 8px;
-  padding: 34px;
-  background: #ffffff;
-  box-shadow: 0 24px 70px rgba(18, 38, 48, 0.14);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .brand-block {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .brand-mark {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: #2f6f73;
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 800;
+  border-radius: var(--radius-md);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .brand-block h1 {
   margin: 0;
-  color: #172026;
-  font-size: 24px;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .brand-block p {
   margin: 4px 0 0;
-  color: #66717d;
-  font-size: 14px;
+  color: var(--app-muted);
+  font-size: 13px;
 }
 
 .login-form {
@@ -181,6 +180,6 @@ async function handleLogin() {
 .login-button {
   width: 100%;
   margin-top: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 </style>

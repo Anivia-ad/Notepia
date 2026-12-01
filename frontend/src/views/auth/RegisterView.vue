@@ -99,10 +99,9 @@ const handleRegister = async () => {
   <main class="register-page">
     <section class="register-shell">
       <div class="register-intro">
-        <p class="eyebrow">Notepia</p>
         <h1>创建你的课程笔记账号</h1>
         <p class="intro-text">
-          邮箱用于后续找回账号和个人中心资料维护，头像注册后可在个人中心修改。
+          邮箱用于找回账号与安全验证，昵称和个人简介注册后可在个人中心修改。
         </p>
       </div>
 
@@ -199,21 +198,19 @@ const handleRegister = async () => {
 
 <style scoped>
 .register-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 69px);
   display: grid;
   place-items: center;
-  padding: 48px 20px;
-  background:
-    linear-gradient(135deg, rgba(17, 103, 177, 0.12), transparent 38%),
-    linear-gradient(315deg, rgba(34, 139, 96, 0.16), transparent 42%), #f6f8f5;
-  color: #1d2b24;
+  padding: 48px 24px;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .register-shell {
   width: min(960px, 100%);
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 32px;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
   align-items: center;
 }
 
@@ -221,48 +218,43 @@ const handleRegister = async () => {
   padding: 16px 0;
 }
 
-.eyebrow {
-  margin: 0 0 16px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1167b1;
-  letter-spacing: 0;
-}
-
 .register-intro h1 {
   margin: 0;
   max-width: 560px;
-  font-size: 48px;
-  line-height: 1.08;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .intro-text {
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   max-width: 480px;
-  color: #51645b;
-  font-size: 17px;
-  line-height: 1.8;
+  color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .register-form {
   padding: 32px;
-  border: 1px solid #d9e2dc;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 24px 60px rgba(25, 44, 35, 0.12);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .register-form h2 {
   margin: 0 0 24px;
-  font-size: 24px;
-  color: #1d2b24;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-heading);
 }
 
 .register-button {
   width: 100%;
   margin-top: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .verification-code-group {
@@ -274,9 +266,9 @@ const handleRegister = async () => {
 
 .form-hint {
   margin: 6px 0 0;
-  color: #8c8c8c;
-  font-size: 12px;
-  line-height: 1.4;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .form-footer {
@@ -284,19 +276,22 @@ const handleRegister = async () => {
   justify-content: center;
   gap: 8px;
   margin-top: 18px;
-  color: #51645b;
-  font-size: 14px;
+  color: var(--app-subtle);
+  font-size: 15px;
 }
 
 .form-footer a {
-  color: #1167b1;
-  font-weight: 700;
-  text-decoration: none;
+  color: var(--app-brand);
+  font-weight: 600;
 }
 
-@media (max-width: 760px) {
+.form-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
   .register-page {
-    padding: 28px 16px;
+    padding: 24px 16px 48px;
   }
 
   .register-shell {
@@ -305,11 +300,11 @@ const handleRegister = async () => {
   }
 
   .register-intro h1 {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .register-form {
-    padding: 24px;
+    padding: 24px 20px;
   }
 
   .verification-code-group {

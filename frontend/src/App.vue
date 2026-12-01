@@ -19,9 +19,9 @@ const uiPreferences = useUiPreferencesStore()
 const { chineseMode } = storeToRefs(uiPreferences)
 
 const isAdminRoute = computed(() => route.path.startsWith('/admin'))
+const isAiEntryRoute = computed(() => route.path === '/ai-chat' || route.path === '/mindmap')
 
 useChineseConversion(chineseMode)
-
 
 const displayName = computed(() => {
   return loginUser.value?.nickname?.trim() || loginUser.value?.username || ''
@@ -78,13 +78,16 @@ async function handleUserCommand(command: string) {
       <GlobalNoteSearch />
 
       <div class="header-right">
-        <nav>
+        <nav aria-label="主导航">
           <RouterLink to="/courses">课程</RouterLink>
           <RouterLink to="/notes">笔记</RouterLink>
+          <RouterLink to="/ai-chat" :class="{ 'router-link-active': isAiEntryRoute }">
+            AI 助学
+          </RouterLink>
         </nav>
 
         <RouterLink v-if="loginUser" class="publish-link" to="/note/publish" aria-label="发布笔记">
-          <el-icon>
+          <el-icon aria-hidden="true">
             <Upload />
           </el-icon>
           <span>发布笔记</span>
@@ -92,10 +95,10 @@ async function handleUserCommand(command: string) {
 
         <el-dropdown v-if="loginUser" trigger="click" @command="handleUserCommand">
           <button class="user-profile" type="button">
-            <el-avatar v-if="loginUser.avatar" :size="34" :src="loginUser.avatar" />
-            <el-avatar v-else :size="34" class="user-avatar">{{ avatarText }}</el-avatar>
+            <el-avatar v-if="loginUser.avatar" :size="32" :src="loginUser.avatar" />
+            <el-avatar v-else :size="32" class="user-avatar">{{ avatarText }}</el-avatar>
             <span class="username">{{ displayName }}</span>
-            <el-icon class="dropdown-arrow">
+            <el-icon class="dropdown-arrow" aria-hidden="true">
               <ArrowDown />
             </el-icon>
           </button>
@@ -103,14 +106,14 @@ async function handleUserCommand(command: string) {
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="profile">
-                <el-icon>
+                <el-icon aria-hidden="true">
                   <User />
                 </el-icon>
                 <span>个人中心</span>
               </el-dropdown-item>
 
               <el-dropdown-item command="logout" divided>
-                <el-icon>
+                <el-icon aria-hidden="true">
                   <SwitchButton />
                 </el-icon>
                 <span>退出登录</span>
@@ -139,13 +142,13 @@ async function handleUserCommand(command: string) {
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid var(--app-border);
-  padding: 16px 24px;
+  padding: 12px 24px;
   background: var(--app-surface-elevated);
   backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
   -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
@@ -154,7 +157,10 @@ async function handleUserCommand(command: string) {
 .brand {
   flex: 0 0 auto;
   color: var(--app-heading);
+  font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .header-right {
@@ -166,58 +172,79 @@ async function handleUserCommand(command: string) {
 
 nav {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 18px;
 }
 
 nav a {
-  color: var(--app-muted);
+  padding: 6px 2px;
+  color: var(--app-subtle);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 160ms var(--ease-out);
+}
+
+nav a:hover {
+  color: var(--app-heading);
 }
 
 nav a.router-link-active {
-  color: var(--app-accent);
-  font-weight: 700;
+  color: var(--app-brand);
+  font-weight: 600;
 }
 
 .user-profile {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border: 0;
-  border-radius: 8px;
-  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  padding: 4px 8px 4px 4px;
   background: transparent;
   color: var(--app-heading);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out);
 }
 
 .publish-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--app-accent);
-  border-radius: 8px;
-  padding: 7px 12px;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  font-weight: 700;
+  height: 36px;
+  border: 1px solid var(--app-brand-fill);
+  border-radius: var(--radius-md);
+  padding: 0 14px;
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
 }
 
 .publish-link:hover {
-  border-color: var(--app-accent-strong);
-  background: var(--app-accent-strong);
-  color: var(--app-on-accent);
+  border-color: var(--app-brand-hover);
+  background: var(--app-brand-hover);
+  color: var(--app-on-brand);
 }
 
 .user-profile:hover {
-  background: var(--app-accent-soft);
+  background: var(--app-brand-soft);
 }
 
 .user-avatar {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .username {
@@ -233,37 +260,39 @@ nav a.router-link-active {
 }
 
 .login-link {
-  color: var(--app-accent);
-  font-weight: 700;
+  color: var(--app-brand);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 160ms var(--ease-out);
 }
 
-:global(html[data-theme='dark'] .app-shell) {
-  background:
-    radial-gradient(circle at 16% -8%, rgba(100, 210, 255, 0.18), transparent 28%),
-    radial-gradient(circle at 86% 8%, rgba(94, 92, 230, 0.12), transparent 24%),
-    linear-gradient(180deg, #2c2c2e 0%, var(--app-bg) 26%, #111113 100%);
+.login-link:hover {
+  color: var(--app-brand-hover);
 }
 
-:global(html[data-theme='dark'] .app-header) {
-  border-bottom-color: rgba(255, 255, 255, 0.12);
-  background: rgba(28, 28, 30, 0.7);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .app-header {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    column-gap: 16px;
-    row-gap: 12px;
+    column-gap: 12px;
+    row-gap: 10px;
+    padding: 12px 16px;
   }
 
   .header-right {
-    grid-column: 2 / -1;
-    width: auto;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  nav {
+    gap: 10px;
+  }
+
+  nav a {
+    font-size: 14px;
   }
 
   .app-header :deep(.global-search) {
@@ -272,7 +301,11 @@ nav a.router-link-active {
   }
 
   .username {
-    max-width: 88px;
+    display: none;
+  }
+
+  .user-profile {
+    padding: 2px;
   }
 
   .publish-link span {
@@ -280,7 +313,9 @@ nav a.router-link-active {
   }
 
   .publish-link {
-    padding: 8px;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
   }
 }
 </style>

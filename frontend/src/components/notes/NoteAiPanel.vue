@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import { ChatDotRound, Minus } from '@element-plus/icons-vue'
+import { Close, Minus } from '@element-plus/icons-vue'
 import NoteAiMessageList from '@/components/notes/NoteAiMessageList.vue'
 import NoteAiSessionList from '@/components/notes/NoteAiSessionList.vue'
 import NoteMindmapPanel from '@/components/notes/NoteMindmapPanel.vue'
@@ -12,11 +12,16 @@ import { resolveAssistantTab } from '@/utils/assistantEntry'
 
 const props = defineProps<{
   noteId: number
+  mobileOpen?: boolean
+}>()
+
+const emit = defineEmits<{
+  collapse: []
+  'close-mobile': []
 }>()
 
 const router = useRouter()
 const route = useRoute()
-const minimized = ref(false)
 const activeTab = ref<'chat' | 'mindmap'>('chat')
 
 watch(
@@ -25,7 +30,6 @@ watch(
     const rawValue = Array.isArray(rawTab) ? rawTab[0] : rawTab
     if (rawValue === 'chat' || rawValue === 'mindmap') {
       activeTab.value = resolveAssistantTab(rawValue)
-      minimized.value = false
     }
   },
   { immediate: true },
@@ -60,51 +64,22 @@ const {
   streaming,
 } = chat.state
 const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQuestion } = chat.actions
-
-function toggleMinimized() {
-  minimized.value = !minimized.value
-}
-
-function handleKeyboardToggle(event: KeyboardEvent) {
-  if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
-    return
-  }
-
-  if (event.key.toLowerCase() !== 'b') {
-    return
-  }
-
-  event.preventDefault()
-  toggleMinimized()
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyboardToggle)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeyboardToggle)
-})
 </script>
 
 <template>
-  <button
-    v-if="minimized"
-    class="note-ai-launcher"
-    type="button"
-    aria-label="打开AI学习助手"
-    title="AI学习助手 Ctrl+B"
-    @click="toggleMinimized"
+  <aside
+    class="note-ai-panel"
+    :class="{ 'is-mobile-open': mobileOpen }"
+    :role="mobileOpen ? 'dialog' : undefined"
+    :aria-modal="mobileOpen ? 'true' : undefined"
+    aria-label="AI 学习助手"
   >
-    <el-icon><ChatDotRound /></el-icon>
-    <span>AI</span>
-  </button>
-
-  <aside v-else class="note-ai-panel" aria-label="AI学习助手浮窗">
     <header class="ai-panel-header">
       <div class="ai-panel-title">
         <h2>AI 学习助手</h2>
-        <span v-if="loggedIn" class="ai-current-user">{{ loginUser?.nickname?.trim() || loginUser?.username }}</span>
+        <span v-if="loggedIn" class="ai-current-user">
+          {{ loginUser?.nickname?.trim() || loginUser?.username }}
+        </span>
       </div>
       <div class="ai-window-actions">
         <el-button
@@ -115,17 +90,26 @@ onBeforeUnmount(() => {
         >
           新对话
         </el-button>
-        <el-tooltip content="最小化 Ctrl+B" placement="bottom">
+        <el-tooltip content="收起 (Ctrl+B)" placement="bottom">
           <el-button
-            class="ai-icon-button"
+            class="ai-icon-button desktop-collapse-btn"
             size="small"
             circle
-            aria-label="最小化AI学习助手"
-            @click="toggleMinimized"
+            aria-label="收起 AI 学习助手"
+            @click="emit('collapse')"
           >
-            <el-icon><Minus /></el-icon>
+            <el-icon aria-hidden="true"><Minus /></el-icon>
           </el-button>
         </el-tooltip>
+        <el-button
+          class="ai-icon-button mobile-close-btn"
+          size="small"
+          circle
+          aria-label="关闭 AI 学习助手抽屉"
+          @click="emit('close-mobile')"
+        >
+          <el-icon aria-hidden="true"><Close /></el-icon>
+        </el-button>
       </div>
     </header>
 
@@ -136,7 +120,11 @@ onBeforeUnmount(() => {
       show-icon
       :closable="false"
       class="ai-panel-alert"
-    />
+    >
+      <template #default>
+        <el-button link type="primary" @click="handleRequireLogin">前往登录</el-button>
+      </template>
+    </el-alert>
 
     <template v-else>
       <el-tabs v-model="activeTab" class="ai-panel-tabs">
@@ -147,7 +135,7 @@ onBeforeUnmount(() => {
             type="error"
             show-icon
             :closable="false"
-            class="ai-panel-alert"
+            class="ai-tab-alert"
           />
 
           <NoteAiSessionList
@@ -174,17 +162,11 @@ onBeforeUnmount(() => {
               show-word-limit
               resize="none"
               :disabled="streaming"
-              placeholder="请输入围绕当前笔记的问题"
+              placeholder="输入围绕当前笔记的问题 (Ctrl+Enter 发送)"
               @update:model-value="updateDraftQuestion(String($event))"
               @keydown.ctrl.enter.prevent="sendQuestion"
             />
-            <el-button
-              type="primary"
-              :loading="streaming"
-              @click="sendQuestion"
-            >
-              发送
-            </el-button>
+            <el-button type="primary" :loading="streaming" @click="sendQuestion">发送</el-button>
           </footer>
         </el-tab-pane>
 
@@ -202,41 +184,18 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .note-ai-panel {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 30;
+  position: sticky;
+  top: 84px;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 32px));
-  height: min(720px, calc(100vh - 48px));
+  width: 100%;
+  height: calc(100vh - 116px);
+  min-height: 520px;
+  max-height: 700px;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--app-surface);
-  box-shadow: var(--app-shadow-soft);
-}
-
-.note-ai-launcher {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--app-accent);
-  border-radius: 999px;
-  padding: 12px 16px;
-  background: var(--app-heading);
-  color: var(--app-surface);
-  box-shadow: var(--app-shadow-soft);
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.note-ai-launcher .el-icon {
-  font-size: 18px;
+  overflow: hidden;
 }
 
 .ai-panel-header {
@@ -244,8 +203,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--app-border);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border-soft);
 }
 
 .ai-panel-title {
@@ -258,14 +217,15 @@ onBeforeUnmount(() => {
 .ai-panel-header h2 {
   margin: 0;
   color: var(--app-heading);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .ai-current-user {
   color: var(--app-muted);
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -282,33 +242,29 @@ onBeforeUnmount(() => {
   color: var(--app-muted);
 }
 
+.mobile-close-btn {
+  display: none;
+}
+
 .ai-panel-alert {
-  margin: 10px 14px 0;
+  width: auto;
+  margin: 12px 16px 0;
+}
+
+.ai-tab-alert {
+  width: 100%;
+  margin-top: 8px;
 }
 
 .ai-composer {
   display: grid;
   gap: 8px;
-  padding: 10px 14px 12px;
-  border-top: 1px solid var(--app-border);
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--app-border-soft);
 }
 
 .ai-composer .el-button {
   justify-self: end;
-}
-
-@media (max-width: 760px) {
-  .note-ai-panel {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100vw - 24px);
-    height: min(680px, calc(100vh - 24px));
-  }
-
-  .note-ai-launcher {
-    right: 14px;
-    bottom: 14px;
-  }
 }
 
 .ai-panel-tabs {
@@ -317,7 +273,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 0 14px 10px;
+  padding: 0 16px 12px;
 }
 
 .ai-panel-tabs :deep(.el-tabs__header) {
@@ -329,10 +285,10 @@ onBeforeUnmount(() => {
 }
 
 .ai-panel-tabs :deep(.el-tabs__item) {
-  height: 32px;
-  line-height: 32px;
+  height: 36px;
+  line-height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .ai-panel-tabs :deep(.el-tabs__content) {
@@ -349,5 +305,42 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+@media (max-width: 1199px) {
+  .note-ai-panel {
+    position: static;
+    height: 540px;
+    max-height: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .note-ai-panel {
+    display: none;
+  }
+
+  .note-ai-panel.is-mobile-open {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 14%;
+    z-index: 50;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--app-shadow-popover);
+  }
+
+  .desktop-collapse-btn {
+    display: none;
+  }
+
+  .mobile-close-btn {
+    display: inline-flex;
+  }
 }
 </style>

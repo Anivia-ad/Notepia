@@ -26,7 +26,7 @@ function sessionTitle(session: AiChatSession) {
   <section class="ai-session-list" aria-label="AI会话历史">
     <el-skeleton v-if="loading" :rows="3" animated />
 
-    <el-empty v-else-if="sessions.length === 0" description="暂无AI会话" :image-size="72" />
+    <el-empty v-else-if="sessions.length === 0" description="暂无AI会话" :image-size="64" />
 
     <button
       v-for="session in sessions"
@@ -38,7 +38,7 @@ function sessionTitle(session: AiChatSession) {
       @click="emit('select', session.id)"
     >
       <span class="ai-session-title">{{ sessionTitle(session) }}</span>
-      <span class="ai-session-meta">
+      <span class="ai-session-meta tabular-nums">
         {{ session.messageCount }} 条 · {{ formatTime(session.lastMessageAt || session.createTime) }}
       </span>
       <el-button
@@ -59,36 +59,39 @@ function sessionTitle(session: AiChatSession) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 220px;
+  max-height: 180px;
   overflow: auto;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--app-border);
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--app-border-soft);
 }
 
 .ai-session-item {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 4px 8px;
+  gap: 2px 8px;
   width: 100%;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
   background: var(--app-surface-soft);
   color: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
 }
 
 .ai-session-item.active {
-  border-color: var(--app-accent);
-  background: var(--app-accent-soft);
+  border-color: var(--app-brand);
+  background: var(--app-brand-soft);
 }
 
 .ai-session-title {
   overflow: hidden;
   color: var(--app-heading);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -96,7 +99,7 @@ function sessionTitle(session: AiChatSession) {
 .ai-session-meta {
   grid-column: 1;
   color: var(--app-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .ai-session-item .el-button {

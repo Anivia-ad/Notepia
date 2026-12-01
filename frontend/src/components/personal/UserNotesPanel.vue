@@ -1,13 +1,11 @@
 <template>
   <div class="notes-panel">
     <div class="filter-bar">
-      <div>
-        <p class="section-eyebrow">我的笔记</p>
-        <h2>最近整理</h2>
-      </div>
+      <h2>最近整理</h2>
       <el-input
         :model-value="searchQuery"
         placeholder="按标题搜索"
+        aria-label="按标题搜索我的笔记"
         :prefix-icon="Search"
         class="search-box"
         clearable
@@ -15,51 +13,51 @@
       />
     </div>
 
-    <main class="content-main">
+    <div class="content-main">
       <div v-if="notesLoading" class="loading-container">
         <el-skeleton :rows="5" animated />
       </div>
       <el-empty
         v-else-if="notes.length === 0"
         :description="hasNotes ? '还没有匹配的笔记' : '你还没有发布笔记'"
-        :image-size="120"
+        :image-size="112"
       />
       <div v-else class="notes-grid">
-        <el-card
+        <article
           v-for="note in notes"
           :key="note.id"
           class="note-card"
-          shadow="never"
           @click="$emit('view-note', note.id)"
         >
-          <template #header>
-            <div class="card-header">
-              <h3 class="note-title">{{ note.title }}</h3>
-              <span class="note-index">#{{ note.id }}</span>
-            </div>
-          </template>
+          <RouterLink
+            class="note-title-link"
+            :to="`/notes/${note.id}`"
+            @click.stop
+          >
+            <h3 class="note-title">{{ note.title }}</h3>
+          </RouterLink>
 
-          <div class="note-meta">
-            <div class="publish-time">
-              <el-icon><Clock /></el-icon>
-              {{ formatDisplayDate(note.createTime) }}
-            </div>
+          <div class="note-meta tabular-nums">
+            <span>{{ formatDisplayDate(note.createTime) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ note.courseName }}</span>
           </div>
 
           <div class="note-actions">
             <el-button size="small" @click.stop="$emit('edit-note', note.id)">编辑</el-button>
-            <el-button size="small" type="danger" plain @click.stop="$emit('delete-note', note.id)"
-              >删除</el-button
-            >
+            <el-button size="small" type="danger" plain @click.stop="$emit('delete-note', note.id)">
+              删除
+            </el-button>
           </div>
-        </el-card>
+        </article>
       </div>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Clock, Search } from '@element-plus/icons-vue'
+import { RouterLink } from 'vue-router'
+import { Search } from '@element-plus/icons-vue'
 import type { NoteListItem } from '@/types/note'
 import { formatDisplayDate } from '@/utils/format'
 
@@ -90,34 +88,26 @@ function handleSearchQueryUpdate(value: string | undefined) {
 .filter-bar {
   grid-column: 1 / -1;
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 6px 2px;
-}
-
-.section-eyebrow {
-  margin: 0 0 4px;
-  color: var(--pc-accent-strong);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
+  gap: 16px;
 }
 
 .filter-bar h2 {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
+  color: var(--app-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .search-box {
-  width: min(360px, 100%);
+  width: min(320px, 100%);
 }
 
 .search-box :deep(.el-input__wrapper) {
-  min-height: 42px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--pc-line) inset;
+  min-height: 40px;
+  border-radius: var(--radius-md);
 }
 
 .content-main {
@@ -127,10 +117,9 @@ function handleSearchQueryUpdate(value: string | undefined) {
 
 .loading-container {
   padding: 20px;
-  background: var(--pc-paper);
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
 }
 
 .notes-grid {
@@ -140,70 +129,59 @@ function handleSearchQueryUpdate(value: string | undefined) {
 }
 
 .note-card {
-  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 152px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  background: var(--app-surface);
   cursor: pointer;
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
   transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.note-card :deep(.el-card__header) {
-  padding: 16px 16px 10px;
-  border-bottom: 0;
-}
-
-.note-card :deep(.el-card__body) {
-  padding: 0 16px 16px;
+    border-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 
 .note-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(22, 125, 104, 0.32);
-  box-shadow: 0 18px 36px rgba(24, 33, 31, 0.1);
+  border-color: var(--app-brand);
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+@media (prefers-reduced-motion: no-preference) {
+  .note-card:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.note-title-link {
+  color: inherit;
 }
 
 .note-title {
   margin: 0;
-  color: var(--pc-ink);
-  font-size: 17px;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.45;
-  flex: 1;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.note-index {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  color: var(--pc-gold);
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(183, 138, 46, 0.1);
-  border: 1px solid rgba(183, 138, 46, 0.2);
-  border-radius: 8px;
+.note-card:hover .note-title {
+  color: var(--app-brand);
 }
 
 .note-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  margin: 12px 0 14px;
-  color: var(--pc-muted);
+  gap: 4px 8px;
+  margin: 10px 0 14px;
+  color: var(--app-muted);
   font-size: 13px;
+  line-height: 1.45;
 }
 
 .note-actions {
@@ -213,10 +191,10 @@ function handleSearchQueryUpdate(value: string | undefined) {
 }
 
 .note-actions :deep(.el-button) {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .filter-bar {
     align-items: stretch;
     flex-direction: column;

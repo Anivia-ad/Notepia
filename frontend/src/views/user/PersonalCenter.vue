@@ -1,20 +1,19 @@
 <template>
-  <div class="personal-center">
+  <main class="personal-center">
     <PersonalHeader
       class="header-panel"
       :user-info="userInfo"
       :user-stats="userStats"
       :role-label="roleLabel"
-      @edit-avatar="editAvatar"
       @edit-profile="editProfile"
       @security-settings="goToSecuritySettings"
     />
 
-    <nav class="navigation">
+    <div class="navigation">
       <el-tabs v-model="activeTab" class="tab-container">
         <el-tab-pane v-for="tab in tabs" :key="tab.name" :label="tab.label" :name="tab.name" />
       </el-tabs>
-    </nav>
+    </div>
 
     <template v-if="activeTab === 'home'">
       <UserNotesPanel
@@ -46,11 +45,7 @@
         <UserStatsCard :user-stats="userStats" />
       </aside>
     </template>
-
-    <div v-else class="tab-placeholder">
-      <el-empty :description="tabPlaceholders[activeTab]" :image-size="120" />
-    </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -74,8 +69,6 @@ const tabs = [
   { label: '合集与系列', name: 'collections' },
 ] as const
 
-const tabPlaceholders: Record<string, string> = {}
-
 const {
   displayedNotes,
   hasNotes,
@@ -90,20 +83,15 @@ const {
 } = usePersonalCenter()
 
 const editProfile = () => {
-  router.push('/user/update')
+  void router.push('/user/update')
 }
 
 const goToSecuritySettings = () => {
-  console.log('点击了安全设置按钮')
-  router.push('/user/security')
-}
-
-const editAvatar = () => {
-  ElMessage.info('头像编辑功能开发中')
+  void router.push('/user/security')
 }
 
 const editNote = (id: number) => {
-  router.push(`/notes/${id}/edit`)
+  void router.push(`/notes/${id}/edit`)
 }
 
 const deleteNote = async (id: number) => {
@@ -127,52 +115,20 @@ const deleteNote = async (id: number) => {
 }
 
 const viewNote = (id: number) => {
-  router.push(`/notes/${id}`)
+  void router.push(`/notes/${id}`)
 }
 </script>
 
 <style scoped>
 .personal-center {
-  --pc-ink: #18211f;
-  --pc-muted: #66716d;
-  --pc-line: #dbe4df;
-  --pc-paper: #ffffff;
-  --pc-wash: #eef5f1;
-  --pc-accent: #167d68;
-  --pc-accent-strong: #0f5f50;
-  --pc-danger: #c44444;
-  --pc-gold: #b78a2e;
+  width: min(1120px, 100%);
+  margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  grid-template-rows: auto auto auto 1fr;
-  gap: 18px;
-  min-height: 100vh;
-  padding: 24px;
-  color: var(--pc-ink);
-  background:
-    linear-gradient(90deg, rgba(24, 33, 31, 0.035) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(24, 33, 31, 0.035) 1px, transparent 1px),
-    linear-gradient(135deg, #f7faf7 0%, #edf5f1 46%, #f8fbfb 100%);
-  background-size:
-    42px 42px,
-    42px 42px,
-    auto;
-}
-
-:global(html[data-theme='dark']) .personal-center {
-  --pc-ink: var(--app-heading);
-  --pc-muted: var(--app-muted);
-  --pc-line: var(--app-border);
-  --pc-paper: var(--app-surface);
-  --pc-wash: var(--app-surface-soft);
-  --pc-accent: var(--app-accent);
-  --pc-accent-strong: var(--app-accent-strong);
-  --pc-danger: var(--app-danger);
-  --pc-gold: #ffd60a;
-  background:
-    radial-gradient(circle at 12% -10%, rgba(100, 210, 255, 0.16), transparent 30%),
-    radial-gradient(circle at 92% 4%, rgba(94, 92, 230, 0.12), transparent 26%),
-    linear-gradient(180deg, #2c2c2e 0%, var(--app-bg) 28%, #111113 100%);
+  align-items: start;
+  gap: 20px;
+  padding: 32px 24px 64px;
+  color: var(--app-text);
 }
 
 .header-panel {
@@ -181,20 +137,10 @@ const viewNote = (id: number) => {
 
 .navigation {
   grid-column: 1 / -1;
-  padding: 4px 18px 0;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
-}
-
-:global(html[data-theme='dark']) .navigation {
-  background: rgba(44, 44, 46, 0.72);
-  box-shadow:
-    0 20px 52px rgba(0, 0, 0, 0.32),
-    0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
-  -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
+  padding: 0 20px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
 }
 
 .tab-container {
@@ -205,20 +151,24 @@ const viewNote = (id: number) => {
   margin: 0;
 }
 
+.tab-container :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
+
 .tab-container :deep(.el-tabs__item) {
-  height: 48px;
-  color: var(--pc-muted);
-  font-weight: 700;
+  height: 46px;
+  color: var(--app-muted);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .tab-container :deep(.el-tabs__item.is-active) {
-  color: var(--pc-accent-strong);
+  color: var(--app-brand);
 }
 
 .tab-container :deep(.el-tabs__active-bar) {
-  height: 3px;
-  background-color: var(--pc-accent);
-  border-radius: 8px 8px 0 0;
+  height: 2px;
+  background-color: var(--app-brand);
 }
 
 .sidebar {
@@ -229,25 +179,7 @@ const viewNote = (id: number) => {
   min-width: 0;
 }
 
-.tab-placeholder {
-  grid-column: 1 / -1;
-  padding: 60px 20px;
-  background: var(--pc-paper);
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
-  text-align: center;
-  box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
-}
-
-:global(html[data-theme='dark']) .tab-placeholder {
-  box-shadow:
-    0 22px 58px rgba(0, 0, 0, 0.34),
-    0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
-  -webkit-backdrop-filter: saturate(180%) blur(var(--app-backdrop-blur));
-}
-
-@media (max-width: 1200px) {
+@media (max-width: 1120px) {
   .personal-center {
     grid-template-columns: 1fr;
   }
@@ -257,9 +189,14 @@ const viewNote = (id: number) => {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .personal-center {
-    padding: 14px;
+    padding: 20px 16px 48px;
+    gap: 16px;
+  }
+
+  .navigation {
+    padding: 0 14px;
   }
 }
 </style>

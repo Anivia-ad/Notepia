@@ -142,6 +142,7 @@ onMounted(() => {
         :title="errorMessage"
         type="error"
         show-icon
+        :closable="false"
         class="table-alert"
       >
         <template #default>
@@ -155,12 +156,12 @@ onMounted(() => {
         :empty-text="errorMessage ? '评论列表加载失败' : '暂无评论数据'"
         class="comments-table"
       >
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="noteId" label="笔记ID" width="100" />
+        <el-table-column prop="id" label="ID" width="80" class-name="tabular-nums" />
+        <el-table-column prop="noteId" label="笔记ID" width="100" class-name="tabular-nums" />
         <el-table-column prop="noteTitle" label="笔记标题" min-width="220" show-overflow-tooltip />
         <el-table-column prop="username" label="评论作者" width="140" />
         <el-table-column prop="content" label="评论内容" min-width="320" show-overflow-tooltip />
-        <el-table-column label="评论时间" min-width="180">
+        <el-table-column label="评论时间" min-width="180" class-name="tabular-nums">
           <template #default="{ row }">
             {{ formatCreateTime(row.createTime) }}
           </template>
@@ -179,7 +180,7 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <div class="table-footer">
+      <div class="table-footer tabular-nums">
         <el-pagination
           background
           layout="total, sizes, prev, pager, next"
@@ -203,7 +204,8 @@ onMounted(() => {
 
 .filter-card,
 .table-card {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  border-color: var(--app-border);
 }
 
 .filter-row {
@@ -219,9 +221,9 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: #606266;
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--app-subtle);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .filter-control {
@@ -235,15 +237,18 @@ onMounted(() => {
 }
 
 .comments-table :deep(th.el-table__cell) {
-  background: transparent;
-  color: #909399;
+  background: var(--app-surface-soft);
+  color: var(--app-muted);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .comments-table :deep(td.el-table__cell) {
   padding-top: 10px;
   padding-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .comments-table :deep(.el-button--danger.is-link) {

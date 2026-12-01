@@ -23,7 +23,8 @@ import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
-const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } = storeToRefs(useUiPreferencesStore())
+const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } =
+  storeToRefs(useUiPreferencesStore())
 
 const formRef = ref<FormInstance>()
 const fileInputRef = ref<HTMLInputElement>()
@@ -244,9 +245,8 @@ onMounted(() => {
 <template>
   <main class="publish-page">
     <section class="publish-header">
-      <p class="eyebrow">发布笔记</p>
-      <h1>写下这门课最有价值的部分</h1>
-      <p class="summary">选择课程，整理 Markdown 正文，发布后同学可以在笔记广场阅读。</p>
+      <h1>发布学习笔记</h1>
+      <p class="summary">选择课程，整理或导入 Markdown 正文，发布后同学可在笔记广场阅读。</p>
     </section>
 
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="publish-form">
@@ -285,6 +285,7 @@ onMounted(() => {
         :class="{ 'is-dragging': isDragging }"
         role="button"
         tabindex="0"
+        aria-label="拖入或选择 Markdown 文件导入"
         @click="openFilePicker"
         @keydown.enter.prevent="openFilePicker"
         @keydown.space.prevent="openFilePicker"
@@ -300,12 +301,12 @@ onMounted(() => {
           @change="handleFileSelect"
         />
 
-        <el-icon class="import-icon">
+        <el-icon class="import-icon" aria-hidden="true">
           <UploadFilled />
         </el-icon>
 
         <div class="import-copy">
-          <strong>{{ importing ? '正在读取 Markdown 文件' : '拖入 Markdown 文件' }}</strong>
+          <strong>{{ importing ? '正在读取 Markdown 文件' : '拖入或点击导入 Markdown 文件' }}</strong>
           <span>
             {{
               importedFileName
@@ -343,34 +344,33 @@ onMounted(() => {
 .publish-page {
   width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 32px 20px 48px;
+  padding: 32px 24px 64px;
 }
 
 .publish-header {
   margin-bottom: 24px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--app-accent);
-  font-weight: 700;
-}
-
 .publish-header h1 {
   margin: 0;
   color: var(--app-heading);
-  font-size: 32px;
-  line-height: 1.25;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .summary {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
+  max-width: 65ch;
   color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .publish-form {
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 24px;
   background: var(--app-surface);
 }
@@ -389,27 +389,31 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 92px;
+  min-height: 88px;
   margin: 4px 0 18px;
-  border: 1px dashed color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  border-radius: 8px;
-  padding: 18px;
-  background: var(--app-accent-soft);
+  border: 1px dashed var(--app-brand);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  background: var(--app-brand-soft);
   color: var(--app-text);
   cursor: pointer;
   transition:
-    border-color 0.18s ease,
-    background 0.18s ease,
-    transform 0.18s ease;
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 
 .markdown-import:hover,
-.markdown-import:focus-visible,
 .markdown-import.is-dragging {
-  border-color: var(--app-accent);
-  background: var(--app-accent-soft);
-  outline: none;
-  transform: translateY(-1px);
+  border-color: var(--app-brand-hover);
+  background: var(--app-brand-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .markdown-import:hover,
+  .markdown-import.is-dragging {
+    transform: translateY(-1px);
+  }
 }
 
 .file-input {
@@ -418,34 +422,36 @@ onMounted(() => {
 
 .import-icon {
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  border-radius: 8px;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 22px;
 }
 
 .import-copy {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
 .import-copy strong {
   color: var(--app-heading);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .import-copy span {
   color: var(--app-subtle);
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 :deep(.md-editor) {
-  min-height: 560px;
-  border-radius: 8px;
+  min-height: 540px;
+  border-radius: var(--radius-md);
 }
 
 .form-actions {
@@ -455,9 +461,9 @@ onMounted(() => {
   margin-top: 20px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .publish-page {
-    padding: 24px 16px 36px;
+    padding: 20px 16px 48px;
   }
 
   .publish-header h1 {
@@ -465,7 +471,7 @@ onMounted(() => {
   }
 
   .publish-form {
-    padding: 18px;
+    padding: 16px;
   }
 
   .form-grid {
@@ -477,7 +483,7 @@ onMounted(() => {
   }
 
   :deep(.md-editor) {
-    min-height: 420px;
+    min-height: 400px;
   }
 
   .form-actions {

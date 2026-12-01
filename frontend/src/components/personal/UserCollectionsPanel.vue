@@ -1,71 +1,62 @@
 <template>
   <div class="collections-panel">
     <div class="collections-header">
-      <div>
-        <p class="section-eyebrow">合集与系列</p>
-        <h2>我的课程合集</h2>
-      </div>
+      <h2>我的课程合集</h2>
       <el-input
         v-model="searchQuery"
         placeholder="搜索课程名称"
+        aria-label="搜索课程合集"
         :prefix-icon="Search"
         class="search-box"
         clearable
       />
     </div>
 
-    <main class="collections-main">
+    <div class="collections-main">
       <div v-if="loading" class="loading-container">
         <el-skeleton :rows="5" animated />
       </div>
       <el-empty
         v-else-if="filteredCollections.length === 0"
         :description="collections.length > 0 ? '没有找到匹配的课程' : '你还没有发布任何笔记'"
-        :image-size="120"
+        :image-size="112"
       />
       <div v-else class="collections-grid">
-        <el-card
+        <RouterLink
           v-for="collection in filteredCollections"
           :key="collection.courseId"
           class="collection-card"
-          shadow="never"
-          @click="viewCollection(collection.courseId, collection.courseName)"
+          :to="{
+            path: '/user/my-notes',
+            query: {
+              courseId: String(collection.courseId),
+              courseName: collection.courseName,
+            },
+          }"
         >
-          <template #header>
-            <div class="card-header">
-              <h3 class="collection-title">{{ collection.courseName }}</h3>
-              <span class="collection-badge">{{ collection.department }}</span>
-            </div>
-          </template>
-
-          <div class="collection-meta">
-            <div class="meta-item">
-              <el-icon><FolderOpened /></el-icon>
-              <span>{{ collection.noteCount }} 篇笔记</span>
-            </div>
-            <div class="meta-item">
-              <el-icon><View /></el-icon>
-              <span>{{ collection.totalViews }} 次浏览</span>
-            </div>
+          <div class="card-header">
+            <h3 class="collection-title">{{ collection.courseName }}</h3>
+            <span class="collection-department">{{ collection.department }}</span>
           </div>
 
-          <div class="collection-footer">
-            <div class="publish-time">
-              <el-icon><Clock /></el-icon>
-              最近更新: {{ formatDisplayDate(collection.latestNoteTime) }}
-            </div>
+          <div class="collection-meta tabular-nums">
+            <span>{{ collection.noteCount }} 篇笔记</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ collection.totalViews }} 次浏览</span>
+            <span aria-hidden="true">·</span>
+            <span>更新于 {{ formatDisplayDate(collection.latestNoteTime) }}</span>
           </div>
-        </el-card>
+        </RouterLink>
       </div>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
-import { Clock, FolderOpened, Search, View } from '@element-plus/icons-vue'
+import { Search } from '@element-plus/icons-vue'
 import { formatDisplayDate } from '@/utils/format'
 import { getUserCollections } from '@/api/collection'
 import type { CourseCollection } from '@/types/collection'
@@ -73,8 +64,6 @@ import type { CourseCollection } from '@/types/collection'
 const searchQuery = ref('')
 const collections = ref<CourseCollection[]>([])
 const loading = ref(false)
-
-const router = useRouter()
 
 const filteredCollections = computed(() => {
   const keyword = searchQuery.value.trim().toLowerCase()
@@ -93,22 +82,11 @@ async function loadCollections() {
   try {
     const result = await getUserCollections()
     collections.value = result || []
-  } catch (error) {
-    console.error('获取课程合集列表失败:', error)
+  } catch {
     ElMessage.error('加载合集失败')
   } finally {
     loading.value = false
   }
-}
-
-function viewCollection(courseId: number, courseName: string) {
-  void router.push({
-    path: '/user/my-notes',
-    query: {
-      courseId: String(courseId),
-      courseName,
-    },
-  })
 }
 
 onMounted(() => {
@@ -124,34 +102,26 @@ onMounted(() => {
 .collections-header {
   grid-column: 1 / -1;
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 6px 2px;
-}
-
-.section-eyebrow {
-  margin: 0 0 4px;
-  color: var(--pc-accent-strong);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
+  gap: 16px;
 }
 
 .collections-header h2 {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
+  color: var(--app-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .search-box {
-  width: min(360px, 100%);
+  width: min(320px, 100%);
 }
 
 .search-box :deep(.el-input__wrapper) {
-  min-height: 42px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--pc-line) inset;
+  min-height: 40px;
+  border-radius: var(--radius-md);
 }
 
 .collections-main {
@@ -161,10 +131,9 @@ onMounted(() => {
 
 .loading-container {
   padding: 20px;
-  background: var(--pc-paper);
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
 }
 
 .collections-grid {
@@ -174,93 +143,60 @@ onMounted(() => {
 }
 
 .collection-card {
-  min-height: 170px;
-  cursor: pointer;
-  border: 1px solid var(--pc-line);
-  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 132px;
+  padding: 20px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  background: var(--app-surface);
+  color: inherit;
   transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.collection-card :deep(.el-card__header) {
-  padding: 16px 16px 10px;
-  border-bottom: 0;
-}
-
-.collection-card :deep(.el-card__body) {
-  padding: 0 16px 16px;
+    border-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 
 .collection-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(22, 125, 104, 0.32);
-  box-shadow: 0 18px 36px rgba(24, 33, 31, 0.1);
+  border-color: var(--app-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collection-card:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+  display: grid;
+  gap: 6px;
 }
 
 .collection-title {
   margin: 0;
-  color: var(--pc-ink);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.45;
-  flex: 1;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  color: var(--app-heading);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.collection-badge {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  color: var(--pc-accent-strong);
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(22, 125, 104, 0.1);
-  border: 1px solid rgba(22, 125, 104, 0.2);
-  border-radius: 8px;
+.collection-department {
+  color: var(--app-muted);
+  font-size: 13px;
 }
 
 .collection-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin: 12px 0;
-  color: var(--pc-muted);
+  gap: 4px 8px;
+  color: var(--app-muted);
   font-size: 13px;
+  line-height: 1.45;
 }
 
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.collection-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.publish-time {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--pc-muted);
-  font-size: 13px;
-}
-
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .collections-header {
     align-items: stretch;
     flex-direction: column;

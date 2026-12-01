@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
         点击右上角按钮，让 AI 基于当前笔记生成思维导图。
       </div>
       <div v-else-if="isLoading" class="mindmap-placeholder">
-        <el-icon class="is-loading"><Loading /></el-icon>
+        <el-icon class="is-loading" aria-hidden="true"><Loading /></el-icon>
         <span>正在生成中，请稍候...</span>
       </div>
       <svg
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 14px 18px 18px;
+  padding: 12px 0 4px;
   gap: 12px;
 }
 
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
   margin: 0;
   color: var(--app-muted);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .mindmap-alert {
@@ -225,8 +225,9 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 320px;
   border: 1px dashed var(--app-border);
-  border-radius: 8px;
-  background: var(--app-surface);
+  border-radius: var(--radius-md);
+  background: var(--app-surface-soft);
+  color: var(--app-text);
   overflow: hidden;
 }
 
@@ -250,5 +251,13 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   min-height: 320px;
+  color: var(--app-text);
+  --markmap-text-color: var(--app-text);
+}
+
+.mindmap-svg :deep(text),
+.mindmap-svg :deep(foreignObject) {
+  color: var(--app-text);
+  fill: var(--app-text);
 }
 </style>
