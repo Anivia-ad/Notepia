@@ -2,7 +2,6 @@
   <main class="my-course-notes-page">
     <section class="page-header">
       <el-button text class="back-link" @click="goBack">返回个人中心</el-button>
-      <p class="eyebrow">我的课程笔记</p>
       <h1>{{ pageTitle }}</h1>
       <p class="summary">
         {{ courseId ? '这里展示你在该课程下发布的全部笔记。' : '这里展示你发布的全部笔记。' }}
@@ -13,6 +12,7 @@
       <el-input
         v-model="searchQuery"
         placeholder="按标题搜索"
+        aria-label="按标题搜索我的笔记"
         :prefix-icon="Search"
         clearable
         class="search-box"
@@ -29,12 +29,18 @@
 
     <el-alert
       v-if="errorMessage"
-      :title="errorMessage"
       type="error"
       show-icon
       :closable="false"
       class="page-alert"
-    />
+    >
+      <template #title>
+        <div class="alert-row">
+          <span>{{ errorMessage }}</span>
+          <el-button size="small" type="primary" plain @click="loadNotes">重新加载</el-button>
+        </div>
+      </template>
+    </el-alert>
 
     <div v-if="loading" class="loading-container">
       <el-skeleton :rows="6" animated />
@@ -43,28 +49,26 @@
     <el-empty
       v-else-if="filteredNotes.length === 0"
       :description="emptyDescription"
-      :image-size="120"
+      :image-size="112"
       class="empty-state"
     />
 
     <section v-else class="notes-grid">
-      <el-card
+      <article
         v-for="note in filteredNotes"
         :key="note.id"
         class="note-card"
-        shadow="never"
         @click="viewNote(note.id)"
       >
-        <template #header>
-          <div class="card-header">
-            <h2 class="note-title">{{ note.title }}</h2>
-            <span class="note-index">#{{ note.id }}</span>
-          </div>
-        </template>
+        <RouterLink class="note-title-link" :to="`/notes/${note.id}`" @click.stop>
+          <h2 class="note-title">{{ note.title }}</h2>
+        </RouterLink>
 
-        <div class="note-meta">
+        <div class="note-meta tabular-nums">
           <span>{{ note.courseName }}</span>
+          <span aria-hidden="true">·</span>
           <span>{{ formatDisplayDate(note.createTime) }}</span>
+          <span aria-hidden="true">·</span>
           <span>浏览 {{ note.viewCount }}</span>
         </div>
 
@@ -74,14 +78,14 @@
             删除
           </el-button>
         </div>
-      </el-card>
+      </article>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { getUserNotes } from '@/api/user'
@@ -115,7 +119,7 @@ const pageTitle = computed(() => {
     return `${courseName.value} · 我的笔记`
   }
   if (courseId.value) {
-    return `课程 #${courseId.value} · 我的笔记`
+    return '课程笔记 · 我的发布'
   }
   return '我的全部笔记'
 })
@@ -224,9 +228,9 @@ watch(
 
 <style scoped>
 .my-course-notes-page {
-  width: min(1080px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 32px 20px 48px;
+  padding: 32px 24px 64px;
 }
 
 .page-header {
@@ -238,22 +242,19 @@ watch(
   margin-bottom: 8px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: #2f6f73;
-  font-weight: 700;
-}
-
 .page-header h1 {
   margin: 0;
-  color: #172026;
-  font-size: 32px;
-  line-height: 1.25;
+  color: var(--app-heading);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .summary {
-  margin: 12px 0 0;
-  color: #5f6b76;
+  margin: 8px 0 0;
+  color: var(--app-subtle);
+  font-size: 15px;
 }
 
 .toolbar {
@@ -277,6 +278,14 @@ watch(
   margin-bottom: 20px;
 }
 
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .loading-container,
 .empty-state {
   margin-top: 8px;
@@ -289,69 +298,59 @@ watch(
 }
 
 .note-card {
-  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 152px;
+  padding: 18px;
   cursor: pointer;
-  border: 1px solid #d9e1e8;
-  border-radius: 8px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
   transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    transform 180ms var(--ease-out),
+    border-color 180ms var(--ease-out);
 }
 
 .note-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(22, 125, 104, 0.32);
-  box-shadow: 0 18px 36px rgba(24, 33, 31, 0.1);
+  border-color: var(--app-brand);
 }
 
-.note-card :deep(.el-card__header) {
-  padding: 16px 16px 10px;
-  border-bottom: 0;
+@media (prefers-reduced-motion: no-preference) {
+  .note-card:hover {
+    transform: translateY(-1px);
+  }
 }
 
-.note-card :deep(.el-card__body) {
-  padding: 0 16px 16px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+.note-title-link {
+  color: inherit;
 }
 
 .note-title {
   margin: 0;
-  color: #172026;
-  font-size: 17px;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.45;
-  flex: 1;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.note-index {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  color: #b78a2e;
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(183, 138, 46, 0.1);
-  border: 1px solid rgba(183, 138, 46, 0.2);
-  border-radius: 8px;
+.note-card:hover .note-title {
+  color: var(--app-brand);
 }
 
 .note-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 12px 0 14px;
-  color: #66717d;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 10px 0 14px;
+  color: var(--app-muted);
   font-size: 13px;
+  line-height: 1.45;
 }
 
 .note-actions {
@@ -361,12 +360,16 @@ watch(
 }
 
 .note-actions :deep(.el-button) {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .my-course-notes-page {
-    padding: 20px 14px 36px;
+    padding: 20px 16px 48px;
+  }
+
+  .page-header h1 {
+    font-size: 26px;
   }
 
   .toolbar {
@@ -381,6 +384,10 @@ watch(
   .toolbar-actions {
     width: 100%;
     flex-direction: column;
+  }
+
+  .toolbar-actions :deep(.el-button) {
+    margin-left: 0;
   }
 
   .notes-grid {

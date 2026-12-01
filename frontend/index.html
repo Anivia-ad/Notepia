@@ -1,9 +1,29 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var stored = localStorage.getItem('notepia:theme');
+        if (stored === 'dark' || stored === 'light') {
+          if (meta) meta.setAttribute('content', stored);
+          document.documentElement.dataset.theme = stored;
+          document.documentElement.classList.toggle('dark', stored === 'dark');
+        } else {
+          if (meta) meta.setAttribute('content', 'light dark');
+          var prefersDark =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = prefersDark ? 'dark' : 'light';
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.classList.toggle('dark', prefersDark);
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/favicon.ico" />
     <title>Notepia</title>
   </head>
   <body>

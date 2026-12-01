@@ -19,7 +19,6 @@ const courses = ref<Course[]>([])
 const departments = ref<string[]>([])
 const total = ref(0)
 
-// 批量删除相关状态
 const multipleSelection = ref<Course[]>([])
 const isBatchMode = ref(false)
 
@@ -38,7 +37,6 @@ const showAddDialog = ref(false)
 
 const courseNameKeyword = computed(() => query.name.trim())
 
-// 修改课程相关状态
 const showEditDialog = ref(false)
 const editingCourseId = ref<number | null>(null)
 const editForm = reactive({
@@ -174,7 +172,6 @@ async function handleAddCourse() {
   }
 }
 
-// 打开修改对话框
 function openEditDialog(row: Course) {
   editingCourseId.value = row.id
   editForm.name = row.name
@@ -183,7 +180,6 @@ function openEditDialog(row: Course) {
   void loadDepartments()
 }
 
-// 处理修改课程
 const editing = ref(false)
 async function handleEditCourse() {
   if (!editForm.name.trim()) {
@@ -215,7 +211,6 @@ async function handleEditCourse() {
   }
 }
 
-// 处理删除课程
 async function handleDeleteCourse(row: Course) {
   try {
     await ElMessageBox.confirm(`确定要删除课程「${row.name}」吗？此操作不可恢复。`, '删除确认', {
@@ -234,7 +229,6 @@ async function handleDeleteCourse(row: Course) {
   }
 }
 
-// 切换批量删除模式
 function toggleBatchMode() {
   isBatchMode.value = !isBatchMode.value
   if (!isBatchMode.value) {
@@ -243,12 +237,10 @@ function toggleBatchMode() {
   }
 }
 
-// 处理表格选择变化
 function handleSelectionChange(selection: Course[]) {
   multipleSelection.value = selection
 }
 
-// 批量删除课程
 const batchDeleting = ref(false)
 async function handleBatchDelete() {
   if (multipleSelection.value.length === 0) {
@@ -271,7 +263,6 @@ async function handleBatchDelete() {
     const failedCourses: FailedCourseDelete[] = []
     const successCourses: string[] = []
 
-    // 逐个删除选中的课程
     for (const course of multipleSelection.value) {
       try {
         await adminDeleteCourse(course.id)
@@ -284,19 +275,15 @@ async function handleBatchDelete() {
       }
     }
 
-    // 显示删除结果
     if (successCourses.length > 0 && failedCourses.length === 0) {
-      // 全部成功
       showDeleteSuccess(`已删除 ${successCourses.length} 门课程`)
     } else if (successCourses.length > 0 && failedCourses.length > 0) {
-      // 部分成功
       showDeleteWarning(
         `删除完成：成功 ${successCourses.length} 门，失败 ${failedCourses.length} 门。失败课程：${formatCourseNames(
           failedCourses.map((course) => course.name),
         )}。${getBatchFailureReason(failedCourses)}`,
       )
     } else {
-      // 全部失败
       showDeleteError(
         `删除失败：${formatCourseNames(failedCourses.map((course) => course.name))}。${getBatchFailureReason(
           failedCourses,
@@ -304,7 +291,6 @@ async function handleBatchDelete() {
       )
     }
 
-    // 退出批量模式并刷新列表
     isBatchMode.value = false
     multipleSelection.value = []
     coursesTableRef.value?.clearSelection()
@@ -387,30 +373,28 @@ onMounted(() => {
         @selection-change="handleSelectionChange"
       >
         <el-table-column v-if="isBatchMode" type="selection" width="55" />
-        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="id" label="ID" width="80" class-name="tabular-nums" />
         <el-table-column prop="name" label="课程名称" min-width="200" />
         <el-table-column prop="department" label="院系" min-width="180" />
-        <el-table-column label="创建时间" min-width="180">
+        <el-table-column label="创建时间" min-width="180" class-name="tabular-nums">
           <template #default="{ row }">
             {{ formatCreateTime(row.createTime) }}
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" min-width="180">
+        <el-table-column label="更新时间" min-width="180" class-name="tabular-nums">
           <template #default="{ row }">
             {{ formatCreateTime(row.updateTime) }}
           </template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="openEditDialog(row)"> 修改 </el-button>
-            <el-button type="danger" size="small" @click="handleDeleteCourse(row)">
-              删除
-            </el-button>
+            <el-button type="primary" link @click="openEditDialog(row)">修改</el-button>
+            <el-button type="danger" link @click="handleDeleteCourse(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="table-footer">
+      <div class="table-footer tabular-nums">
         <el-pagination
           background
           layout="total, sizes, prev, pager, next"
@@ -424,7 +408,6 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <!-- 新增课程对话框 -->
     <el-dialog v-model="showAddDialog" title="新增课程" width="500px">
       <el-form :model="addForm" label-width="80px">
         <el-form-item label="课程名称" required>
@@ -451,11 +434,10 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="showAddDialog = false">取消</el-button>
-        <el-button type="primary" :loading="adding" @click="handleAddCourse"> 确定 </el-button>
+        <el-button type="primary" :loading="adding" @click="handleAddCourse">确定</el-button>
       </template>
     </el-dialog>
 
-    <!-- 修改课程对话框 -->
     <el-dialog v-model="showEditDialog" title="修改课程" width="500px">
       <el-form :model="editForm" label-width="80px">
         <el-form-item label="课程名称" required>
@@ -482,7 +464,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="showEditDialog = false">取消</el-button>
-        <el-button type="primary" :loading="editing" @click="handleEditCourse"> 确定 </el-button>
+        <el-button type="primary" :loading="editing" @click="handleEditCourse">确定</el-button>
       </template>
     </el-dialog>
   </section>
@@ -496,7 +478,8 @@ onMounted(() => {
 
 .filter-card,
 .table-card {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  border-color: var(--app-border);
 }
 
 .filter-row {
@@ -512,9 +495,9 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: #606266;
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--app-subtle);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .filter-control {
@@ -523,7 +506,8 @@ onMounted(() => {
 
 .filter-actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
 }
 
@@ -532,20 +516,23 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 8px 16px;
   margin-top: 10px;
-  color: #909399;
+  color: var(--app-muted);
   font-size: 13px;
 }
 
 .courses-table :deep(th.el-table__cell) {
-  background: transparent;
-  color: #909399;
+  background: var(--app-surface-soft);
+  color: var(--app-muted);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .courses-table :deep(td.el-table__cell) {
   padding-top: 10px;
   padding-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .table-footer {

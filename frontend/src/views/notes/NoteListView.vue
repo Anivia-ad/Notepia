@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { listCourse } from '@/api/course'
 import { listNote } from '@/api/note'
+import type { Course } from '@/types/course'
 import type { NoteListItem } from '@/types/note'
 
 const route = useRoute()
 const router = useRouter()
 
+const courses = ref<Course[]>([])
 const notes = ref<NoteListItem[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
@@ -14,6 +17,24 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
 const courseId = ref<number | undefined>()
+
+const activeCourseName = computed(() => {
+  if (!courseId.value) {
+    return ''
+  }
+  return (
+    courses.value.find((course) => course.id === courseId.value)?.name ??
+    notes.value[0]?.courseName ??
+    ''
+  )
+})
+
+const pageTitle = computed(() => {
+  if (!courseId.value) {
+    return '浏览 Markdown 笔记'
+  }
+  return activeCourseName.value ? `${activeCourseName.value} · Markdown 笔记` : '课程 Markdown 笔记'
+})
 
 function parsePositiveNumber(value: unknown, defaultValue: number) {
   const parsed = Number(Array.isArray(value) ? value[0] : value)
@@ -45,6 +66,14 @@ function syncStateFromRoute() {
   courseId.value = parseOptionalPositiveNumber(route.query.courseId)
 }
 
+async function loadCoursesQuietly() {
+  try {
+    courses.value = await listCourse()
+  } catch {
+    // 课程名称可由笔记列表字段兜底，不阻断主列表渲染
+  }
+}
+
 async function loadNotes() {
   syncStateFromRoute()
 
@@ -67,6 +96,10 @@ async function loadNotes() {
   } finally {
     loading.value = false
   }
+}
+
+function clearCourseFilter() {
+  void router.push({ path: '/notes', query: { page: '1', pageSize: String(pageSize.value) } })
 }
 
 function updateRouteQuery(nextPage: number, nextPageSize: number) {
@@ -93,6 +126,7 @@ function formatCreateTime(createTime: string) {
 }
 
 onMounted(() => {
+  void loadCoursesQuietly()
   void loadNotes()
 })
 
@@ -107,41 +141,58 @@ watch(
 <template>
   <main class="note-page">
     <section class="note-header">
-      <p class="eyebrow">{{ courseId ? '课程笔记' : '笔记广场' }}</p>
-      <h1>{{ courseId ? '查看该课程下的 Markdown 笔记' : '浏览同学分享的 Markdown 笔记' }}</h1>
-      <p class="summary">按发布时间浏览学习资料，进入详情阅读完整 Markdown 正文。</p>
+      <div class="header-main">
+        <h1>{{ pageTitle }}</h1>
+        <p class="summary">按发布时间浏览学习资料，点击任意笔记阅读完整 Markdown 正文。</p>
+      </div>
+
+      <el-button v-if="courseId" plain class="clear-course-btn" @click="clearCourseFilter">
+        查看全部笔记
+      </el-button>
     </section>
 
     <el-alert
       v-if="errorMessage"
-      :title="errorMessage"
       type="error"
       show-icon
       :closable="false"
       class="note-alert"
-    />
+    >
+      <template #title>
+        <div class="alert-row">
+          <span>{{ errorMessage }}</span>
+          <el-button size="small" type="primary" plain @click="loadNotes">重新加载</el-button>
+        </div>
+      </template>
+    </el-alert>
 
     <el-skeleton v-if="loading" :rows="6" animated />
 
-    <el-empty v-else-if="!notes.length && !errorMessage" description="暂无笔记" />
+    <el-empty v-else-if="!notes.length && !errorMessage" description="暂无笔记">
+      <el-button v-if="courseId" type="primary" plain @click="clearCourseFilter">
+        查看全部笔记
+      </el-button>
+    </el-empty>
 
     <section v-else class="note-list">
-      <article v-for="note in notes" :key="note.id" class="note-card">
-        <div class="note-main">
-          <h2>{{ note.title }}</h2>
+      <RouterLink
+        v-for="note in notes"
+        :key="note.id"
+        class="note-card"
+        :to="`/notes/${note.id}`"
+      >
+        <h2>{{ note.title }}</h2>
 
-          <div class="note-meta">
-            <span>{{ note.courseName }}</span>
-            <span>{{ note.nickname?.trim() || note.username }}</span>
-            <span>{{ formatCreateTime(note.createTime) }}</span>
-            <span>浏览 {{ note.viewCount }}</span>
-          </div>
-        </div>
-
-        <el-button type="primary" plain @click="router.push(`/notes/${note.id}`)"
-          >查看详情</el-button
-        >
-      </article>
+        <p class="note-meta tabular-nums">
+          <span>{{ note.courseName }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ note.nickname?.trim() || note.username }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ formatCreateTime(note.createTime) }}</span>
+          <span aria-hidden="true">·</span>
+          <span>浏览 {{ note.viewCount }}</span>
+        </p>
+      </RouterLink>
 
       <el-pagination
         v-model:current-page="page"
@@ -149,7 +200,7 @@ watch(
         :total="total"
         :page-sizes="[5, 10, 20, 50]"
         layout="total, sizes, prev, pager, next"
-        class="note-pagination"
+        class="note-pagination tabular-nums"
         @current-change="handlePageChange"
         @size-change="handlePageSizeChange"
       />
@@ -159,71 +210,98 @@ watch(
 
 <style scoped>
 .note-page {
-  width: min(1080px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 32px 20px;
+  padding: 32px 24px 64px;
 }
 
 .note-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--app-accent);
-  font-weight: 700;
+.header-main {
+  min-width: 0;
 }
 
 .note-header h1 {
   margin: 0;
   color: var(--app-heading);
-  font-size: 32px;
-  line-height: 1.25;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .summary {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
+  max-width: 65ch;
   color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.clear-course-btn {
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
 }
 
 .note-alert {
   margin-bottom: 20px;
 }
 
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .note-list {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .note-card {
-  display: flex;
-  min-height: 116px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  display: block;
+  width: 100%;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
-  padding: 18px;
+  border-radius: var(--radius-md);
+  padding: 20px;
   background: var(--app-surface);
+  color: inherit;
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
 }
 
-.note-main {
-  min-width: 0;
+.note-card:hover {
+  border-color: var(--app-brand);
 }
 
 .note-card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: var(--app-heading);
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.35;
 }
 
 .note-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
   color: var(--app-muted);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .note-pagination {
@@ -231,10 +309,17 @@ watch(
   margin-top: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  .note-page {
+    padding: 20px 16px 48px;
+  }
+
+  .note-header h1 {
+    font-size: 26px;
+  }
+
   .note-card {
-    align-items: stretch;
-    flex-direction: column;
+    padding: 16px;
   }
 
   .note-pagination {

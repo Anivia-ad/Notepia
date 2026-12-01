@@ -57,35 +57,35 @@ onMounted(async () => {
 
 <style scoped>
 .oauth-callback-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 69px);
   display: grid;
   place-items: center;
-  padding: 32px 20px;
-  color: #1d2b24;
-  background:
-    linear-gradient(135deg, rgba(17, 103, 177, 0.1), transparent 40%),
-    linear-gradient(315deg, rgba(34, 139, 96, 0.14), transparent 42%), #f6f8f5;
+  padding: 32px 24px;
+  color: var(--app-text);
+  background: var(--app-bg);
 }
 
 .oauth-status {
   width: min(420px, 100%);
-  padding: 28px;
-  border: 1px solid #d9e2dc;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.9);
+  padding: 32px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  background: var(--app-surface);
   text-align: center;
-  box-shadow: 0 24px 60px rgba(25, 44, 35, 0.12);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .oauth-status h1 {
   margin: 0;
-  font-size: 24px;
-  color: #1d2b24;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-heading);
 }
 
 .oauth-status p {
   margin: 12px 0 0;
-  color: #51645b;
-  line-height: 1.7;
+  color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 </style>

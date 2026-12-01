@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import type { EChartsCoreOption } from 'echarts/core'
 import BaseChart from '@/components/BaseChart.vue'
 import {
@@ -8,6 +9,7 @@ import {
   getAdminStatsTimeline,
   getAdminStatsTopUsers,
 } from '@/api/admin'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import type {
   AdminStats,
   AdminStatsContentHealth,
@@ -24,6 +26,8 @@ import { extractErrorMessage } from '@/utils/request'
 
 const TIMELINE_RANGES: AdminTimelineRange[] = [7, 14, 30]
 const TOP_USER_LIMIT = 5
+
+const { isDark } = storeToRefs(useUiPreferencesStore())
 
 const loadingOverview = ref(false)
 const loadingTimeline = ref(false)
@@ -54,23 +58,61 @@ const overviewCards = computed(() => {
   ]
 })
 
+const chartPalette = computed(() => {
+  if (isDark.value) {
+    return {
+      primary: '#52b2b8',
+      secondary: '#52be87',
+      tertiary: '#e5a84b',
+      heading: '#eef3f6',
+      muted: '#8b9ca7',
+      border: '#2c373f',
+      splitLine: '#232d34',
+      tooltipBg: '#1a2126',
+    }
+  }
+  return {
+    primary: '#2f6f73',
+    secondary: '#4c8c78',
+    tertiary: '#c48a3a',
+    heading: '#172026',
+    muted: '#596672',
+    border: '#d9e1e8',
+    splitLine: '#e9eef2',
+    tooltipBg: '#ffffff',
+  }
+})
+
 const courseChartOption = computed<EChartsCoreOption>(() => {
   const courseStats = stats.value?.topCourses ?? []
+  const c = chartPalette.value
   return {
-    tooltip: { trigger: 'axis' },
-    grid: { left: 36, right: 24, top: 32, bottom: 48 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.heading },
+    },
+    grid: { left: 40, right: 24, top: 32, bottom: 52 },
     xAxis: {
       type: 'category',
-      axisLabel: { interval: 0, rotate: 20 },
+      axisLabel: { interval: 0, rotate: 20, color: c.muted },
+      axisLine: { lineStyle: { color: c.border } },
       data: courseStats.map((item) => item.courseName),
     },
-    yAxis: { type: 'value', name: '笔记数' },
+    yAxis: {
+      type: 'value',
+      name: '笔记数',
+      nameTextStyle: { color: c.muted },
+      axisLabel: { color: c.muted },
+      splitLine: { lineStyle: { color: c.splitLine } },
+    },
     series: [
       {
         name: '笔记数',
         type: 'bar',
         barWidth: 28,
-        itemStyle: { color: '#409eff', borderRadius: [6, 6, 0, 0] },
+        itemStyle: { color: c.primary, borderRadius: [6, 6, 0, 0] },
         data: courseStats.map((item) => item.noteCount),
       },
     ],
@@ -79,24 +121,37 @@ const courseChartOption = computed<EChartsCoreOption>(() => {
 
 const timelineChartOption = computed<EChartsCoreOption>(() => {
   const series = buildTimelineSeries(timelinePoints.value)
+  const c = chartPalette.value
   return {
-    tooltip: { trigger: 'axis' },
-    legend: { top: 0 },
-    grid: { left: 36, right: 24, top: 36, bottom: 48 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.heading },
+    },
+    legend: { top: 0, textStyle: { color: c.muted } },
+    grid: { left: 40, right: 24, top: 36, bottom: 48 },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: series.dates,
-      axisLabel: { interval: 'auto' },
+      axisLabel: { interval: 'auto', color: c.muted },
+      axisLine: { lineStyle: { color: c.border } },
     },
-    yAxis: { type: 'value', name: '日新增' },
+    yAxis: {
+      type: 'value',
+      name: '日新增',
+      nameTextStyle: { color: c.muted },
+      axisLabel: { color: c.muted },
+      splitLine: { lineStyle: { color: c.splitLine } },
+    },
     series: [
       {
         name: '新增用户',
         type: 'line',
         smooth: true,
         showSymbol: false,
-        itemStyle: { color: '#409eff' },
+        itemStyle: { color: c.primary },
         data: series.newUsers,
       },
       {
@@ -104,7 +159,7 @@ const timelineChartOption = computed<EChartsCoreOption>(() => {
         type: 'line',
         smooth: true,
         showSymbol: false,
-        itemStyle: { color: '#67c23a' },
+        itemStyle: { color: c.secondary },
         data: series.newNotes,
       },
       {
@@ -112,7 +167,7 @@ const timelineChartOption = computed<EChartsCoreOption>(() => {
         type: 'line',
         smooth: true,
         showSymbol: false,
-        itemStyle: { color: '#e6a23c' },
+        itemStyle: { color: c.tertiary },
         data: series.newComments,
       },
     ],
@@ -121,14 +176,26 @@ const timelineChartOption = computed<EChartsCoreOption>(() => {
 
 const topUserChartOption = computed<EChartsCoreOption>(() => {
   const series = buildTopUserSeries(topUsers.value)
+  const c = chartPalette.value
   return {
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    legend: { top: 0 },
-    grid: { left: 80, right: 24, top: 36, bottom: 32 },
-    xAxis: { type: 'value' },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: c.tooltipBg,
+      borderColor: c.border,
+      textStyle: { color: c.heading },
+      axisPointer: { type: 'shadow' },
+    },
+    legend: { top: 0, textStyle: { color: c.muted } },
+    grid: { left: 88, right: 24, top: 36, bottom: 32 },
+    xAxis: {
+      type: 'value',
+      axisLabel: { color: c.muted },
+      splitLine: { lineStyle: { color: c.splitLine } },
+    },
     yAxis: {
       type: 'category',
-      // 反向：score 最高的用户显示在最上方
+      axisLabel: { color: c.muted },
+      axisLine: { lineStyle: { color: c.border } },
       data: [...series.usernames].reverse(),
     },
     series: [
@@ -136,14 +203,14 @@ const topUserChartOption = computed<EChartsCoreOption>(() => {
         name: '笔记数',
         type: 'bar',
         stack: 'total',
-        itemStyle: { color: '#409eff', borderRadius: [0, 0, 0, 0] },
+        itemStyle: { color: c.primary, borderRadius: [0, 0, 0, 0] },
         data: [...series.noteCounts].reverse(),
       },
       {
         name: '评论数',
         type: 'bar',
         stack: 'total',
-        itemStyle: { color: '#e6a23c' },
+        itemStyle: { color: c.tertiary, borderRadius: [0, 6, 6, 0] },
         data: [...series.commentCounts].reverse(),
       },
     ],
@@ -246,41 +313,47 @@ onMounted(() => {
         <h2 class="dashboard-title">数据概览</h2>
         <p class="dashboard-subtitle">平台内容规模与活跃情况</p>
       </div>
-      <el-button :loading="loadingOverview || loadingTimeline || loadingTopUsers || loadingContentHealth" @click="refreshAll">
+      <el-button
+        :loading="loadingOverview || loadingTimeline || loadingTopUsers || loadingContentHealth"
+        @click="refreshAll"
+      >
         刷新数据
       </el-button>
     </header>
 
-    <el-alert
-      v-if="isAnyError"
-      :title="aggregatedErrorMessage"
-      type="error"
-      show-icon
-      :closable="false"
-    />
+    <el-alert v-if="isAnyError" type="error" show-icon :closable="false">
+      <template #title>
+        <div class="alert-row">
+          <span>{{ aggregatedErrorMessage }}</span>
+          <el-button size="small" type="primary" plain @click="refreshAll">重新加载</el-button>
+        </div>
+      </template>
+    </el-alert>
 
-    <!-- KPI 卡片区 -->
     <section v-if="stats" class="stats-grid">
       <el-card v-for="card in overviewCards" :key="card.label" shadow="never" class="stats-card">
         <div class="stats-label">{{ card.label }}</div>
-        <div class="stats-value">{{ card.value }}</div>
+        <div class="stats-value tabular-nums">{{ card.value }}</div>
       </el-card>
     </section>
 
-    <!-- 内容增长趋势 -->
     <el-card shadow="never" class="chart-card">
       <template #header>
         <div class="chart-header">
           <div>
             <span>内容增长趋势</span>
-            <span class="chart-subtitle">最近 {{ timelineRange }} 天每日新增用户 / 笔记 / 评论</span>
+            <span class="chart-subtitle tabular-nums">
+              最近 {{ timelineRange }} 天每日新增用户 / 笔记 / 评论
+            </span>
           </div>
           <el-radio-group
             :model-value="timelineRange"
             size="small"
             @update:model-value="handleTimelineRangeChange"
           >
-            <el-radio-button v-for="r in TIMELINE_RANGES" :key="r" :value="r">{{ r }} 天</el-radio-button>
+            <el-radio-button v-for="r in TIMELINE_RANGES" :key="r" :value="r">
+              {{ r }} 天
+            </el-radio-button>
           </el-radio-group>
         </div>
       </template>
@@ -292,7 +365,6 @@ onMounted(() => {
       <BaseChart v-else :option="timelineChartOption" :loading="loadingTimeline" height="320px" />
     </el-card>
 
-    <!-- Top 活跃用户 + 课程笔记分布 -->
     <section class="dual-grid">
       <el-card shadow="never" class="chart-card">
         <template #header>
@@ -325,7 +397,6 @@ onMounted(() => {
       </el-card>
     </section>
 
-    <!-- 内容健康度 -->
     <el-card shadow="never" class="chart-card">
       <template #header>
         <div class="chart-header">
@@ -338,18 +409,18 @@ onMounted(() => {
         v-if="!loadingContentHealth && !errorContentHealth && !contentHealth"
         description="暂无统计数据"
       />
-      <section v-else class="health-grid" v-loading="loadingContentHealth">
-        <div class="health-card">
+      <section v-else v-loading="loadingContentHealth" class="health-strip">
+        <div class="health-cell">
           <div class="health-label">每篇笔记评论数</div>
-          <div class="health-value">{{ contentHealthDisplay.commentsPerNote }}</div>
+          <div class="health-value tabular-nums">{{ contentHealthDisplay.commentsPerNote }}</div>
         </div>
-        <div class="health-card">
+        <div class="health-cell">
           <div class="health-label">每篇笔记平均浏览</div>
-          <div class="health-value">{{ contentHealthDisplay.avgViewsPerNote }}</div>
+          <div class="health-value tabular-nums">{{ contentHealthDisplay.avgViewsPerNote }}</div>
         </div>
-        <div class="health-card">
+        <div class="health-cell">
           <div class="health-label">近 30 天活跃用户占比</div>
-          <div class="health-value">{{ contentHealthDisplay.activeUserRatioPercent }}%</div>
+          <div class="health-value tabular-nums">{{ contentHealthDisplay.activeUserRatioPercent }}%</div>
         </div>
       </section>
     </el-card>
@@ -372,14 +443,22 @@ onMounted(() => {
 .dashboard-title {
   margin: 0;
   font-size: 20px;
-  font-weight: 700;
-  color: #172026;
+  font-weight: 600;
+  color: var(--app-heading);
 }
 
 .dashboard-subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #909399;
+  color: var(--app-muted);
+}
+
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .stats-grid {
@@ -389,24 +468,26 @@ onMounted(() => {
 }
 
 .stats-card {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  border-color: var(--app-border);
 }
 
 .stats-label {
-  color: #909399;
+  color: var(--app-muted);
   font-size: 13px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .stats-value {
-  color: #172026;
+  color: var(--app-heading);
   font-size: 28px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .chart-card {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  border-color: var(--app-border);
 }
 
 .chart-header {
@@ -414,12 +495,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: #172026;
+  color: var(--app-heading);
+  font-size: 15px;
   font-weight: 600;
 }
 
 .chart-subtitle {
-  color: #909399;
+  color: var(--app-muted);
   font-size: 13px;
   font-weight: 400;
   margin-left: 8px;
@@ -431,32 +513,38 @@ onMounted(() => {
   gap: 16px;
 }
 
-.health-grid {
+.health-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
 }
 
-.health-card {
-  background: #f7f9fc;
-  border-radius: 8px;
-  padding: 20px 24px;
+.health-cell {
+  padding: 8px 20px;
+  border-right: 1px solid var(--app-border-soft);
+}
+
+.health-cell:first-child {
+  padding-left: 0;
+}
+
+.health-cell:last-child {
+  border-right: 0;
 }
 
 .health-label {
-  color: #909399;
+  color: var(--app-muted);
   font-size: 13px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .health-value {
-  color: #172026;
+  color: var(--app-heading);
   font-size: 28px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1120px) {
   .dual-grid {
     grid-template-columns: 1fr;
   }
@@ -466,23 +554,34 @@ onMounted(() => {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .health-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .chart-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+
+  .chart-header,
   .dashboard-header {
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .chart-subtitle {
+    margin-left: 0;
+    display: block;
+    margin-top: 2px;
+  }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 767px) {
   .stats-grid,
-  .health-grid {
+  .health-strip {
     grid-template-columns: 1fr;
+  }
+
+  .health-cell {
+    padding: 12px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--app-border-soft);
+  }
+
+  .health-cell:last-child {
+    border-bottom: 0;
   }
 }
 </style>

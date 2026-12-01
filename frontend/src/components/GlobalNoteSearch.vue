@@ -8,6 +8,8 @@ import { useNoteSearch } from '@/composables/useNoteSearch'
 const route = useRoute()
 const router = useRouter()
 const searchFocused = ref(false)
+const activeResultIndex = ref(0)
+const searchInputRef = ref<{ focus?: () => void } | null>(null)
 let searchBlurTimer: ReturnType<typeof window.setTimeout> | undefined
 let searchPointerInside = false
 const {
@@ -33,6 +35,10 @@ watch(
     searchFocused.value = false
   },
 )
+
+watch(searchResults, () => {
+  activeResultIndex.value = 0
+})
 
 onUnmounted(() => {
   cancelSearchBlurTimer()
@@ -107,13 +113,50 @@ async function handleSearchSubmit() {
     return
   }
 
-  const firstResult = searchResults.value[0]
+  const targetResult = searchResults.value[activeResultIndex.value] ?? searchResults.value[0]
 
-  if (!firstResult) {
+  if (!targetResult) {
     return
   }
 
-  await openSearchResult(firstResult.note.id)
+  await openSearchResult(targetResult.note.id)
+}
+
+function handleSearchKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    closeSearchPanel()
+    return
+  }
+
+  if (!showSearchPanel.value || searchLoading.value || searchResults.value.length === 0) {
+    return
+  }
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    activeResultIndex.value = (activeResultIndex.value + 1) % searchResults.value.length
+    return
+  }
+
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    activeResultIndex.value =
+      (activeResultIndex.value - 1 + searchResults.value.length) % searchResults.value.length
+  }
+}
+
+function handleSearchRetry() {
+  cancelSearchBlurTimer()
+  searchFocused.value = true
+  scheduleSearch(0)
+}
+
+function handleSearchClear() {
+  searchKeyword.value = ''
+  activeResultIndex.value = 0
+  resetSearchResults()
+  closeSearchPanel()
+  searchInputRef.value?.focus?.()
 }
 
 async function openSearchResult(id: number) {
@@ -142,14 +185,17 @@ function handleSearchFocus() {
     @pointerdown="handleSearchPointerDown"
     @pointerenter="handleSearchPointerEnter"
     @pointerleave="handleSearchPointerLeave"
+    @keydown="handleSearchKeydown"
   >
     <el-input
+      ref="searchInputRef"
       v-model="searchKeyword"
       clearable
       :prefix-icon="Search"
-      placeholder="搜索标题、作者、正文"
+      placeholder="搜索笔记标题、作者或正文"
+      aria-label="搜索全站笔记"
       @focus="handleSearchFocus"
-      @clear="closeSearchPanel"
+      @clear="handleSearchClear"
     />
 
     <div v-if="showSearchPanel" class="search-panel">
@@ -160,6 +206,11 @@ function handleSearchFocus() {
         :total="searchTotal"
         v-model:page="searchPage"
         :page-size="searchPageSize"
+        :keyword="searchKeyword"
+        :active-index="activeResultIndex"
+        @active-change="activeResultIndex = $event"
+        @retry="handleSearchRetry"
+        @clear="handleSearchClear"
         @select="openSearchResult"
       />
     </div>
@@ -169,102 +220,53 @@ function handleSearchFocus() {
 <style scoped>
 .global-search {
   position: relative;
-  flex: 1 1 420px;
+  flex: 1 1 360px;
   min-width: 0;
-  max-width: 560px;
+  max-width: 480px;
 }
 
 .global-search :deep(.el-input__wrapper) {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--app-bg);
   box-shadow: 0 0 0 1px var(--app-border) inset;
+  transition:
+    background-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+:global(html[data-theme='dark']) .global-search :deep(.el-input__wrapper) {
+  background: var(--app-surface-soft);
 }
 
 .global-search :deep(.el-input__wrapper.is-focus) {
   background: var(--app-surface);
-  box-shadow: 0 0 0 1px var(--app-accent) inset;
+  box-shadow: 0 0 0 1px var(--app-focus) inset;
 }
 
 .search-panel {
   position: absolute;
-  z-index: 20;
+  z-index: 40;
   top: calc(100% + 8px);
   right: 0;
   left: 0;
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--app-surface);
-  box-shadow: 0 14px 34px rgb(23 32 38 / 14%);
+  box-shadow: var(--app-shadow-popover);
 }
 
-.search-state {
-  margin: 0;
-  padding: 14px 16px;
-  color: var(--app-muted);
-  font-size: 14px;
-}
-
-.search-error {
-  color: var(--app-danger);
-}
-
-.search-result {
-  display: grid;
-  width: 100%;
-  gap: 5px;
-  border: 0;
-  border-bottom: 1px solid var(--app-border-soft);
-  padding: 13px 16px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.search-result:last-child {
-  border-bottom: 0;
-}
-
-.search-result:hover {
-  background: var(--app-accent-soft);
-}
-
-.search-result-title {
-  overflow: hidden;
-  color: var(--app-heading);
-  font-weight: 700;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-result-meta,
-.search-result-snippet {
-  overflow: hidden;
-  color: var(--app-muted);
-  font-size: 13px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-result-meta {
-  color: var(--app-accent);
-  font-weight: 700;
-}
-
-.search-pagination {
-  justify-content: center;
-  padding: 8px 10px 10px;
-  border-top: 1px solid var(--app-border-soft);
-}
-
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .global-search {
     flex: 0 1 auto;
     width: 100%;
     max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-search :deep(.el-input__wrapper) {
+    transition: none;
   }
 }
 </style>

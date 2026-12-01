@@ -1,6 +1,6 @@
 <template>
-  <div class="security-settings-view">
-    <main class="security-container">
+  <main class="security-settings-view">
+    <div class="security-container">
       <header class="security-header">
         <h1>安全设置</h1>
         <p class="header-subtitle">管理你的账号安全和隐私保护</p>
@@ -10,19 +10,24 @@
 
       <el-alert
         v-else-if="errorMessage"
-        :title="errorMessage"
         type="error"
         show-icon
         :closable="false"
         class="security-alert"
-      />
+      >
+        <template #title>
+          <div class="alert-row">
+            <span>{{ errorMessage }}</span>
+            <el-button size="small" type="primary" plain @click="loadUserInfo">重新加载</el-button>
+          </div>
+        </template>
+      </el-alert>
 
       <div v-else class="security-content">
-        <!-- 修改密码卡片 -->
-        <el-card class="security-card" shadow="hover">
+        <el-card class="security-card" shadow="never">
           <template #header>
             <div class="card-header">
-              <el-icon class="card-icon"><Lock /></el-icon>
+              <el-icon class="card-icon" aria-hidden="true"><Lock /></el-icon>
               <span>修改密码</span>
             </div>
           </template>
@@ -86,29 +91,24 @@
                 v-model="passwordForm.verificationCode"
                 placeholder="请输入6位验证码"
                 maxlength="6"
-                style="width: 200px"
+                class="verification-code-input"
               />
               <p v-if="codeSent" class="form-hint">验证码已发送至你的邮箱，有效期5分钟</p>
             </el-form-item>
 
             <el-form-item>
               <el-button @click="resetPasswordForm">重置</el-button>
-              <el-button
-                type="primary"
-                :loading="changingPassword"
-                native-type="submit"
-              >
+              <el-button type="primary" :loading="changingPassword" native-type="submit">
                 确认修改
               </el-button>
             </el-form-item>
           </el-form>
         </el-card>
 
-        <!-- 账号安全信息卡片 -->
-        <el-card class="security-card" shadow="hover">
+        <el-card class="security-card" shadow="never">
           <template #header>
             <div class="card-header">
-              <el-icon class="card-icon"><Key /></el-icon>
+              <el-icon class="card-icon" aria-hidden="true"><Key /></el-icon>
               <span>账号安全信息</span>
             </div>
           </template>
@@ -116,7 +116,7 @@
           <div class="security-info">
             <div class="info-item">
               <div class="info-label">
-                <el-icon><User /></el-icon>
+                <el-icon aria-hidden="true"><User /></el-icon>
                 <span>用户名</span>
               </div>
               <div class="info-value">{{ userInfo.username }}</div>
@@ -124,7 +124,7 @@
 
             <div class="info-item">
               <div class="info-label">
-                <el-icon><Message /></el-icon>
+                <el-icon aria-hidden="true"><Message /></el-icon>
                 <span>绑定邮箱</span>
               </div>
               <div class="info-value">
@@ -135,27 +135,30 @@
 
             <div class="info-item">
               <div class="info-label">
-                <el-icon><Clock /></el-icon>
+                <el-icon aria-hidden="true"><Clock /></el-icon>
                 <span>注册时间</span>
               </div>
-              <div class="info-value">{{ formatDate(userInfo.createTime) || '暂未提供' }}</div>
+              <div class="info-value tabular-nums">
+                {{ formatDate(userInfo.createTime) || '暂未提供' }}
+              </div>
             </div>
 
             <div class="info-item">
               <div class="info-label">
-                <el-icon><Key /></el-icon>
+                <el-icon aria-hidden="true"><Key /></el-icon>
                 <span>最后登录</span>
               </div>
-              <div class="info-value">{{ formatDate(userInfo.lastLoginTime) || '暂未提供' }}</div>
+              <div class="info-value tabular-nums">
+                {{ formatDate(userInfo.lastLoginTime) || '暂未提供' }}
+              </div>
             </div>
           </div>
         </el-card>
 
-        <!-- 危险操作区域 -->
-        <el-card class="security-card danger-zone" shadow="hover">
+        <el-card class="security-card danger-zone" shadow="never">
           <template #header>
             <div class="card-header danger-header">
-              <el-icon class="card-icon"><WarningFilled /></el-icon>
+              <el-icon class="card-icon" aria-hidden="true"><WarningFilled /></el-icon>
               <span>危险操作</span>
             </div>
           </template>
@@ -166,22 +169,14 @@
                 <h4>注销账号</h4>
                 <p>注销后，你的所有数据将被永久删除，此操作不可恢复</p>
               </div>
-              <el-button type="danger" plain @click="showDeleteConfirm">
-                申请注销
-              </el-button>
+              <el-button type="danger" plain @click="showDeleteConfirm">申请注销</el-button>
             </div>
           </div>
         </el-card>
       </div>
-    </main>
+    </div>
 
-    <!-- 注销确认对话框 -->
-    <el-dialog
-      v-model="deleteDialogVisible"
-      title="警告：注销账号"
-      width="500px"
-      align-center
-    >
+    <el-dialog v-model="deleteDialogVisible" title="警告：注销账号" width="500px" align-center>
       <el-alert
         title="此操作将永久删除你的账号和所有相关数据"
         type="error"
@@ -189,9 +184,7 @@
         show-icon
         class="delete-warning"
       />
-      <p class="delete-confirm-text">
-        请输入你的密码以确认注销操作：
-      </p>
+      <p class="delete-confirm-text">请输入你的密码以确认注销操作：</p>
       <el-input
         v-model="deletePassword"
         placeholder="请输入密码"
@@ -200,26 +193,17 @@
       />
       <template #footer>
         <el-button @click="deleteDialogVisible = false">取消</el-button>
-        <el-button type="danger" :loading="deleting" @click="confirmDelete">
-          确认注销
-        </el-button>
+        <el-button type="danger" :loading="deleting" @click="confirmDelete">确认注销</el-button>
       </template>
     </el-dialog>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import {
-  Lock,
-  Key,
-  User,
-  Message,
-  Clock,
-  WarningFilled
-} from '@element-plus/icons-vue'
+import { Lock, Key, User, Message, Clock, WarningFilled } from '@element-plus/icons-vue'
 import { getUserProfile, deleteAccount, updateUserProfile } from '@/api/user'
 import { useVerificationCode } from '@/composables/useVerificationCode'
 import type { UserProfile } from '@/types/user'
@@ -254,14 +238,14 @@ const userInfo = reactive<UserProfile & { createTime?: string; lastLoginTime?: s
   bio: '',
   role: 0,
   createTime: '',
-  lastLoginTime: ''
+  lastLoginTime: '',
 })
 
 const passwordForm = reactive<PasswordForm>({
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
-  verificationCode: ''
+  verificationCode: '',
 })
 
 const {
@@ -277,7 +261,6 @@ const {
   missingEmailMessage: '当前账号未绑定邮箱',
 })
 
-// 表单验证规则
 const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback) => {
   if (passwordForm.newPassword && value !== passwordForm.newPassword) {
     callback(new Error('两次输入的密码不一致'))
@@ -287,28 +270,25 @@ const validatePasswordConfirmation: FormFieldValidator = (_rule, value, callback
 }
 
 const passwordRules: FormRules<PasswordForm> = {
-  oldPassword: [
-    { required: true, message: '请输入当前密码', trigger: 'blur' }
-  ],
+  oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' }
+    { min: 6, max: 50, message: '密码长度应为6到50个字符', trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
-    { validator: validatePasswordConfirmation, trigger: 'blur' }
+    { validator: validatePasswordConfirmation, trigger: 'blur' },
   ],
   verificationCode: createVerificationCodeRules(),
 }
 
-// 加载用户信息
 async function loadUserInfo() {
   loading.value = true
   errorMessage.value = ''
-  
+
   try {
     const profile = await getUserProfile()
-    
+
     Object.assign(userInfo, {
       userId: profile.userId,
       username: profile.username,
@@ -318,7 +298,7 @@ async function loadUserInfo() {
       bio: profile.bio || '',
       role: profile.role,
       createTime: '',
-      lastLoginTime: ''
+      lastLoginTime: '',
     })
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '加载用户信息失败'
@@ -327,31 +307,28 @@ async function loadUserInfo() {
   }
 }
 
-// 修改密码
 async function handlePasswordChange() {
   if (!passwordFormRef.value) return
-  
+
   const valid = await passwordFormRef.value.validate().catch(() => false)
   if (!valid) return
 
   changingPassword.value = true
-  
+
   try {
     await updateUserProfile({
       oldPassword: passwordForm.oldPassword,
       newPassword: passwordForm.newPassword,
-      verificationCode: passwordForm.verificationCode
+      verificationCode: passwordForm.verificationCode,
     })
-    
+
     ElMessage.success('密码修改成功，请重新登录')
     resetPasswordForm()
     authStore.clearLoginUser()
-    
-    // 跳转到登录页
+
     setTimeout(() => {
-      router.push('/login')
+      void router.push('/login')
     }, 1500)
-    
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '密码修改失败，请重试')
   } finally {
@@ -359,7 +336,6 @@ async function handlePasswordChange() {
   }
 }
 
-// 重置密码表单
 function resetPasswordForm() {
   passwordForm.oldPassword = ''
   passwordForm.newPassword = ''
@@ -369,36 +345,30 @@ function resetPasswordForm() {
   passwordFormRef.value?.clearValidate()
 }
 
-// 显示注销确认对话框
 function showDeleteConfirm() {
   deletePassword.value = ''
   deleteDialogVisible.value = true
 }
 
-// 确认注销
 async function confirmDelete() {
   if (!deletePassword.value) {
     ElMessage.error('请输入密码')
     return
   }
-  
+
   deleting.value = true
-  
+
   try {
-    // 调用注销账号的API
     await deleteAccount(deletePassword.value)
-    
+
     ElMessage.success('账号已成功注销')
     deleteDialogVisible.value = false
-    
-    // 清除登录状态
+
     authStore.clearLoginUser()
-    
-    // 跳转到首页（未登录状态）
+
     setTimeout(() => {
-      router.push('/')
+      void router.push('/')
     }, 1000)
-    
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '注销失败，请重试')
   } finally {
@@ -406,7 +376,6 @@ async function confirmDelete() {
   }
 }
 
-// 格式化日期
 function formatDate(dateString?: string): string {
   if (!dateString) return ''
   const date = new Date(dateString)
@@ -415,7 +384,7 @@ function formatDate(dateString?: string): string {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   })
 }
 
@@ -426,117 +395,129 @@ onMounted(() => {
 
 <style scoped>
 .security-settings-view {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  padding: 20px;
+  background: var(--app-bg);
+  padding: 32px 24px 64px;
+  color: var(--app-text);
 }
 
 .security-container {
-  max-width: 900px;
+  width: min(900px, 100%);
   margin: 0 auto;
-  padding: 40px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  padding: 32px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
 }
 
 .security-header {
-  text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--app-border-soft);
 }
 
 .security-header h1 {
-  margin: 0 0 12px;
-  color: #172026;
-  font-size: 32px;
-  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--app-heading);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .header-subtitle {
   margin: 0;
-  color: #5f6b76;
-  font-size: 16px;
+  color: var(--app-subtle);
+  font-size: 15px;
 }
 
-.security-skeleton {
-  margin-top: 20px;
-}
-
+.security-skeleton,
 .security-alert {
   margin-top: 20px;
+}
+
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .security-content {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .security-card {
-  border-radius: 8px;
-  transition: all 0.3s ease;
+  border-radius: var(--radius-md);
+  border-color: var(--app-border);
+  transition: border-color 180ms var(--ease-out);
 }
 
 .security-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-color: var(--app-brand);
 }
 
 .card-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: #172026;
+  color: var(--app-heading);
 }
 
 .card-icon {
-  font-size: 22px;
-  color: #167d68;
+  font-size: 20px;
+  color: var(--app-brand);
 }
 
 .danger-header .card-icon {
-  color: #c44444;
+  color: var(--app-danger);
 }
 
-/* 密码表单 */
 .password-form {
   max-width: 600px;
-  margin: 0 auto;
 }
 
 .form-hint {
   margin: 6px 0 0;
-  color: #8c8c8c;
-  font-size: 12px;
-  line-height: 1.4;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-/* 邮箱验证组 */
 .email-verification-group {
   display: flex;
   align-items: center;
+  gap: 12px;
   width: 100%;
 }
 
 .verification-email {
   flex: 1;
-  min-height: 32px;
-  margin-right: 12px;
-  padding: 0 11px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 4px;
-  background: var(--el-fill-color-light);
-  color: var(--el-text-color-regular);
-  line-height: 32px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  line-height: 36px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* 安全信息 */
+.verification-code-input {
+  width: 200px;
+}
+
 .security-info {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .info-item {
@@ -544,46 +525,46 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #f8f9fa;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-
-.info-item:hover {
-  background: #eef0f2;
+  background: var(--app-surface-soft);
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--radius-md);
+  transition: background-color 160ms var(--ease-out);
 }
 
 .info-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #5f6b76;
+  color: var(--app-subtle);
   font-size: 14px;
   font-weight: 500;
 }
 
 .info-label .el-icon {
   font-size: 18px;
-  color: #167d68;
+  color: var(--app-brand);
 }
 
 .info-value {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 14px;
   font-weight: 600;
 }
 
-/* 危险操作区域 */
 .danger-zone {
-  border: 2px solid #ffebee;
+  border-color: var(--app-danger);
+}
+
+.danger-zone:hover {
+  border-color: var(--app-danger);
 }
 
 .danger-zone :deep(.el-card__header) {
-  background: #ffebee;
-  border-bottom: 1px solid #ffcdd2;
+  background: var(--app-danger-soft);
+  border-bottom-color: var(--app-border-soft);
 }
 
 .danger-actions {
@@ -596,74 +577,83 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   padding: 16px;
-  background: #fff5f5;
-  border-radius: 6px;
-  border-left: 4px solid #c44444;
+  background: var(--app-danger-soft);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--app-danger);
 }
 
 .danger-info h4 {
   margin: 0 0 6px;
-  color: #c44444;
-  font-size: 16px;
+  color: var(--app-danger);
+  font-size: 15px;
   font-weight: 600;
 }
 
 .danger-info p {
   margin: 0;
-  color: #666;
+  color: var(--app-subtle);
   font-size: 13px;
   line-height: 1.5;
 }
 
-/* 注销对话框 */
 .delete-warning {
   margin-bottom: 16px;
 }
 
 .delete-confirm-text {
   margin: 16px 0;
-  color: #172026;
+  color: var(--app-heading);
   font-size: 14px;
   font-weight: 500;
 }
 
-/* 响应式设计 */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
+  .security-settings-view {
+    padding: 20px 16px 48px;
+  }
+
   .security-container {
-    padding: 24px 20px;
-    margin: 0 16px;
+    padding: 20px 16px;
   }
-  
+
   .security-header h1 {
-    font-size: 24px;
+    font-size: 26px;
   }
-  
+
+  .password-form :deep(.el-form-item) {
+    flex-direction: column;
+  }
+
+  .password-form :deep(.el-form-item__label) {
+    width: auto !important;
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .email-verification-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .verification-code-input {
+    width: 100%;
+  }
+
   .info-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
-  
+
   .danger-item {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
   }
-  
+
   .danger-item .el-button {
     width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .security-container {
-    padding: 20px 16px;
-    margin: 0 12px;
-  }
-  
-  .password-form {
-    max-width: 100%;
   }
 }
 </style>

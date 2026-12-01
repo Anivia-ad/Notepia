@@ -1,51 +1,42 @@
 <template>
   <section class="detail-panel">
     <div class="detail-header">
-      <div>
-        <p class="detail-eyebrow">课程数据纵览</p>
-        <h2>按课程拆解分享和浏览表现</h2>
-      </div>
+      <h2>按课程拆解分享和浏览表现</h2>
 
       <div v-if="courseStats.length > 0" class="detail-summary">
-        <article class="summary-card">
+        <div class="summary-cell">
           <span class="summary-label">涉及课程</span>
-          <strong>{{ courseStats.length }}</strong>
-          <small>当前有内容沉淀的课程数</small>
-        </article>
-        <article class="summary-card">
+          <strong class="tabular-nums">{{ courseStats.length }}</strong>
+          <small>有内容沉淀的课程数</small>
+        </div>
+        <div class="summary-cell">
           <span class="summary-label">最高课程浏览量</span>
-          <strong>{{ topViewedCourse?.totalViews ?? 0 }}</strong>
+          <strong class="tabular-nums">{{ topViewedCourse?.totalViews ?? 0 }}</strong>
           <small>{{ topViewedCourse?.courseName ?? '暂无课程数据' }}</small>
-        </article>
-        <article class="summary-card">
+        </div>
+        <div class="summary-cell">
           <span class="summary-label">单课程最多笔记</span>
-          <strong>{{ topSharedCourse?.noteCount ?? 0 }}</strong>
+          <strong class="tabular-nums">{{ topSharedCourse?.noteCount ?? 0 }}</strong>
           <small>{{ topSharedCourse?.courseName ?? '暂无课程数据' }}</small>
-        </article>
+        </div>
       </div>
     </div>
 
     <el-empty
       v-if="!loading && courseStats.length === 0"
       description="暂无笔记数据，暂时无法生成课程统计图表"
-      :image-size="120"
+      :image-size="112"
     />
 
     <div v-else class="chart-grid">
       <article class="chart-card">
-        <div class="chart-copy">
-          <p class="chart-eyebrow">分享篇数</p>
-          <h3>各课程笔记分享数量</h3>
-        </div>
-        <BaseChart :option="courseShareChartOption" :loading="loading" height="360px" />
+        <h3>各课程笔记分享数量</h3>
+        <BaseChart :option="courseShareChartOption" :loading="loading" height="340px" />
       </article>
 
       <article class="chart-card">
-        <div class="chart-copy">
-          <p class="chart-eyebrow chart-eyebrow--gold">浏览表现</p>
-          <h3>每个课程的总浏览量</h3>
-        </div>
-        <BaseChart :option="courseViewsChartOption" :loading="loading" height="360px" />
+        <h3>每个课程的总浏览量</h3>
+        <BaseChart :option="courseViewsChartOption" :loading="loading" height="340px" />
       </article>
     </div>
   </section>
@@ -53,8 +44,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
 import type { EChartsCoreOption } from 'echarts/core'
 import BaseChart from '@/components/BaseChart.vue'
+import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import type { NoteListItem } from '@/types/note'
 import {
   buildCourseStats,
@@ -66,6 +59,8 @@ const props = defineProps<{
   notes: NoteListItem[]
   loading: boolean
 }>()
+
+const { isDark } = storeToRefs(useUiPreferencesStore())
 
 interface TooltipDataPoint {
   name: string
@@ -97,300 +92,223 @@ const courseViewStats = computed(() => sortCourseStatsByViews(courseStats.value)
 const topViewedCourse = computed(() => courseViewStats.value[0])
 const topSharedCourse = computed(() => courseShareStats.value[0])
 
-const courseShareChartOption = computed<EChartsCoreOption>(() => ({
-  title: {
-    text: '课程笔记分享统计',
-    left: 'center',
-    top: 10,
-    textStyle: {
-      color: '#18211f',
-      fontSize: 18,
-      fontWeight: 700,
-    },
-  },
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: {
-      type: 'shadow',
-    },
-    formatter: (params: unknown) => {
-      const item = extractTooltipDataPoint(params)
-      return `${item.name}<br/>分享笔记：${item.value} 篇`
-    },
-  },
-  grid: {
-    top: 72,
-    left: 48,
-    right: 28,
-    bottom: 96,
-  },
-  xAxis: {
-    type: 'category',
-    data: courseShareStats.value.map((item) => item.courseName),
-    axisLabel: {
-      interval: 0,
-      rotate: 30,
-      color: '#66716d',
-    },
-    axisLine: {
-      lineStyle: {
-        color: '#cfd8d3',
-      },
-    },
-  },
-  yAxis: {
-    type: 'value',
-    name: '笔记篇数',
-    minInterval: 1,
-    axisLabel: {
-      color: '#66716d',
-    },
-    splitLine: {
-      lineStyle: {
-        color: '#e7eeea',
-      },
-    },
-  },
-  series: [
-    {
-      name: '分享篇数',
-      type: 'bar',
-      barWidth: 34,
-      data: courseShareStats.value.map((item) => item.noteCount),
-      itemStyle: {
-        color: '#167d68',
-        borderRadius: [8, 8, 0, 0],
-      },
-      emphasis: {
-        itemStyle: {
-          color: '#0f5f50',
-        },
-      },
-      label: {
-        show: true,
-        position: 'top',
-        color: '#18211f',
-        fontWeight: 600,
-      },
-    },
-  ],
-}))
+const chartTheme = computed(() => {
+  if (isDark.value) {
+    return {
+      primary: '#52b2b8',
+      primaryHover: '#6ac5cb',
+      tertiary: '#e5a84b',
+      tertiaryHover: '#f0bc6b',
+      heading: '#eef3f6',
+      muted: '#8b9ca7',
+      border: '#2c373f',
+      splitLine: '#232d34',
+      tooltipBg: '#1a2126',
+    }
+  }
+  return {
+    primary: '#2f6f73',
+    primaryHover: '#255b5e',
+    tertiary: '#c48a3a',
+    tertiaryHover: '#a97228',
+    heading: '#172026',
+    muted: '#596672',
+    border: '#d9e1e8',
+    splitLine: '#e9eef2',
+    tooltipBg: '#ffffff',
+  }
+})
 
-const courseViewsChartOption = computed<EChartsCoreOption>(() => ({
-  title: {
-    text: '课程累计浏览量',
-    left: 'center',
-    top: 10,
-    textStyle: {
-      color: '#18211f',
-      fontSize: 18,
-      fontWeight: 700,
-    },
-  },
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: {
-      type: 'shadow',
-    },
-    formatter: (params: unknown) => {
-      const item = extractTooltipDataPoint(params)
-      return `${item.name}<br/>总浏览量：${item.value} 次`
-    },
-  },
-  grid: {
-    top: 72,
-    left: 48,
-    right: 28,
-    bottom: 96,
-  },
-  xAxis: {
-    type: 'category',
-    data: courseViewStats.value.map((item) => item.courseName),
-    axisLabel: {
-      interval: 0,
-      rotate: 30,
-      color: '#66716d',
-    },
-    axisLine: {
-      lineStyle: {
-        color: '#cfd8d3',
+const courseShareChartOption = computed<EChartsCoreOption>(() => {
+  const t = chartTheme.value
+  return {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.border,
+      textStyle: { color: t.heading },
+      axisPointer: { type: 'shadow' },
+      formatter: (params: unknown) => {
+        const item = extractTooltipDataPoint(params)
+        return `${item.name}<br/>分享笔记：${item.value} 篇`
       },
     },
-  },
-  yAxis: {
-    type: 'value',
-    name: '浏览量',
-    minInterval: 1,
-    axisLabel: {
-      color: '#66716d',
+    grid: { top: 32, left: 48, right: 24, bottom: 88 },
+    xAxis: {
+      type: 'category',
+      data: courseShareStats.value.map((item) => item.courseName),
+      axisLabel: { interval: 0, rotate: 28, color: t.muted },
+      axisLine: { lineStyle: { color: t.border } },
     },
-    splitLine: {
-      lineStyle: {
-        color: '#e7eeea',
+    yAxis: {
+      type: 'value',
+      name: '篇数',
+      nameTextStyle: { color: t.muted },
+      minInterval: 1,
+      axisLabel: { color: t.muted },
+      splitLine: { lineStyle: { color: t.splitLine } },
+    },
+    series: [
+      {
+        name: '分享篇数',
+        type: 'bar',
+        barWidth: 30,
+        data: courseShareStats.value.map((item) => item.noteCount),
+        itemStyle: { color: t.primary, borderRadius: [6, 6, 0, 0] },
+        emphasis: { itemStyle: { color: t.primaryHover } },
+        label: { show: true, position: 'top', color: t.heading, fontWeight: 600 },
+      },
+    ],
+  }
+})
+
+const courseViewsChartOption = computed<EChartsCoreOption>(() => {
+  const t = chartTheme.value
+  return {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.border,
+      textStyle: { color: t.heading },
+      axisPointer: { type: 'shadow' },
+      formatter: (params: unknown) => {
+        const item = extractTooltipDataPoint(params)
+        return `${item.name}<br/>总浏览量：${item.value} 次`
       },
     },
-  },
-  series: [
-    {
-      name: '总浏览量',
-      type: 'bar',
-      barWidth: 34,
-      data: courseViewStats.value.map((item) => item.totalViews),
-      itemStyle: {
-        color: '#b78a2e',
-        borderRadius: [8, 8, 0, 0],
-      },
-      emphasis: {
-        itemStyle: {
-          color: '#926d20',
-        },
-      },
-      label: {
-        show: true,
-        position: 'top',
-        color: '#18211f',
-        fontWeight: 600,
-      },
+    grid: { top: 32, left: 48, right: 24, bottom: 88 },
+    xAxis: {
+      type: 'category',
+      data: courseViewStats.value.map((item) => item.courseName),
+      axisLabel: { interval: 0, rotate: 28, color: t.muted },
+      axisLine: { lineStyle: { color: t.border } },
     },
-  ],
-}))
+    yAxis: {
+      type: 'value',
+      name: '浏览量',
+      nameTextStyle: { color: t.muted },
+      minInterval: 1,
+      axisLabel: { color: t.muted },
+      splitLine: { lineStyle: { color: t.splitLine } },
+    },
+    series: [
+      {
+        name: '总浏览量',
+        type: 'bar',
+        barWidth: 30,
+        data: courseViewStats.value.map((item) => item.totalViews),
+        itemStyle: { color: t.tertiary, borderRadius: [6, 6, 0, 0] },
+        emphasis: { itemStyle: { color: t.tertiaryHover } },
+        label: { show: true, position: 'top', color: t.heading, fontWeight: 600 },
+      },
+    ],
+  }
+})
 </script>
 
 <style scoped>
 .detail-panel {
   grid-column: 1 / -1;
-  padding: 28px;
-  background: var(--pc-paper, #ffffff);
-  border: 1px solid var(--pc-line, #dbe4df);
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(24, 33, 31, 0.06);
+  padding: 24px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
 }
 
 .detail-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 20px;
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--app-border-soft);
+}
+
+.detail-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--app-heading);
 }
 
 .detail-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  min-width: min(100%, 420px);
 }
 
-.summary-card {
-  padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(22, 125, 104, 0.08) 0%, rgba(255, 255, 255, 0.96) 100%);
-  border: 1px solid rgba(22, 125, 104, 0.14);
-  border-radius: 8px;
+.summary-cell {
+  padding: 4px 20px;
+  border-right: 1px solid var(--app-border-soft);
 }
 
-.summary-card strong {
-  display: block;
-  margin-top: 8px;
-  color: var(--pc-ink, #18211f);
-  font-size: 26px;
-  line-height: 1.1;
+.summary-cell:first-child {
+  padding-left: 0;
 }
 
-.summary-card small {
-  display: block;
-  margin-top: 8px;
-  color: var(--pc-muted, #66716d);
-  line-height: 1.5;
+.summary-cell:last-child {
+  border-right: 0;
 }
 
 .summary-label {
-  color: var(--pc-accent-strong, #0f5f50);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.detail-eyebrow {
-  margin: 0 0 8px;
-  color: var(--pc-accent, #167d68);
+  display: block;
+  color: var(--app-muted);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-.detail-header h2 {
-  margin: 0 0 10px;
+.summary-cell strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--app-heading);
   font-size: 24px;
-  line-height: 1.2;
-  color: var(--pc-ink, #18211f);
+  font-weight: 700;
+  line-height: 1.15;
 }
 
-.detail-description {
-  margin: 0;
-  color: var(--pc-muted, #66716d);
-  line-height: 1.7;
+.summary-cell small {
+  display: block;
+  margin-top: 4px;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .chart-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .chart-card {
   padding: 20px;
-  background: linear-gradient(180deg, rgba(238, 245, 241, 0.72) 0%, rgba(255, 255, 255, 0.98) 100%);
-  border: 1px solid rgba(219, 228, 223, 0.92);
-  border-radius: 8px;
+  background: var(--app-surface-soft);
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--radius-md);
 }
 
-.chart-copy {
-  margin-bottom: 16px;
+.chart-card h3 {
+  margin: 0 0 12px;
+  color: var(--app-heading);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.chart-copy h3 {
-  margin: 0 0 8px;
-  color: var(--pc-ink, #18211f);
-  font-size: 20px;
-}
-
-.chart-copy p:last-child {
-  margin: 0;
-  color: var(--pc-muted, #66716d);
-  line-height: 1.7;
-}
-
-.chart-eyebrow {
-  margin: 0 0 8px;
-  color: var(--pc-accent, #167d68);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.chart-eyebrow--gold {
-  color: var(--pc-gold, #b78a2e);
-}
-
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .detail-panel {
-    padding: 18px;
-  }
-
-  .detail-header {
-    flex-direction: column;
+    padding: 18px 16px;
   }
 
   .detail-summary {
     grid-template-columns: 1fr;
-    min-width: 100%;
   }
 
-  .detail-header h2 {
-    font-size: 20px;
+  .summary-cell {
+    padding: 12px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--app-border-soft);
+  }
+
+  .summary-cell:last-child {
+    border-bottom: 0;
   }
 
   .chart-grid {

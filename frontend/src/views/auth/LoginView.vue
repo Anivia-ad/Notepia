@@ -63,9 +63,8 @@ const handleOAuthLogin = (provider = 'github') => {
   <main class="login-page">
     <section class="login-shell">
       <div class="login-intro">
-        <p class="eyebrow">Notepia</p>
         <h1>回到 Notepia</h1>
-        <p class="intro-text">登录后继续发布笔记、参与讨论，并使用后续接入的 AI 学习助手。</p>
+        <p class="intro-text">登录后可发布笔记、参与讨论，并使用笔记 AI 助手与思维导图。</p>
       </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" class="login-form" label-position="top">
@@ -131,21 +130,19 @@ const handleOAuthLogin = (provider = 'github') => {
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 69px);
   display: grid;
   place-items: center;
-  padding: 48px 20px;
-  background:
-    linear-gradient(135deg, rgba(17, 103, 177, 0.12), transparent 38%),
-    linear-gradient(315deg, rgba(34, 139, 96, 0.16), transparent 42%), #f6f8f5;
-  color: #1d2b24;
+  padding: 48px 24px;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .login-shell {
   width: min(960px, 100%);
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 32px;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
   align-items: center;
 }
 
@@ -153,48 +150,43 @@ const handleOAuthLogin = (provider = 'github') => {
   padding: 16px 0;
 }
 
-.eyebrow {
-  margin: 0 0 16px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1167b1;
-  letter-spacing: 0;
-}
-
 .login-intro h1 {
   margin: 0;
   max-width: 560px;
-  font-size: 48px;
-  line-height: 1.08;
-  font-weight: 800;
+  color: var(--app-heading);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
 }
 
 .intro-text {
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   max-width: 480px;
-  color: #51645b;
-  font-size: 17px;
-  line-height: 1.8;
+  color: var(--app-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .login-form {
   padding: 32px;
-  border: 1px solid #d9e2dc;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 24px 60px rgba(25, 44, 35, 0.12);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .login-form h2 {
   margin: 0 0 24px;
-  font-size: 24px;
-  color: #1d2b24;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-heading);
 }
 
 .login-button {
   width: 100%;
   margin-top: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .oauth-divider {
@@ -202,7 +194,7 @@ const handleOAuthLogin = (provider = 'github') => {
   align-items: center;
   gap: 12px;
   margin: 20px 0 14px;
-  color: #6b7c73;
+  color: var(--app-muted);
   font-size: 13px;
 }
 
@@ -211,13 +203,13 @@ const handleOAuthLogin = (provider = 'github') => {
   content: '';
   flex: 1;
   height: 1px;
-  background: #d9e2dc;
+  background: var(--app-border-soft);
 }
 
 .github-button {
   width: 100%;
-  border-radius: 8px;
-  font-weight: 700;
+  border-radius: var(--radius-md);
+  font-weight: 600;
 }
 
 .github-icon {
@@ -233,13 +225,13 @@ const handleOAuthLogin = (provider = 'github') => {
 }
 
 .forgot-password a {
-  color: #1167b1;
-  font-size: 14px;
+  color: var(--app-brand);
+  font-size: 13px;
   font-weight: 600;
-  text-decoration: none;
 }
 
-.forgot-password a:hover {
+.forgot-password a:hover,
+.form-footer a:hover {
   text-decoration: underline;
 }
 
@@ -248,19 +240,18 @@ const handleOAuthLogin = (provider = 'github') => {
   justify-content: center;
   gap: 8px;
   margin-top: 18px;
-  color: #51645b;
-  font-size: 14px;
+  color: var(--app-subtle);
+  font-size: 15px;
 }
 
 .form-footer a {
-  color: #1167b1;
-  font-weight: 700;
-  text-decoration: none;
+  color: var(--app-brand);
+  font-weight: 600;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .login-page {
-    padding: 28px 16px;
+    padding: 24px 16px 48px;
   }
 
   .login-shell {
@@ -269,11 +260,11 @@ const handleOAuthLogin = (provider = 'github') => {
   }
 
   .login-intro h1 {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .login-form {
-    padding: 24px;
+    padding: 24px 20px;
   }
 }
 </style>
