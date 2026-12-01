@@ -13,6 +13,7 @@ import org.backend.properties.OAuthProperties;
 import org.backend.service.OAuthLoginService;
 import org.backend.service.oauth.OAuthLoginStrategy;
 import org.backend.service.oauth.OAuthLoginStrategyRegistry;
+import org.backend.service.oauth.OAuthRedirectValidator;
 import org.backend.vo.LoginResponse;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.validation.annotation.Validated;
@@ -23,8 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @Validated
@@ -44,9 +47,15 @@ public class OAuthController {
     }
 
     @GetMapping("/authorize/{provider}")
-    public void authorize(@PathVariable String provider, HttpServletResponse response) throws IOException {
+    public void authorize(@PathVariable String provider,
+                          @RequestParam(name = "redirect", required = false) String redirect,
+                          HttpServletResponse response) throws IOException {
         OAuthLoginStrategy strategy = strategyRegistry.getStrategy(provider);
-        response.sendRedirect(strategy.authorize(AuthStateUtils.createState()));
+        String resolvedProvider = resolveProvider(strategy, provider);
+        String state = AuthStateUtils.createState();
+        String safeRedirect = OAuthRedirectValidator.sanitize(redirect);
+        oAuthLoginService.saveStateRedirect(resolvedProvider, state, safeRedirect);
+        response.sendRedirect(strategy.authorize(state));
     }
 
     @GetMapping("/callback/{provider}")
@@ -58,10 +67,12 @@ public class OAuthController {
 
             LoginResponse loginResponse = oAuthLoginService.login(provider, identity);
             String ticket = oAuthLoginService.createLoginTicket(loginResponse);
+            String state = callback != null ? callback.getState() : null;
+            String safeRedirect = oAuthLoginService.consumeStateRedirect(resolveProvider(strategy, provider), state);
 
-            response.sendRedirect(buildFrontendCallbackUrl("ticket", ticket));
+            response.sendRedirect(buildFrontendSuccessUrl(ticket, safeRedirect));
         } catch (BusinessException e) {
-            response.sendRedirect(buildFrontendCallbackUrl("error", e.getMessage()));
+            response.sendRedirect(buildFrontendErrorUrl(e.getMessage()));
         }
     }
 
@@ -70,13 +81,29 @@ public class OAuthController {
         return Result.success(oAuthLoginService.exchangeLoginTicket(ticket));
     }
 
-
-    private String buildFrontendCallbackUrl(String paramName, String paramValue) {
+    private String buildFrontendSuccessUrl(String ticket, String safeRedirect) {
         return UriComponentsBuilder
                 .fromUriString(oauthProperties.getFrontendCallbackUrl())
-                .queryParam(paramName, paramValue)
-                .build()
-                .encode()
+                .queryParam("ticket", encodeQueryValue(ticket))
+                .queryParam("redirect", encodeQueryValue(safeRedirect))
+                .build(true)
                 .toUriString();
+    }
+
+    private String buildFrontendErrorUrl(String message) {
+        return UriComponentsBuilder
+                .fromUriString(oauthProperties.getFrontendCallbackUrl())
+                .queryParam("error", encodeQueryValue(message))
+                .build(true)
+                .toUriString();
+    }
+
+    private String resolveProvider(OAuthLoginStrategy strategy, String fallbackProvider) {
+        String strategyProvider = strategy.provider();
+        return strategyProvider != null && !strategyProvider.isBlank() ? strategyProvider : fallbackProvider;
+    }
+
+    private String encodeQueryValue(String value) {
+        return UriUtils.encodeQueryParam(value == null ? "" : value, StandardCharsets.UTF_8);
     }
 }

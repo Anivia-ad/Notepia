@@ -9,7 +9,7 @@ import type { NoteDetail } from '@/types/note'
 import NoteAiPanel from '@/components/notes/NoteAiPanel.vue'
 import NoteCommentsSection from '@/components/notes/NoteCommentsSection.vue'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
-import { initWeChatShare } from '@/utils/wechat'
+import { initWeChatShare, sanitizeShareDescription } from '@/utils/wechat'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,7 +64,8 @@ function formatTime(value?: string) {
 }
 
 async function loadNote() {
-  if (!noteId.value) {
+  const requestedId = noteId.value
+  if (!requestedId) {
     errorMessage.value = '笔记不存在'
     return
   }
@@ -73,18 +74,32 @@ async function loadNote() {
   errorMessage.value = ''
 
   try {
-    note.value = await getNoteDetail(noteId.value)
-    if (note.value) {
+    const detail = await getNoteDetail(requestedId)
+    if (requestedId !== noteId.value) {
+      return
+    }
+    note.value = detail
+    if (detail) {
       void initWeChatShare({
-        title: note.value.title || 'NotePia 校园精选笔记',
-        desc: note.value.content?.slice(0, 60) || '点击阅读同学分享的 Markdown 笔记',
+        title: detail.title || 'NotePia 校园精选笔记',
+        desc: sanitizeShareDescription(
+          detail.content,
+          60,
+          '点击阅读同学分享的 Markdown 笔记',
+        ),
       })
     }
   } catch (error) {
+    if (requestedId !== noteId.value) {
+      return
+    }
     note.value = undefined
     errorMessage.value = error instanceof Error ? error.message : '笔记详情加载失败'
+    void initWeChatShare()
   } finally {
-    loading.value = false
+    if (requestedId === noteId.value) {
+      loading.value = false
+    }
   }
 }
 

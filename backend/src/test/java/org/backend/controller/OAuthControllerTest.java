@@ -30,6 +30,7 @@ import org.backend.vo.LoginResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -51,6 +52,7 @@ OAuthControllerTest {
         OAuthLoginStrategyRegistry registry = OAuthLoginStrategyRegistry.builder()
                 .register(GithubLoginStrategy.PROVIDER, githubStrategy)
                 .build();
+        when(githubStrategy.provider()).thenReturn(GithubLoginStrategy.PROVIDER);
         when(githubStrategy.executeLogin(any(AuthCallback.class))).thenCallRealMethod();
 
         OAuthController controller = new OAuthController(properties, loginService, registry);
@@ -65,10 +67,31 @@ OAuthControllerTest {
         when(githubStrategy.authorize(any()))
                 .thenReturn("https://github.com/login/oauth/authorize?state=s1&prompt=select_account");
 
-        mvc.perform(get("/api/oauth/authorize/github"))
+        mvc.perform(get("/api/oauth/authorize/github").param("redirect", "/notes/12"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location",
                         "https://github.com/login/oauth/authorize?state=s1&prompt=select_account"));
+
+        ArgumentCaptor<String> stateCaptor = ArgumentCaptor.forClass(String.class);
+        verify(githubStrategy).authorize(stateCaptor.capture());
+        verify(loginService).saveStateRedirect("github", stateCaptor.getValue(), "/notes/12");
+    }
+
+    @Test
+    void authorizeSanitizesMaliciousAndAdminRedirectBeforeBindingState() throws Exception {
+        when(githubStrategy.authorize(any()))
+                .thenReturn("https://github.com/login/oauth/authorize?state=s2");
+
+        mvc.perform(get("/api/oauth/authorize/github").param("redirect", "https://evil.example"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(get("/api/oauth/authorize/github").param("redirect", "/admin/dashboard"))
+                .andExpect(status().is3xxRedirection());
+
+        ArgumentCaptor<String> redirectCaptor = ArgumentCaptor.forClass(String.class);
+        verify(loginService, org.mockito.Mockito.times(2))
+                .saveStateRedirect(eq("github"), any(), redirectCaptor.capture());
+        assertEquals("/courses", redirectCaptor.getAllValues().get(0));
+        assertEquals("/courses", redirectCaptor.getAllValues().get(1));
     }
 
     @Test
@@ -87,17 +110,26 @@ OAuthControllerTest {
         LoginResponse loginResponse = new LoginResponse("jwt-1", 9, "octocat", "o@example.com", 0, "/a.png");
         when(loginService.login(eq("github"), eq(identity))).thenReturn(loginResponse);
         when(loginService.createLoginTicket(loginResponse)).thenReturn("ticket-xyz");
+        when(loginService.consumeStateRedirect("github", "s1")).thenReturn("/notes?courseId=3&page=2");
 
-        mvc.perform(get("/api/oauth/callback/github")
+        String location = mvc.perform(get("/api/oauth/callback/github")
                         .param("code", "c1")
                         .param("state", "s1"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(header().string("Location", "http://localhost:5173/oauth/callback?ticket=ticket-xyz"));
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+
+        var queryParams = UriComponentsBuilder.fromUriString(location).build().getQueryParams();
+        assertEquals("ticket-xyz", queryParams.getFirst("ticket"));
+        assertEquals("/notes?courseId=3&page=2",
+                UriUtils.decode(queryParams.getFirst("redirect"), StandardCharsets.UTF_8));
 
         ArgumentCaptor<AuthCallback> callbackCaptor = ArgumentCaptor.forClass(AuthCallback.class);
         verify(githubStrategy).login(callbackCaptor.capture());
         assertEquals("c1", callbackCaptor.getValue().getCode());
         assertEquals("s1", callbackCaptor.getValue().getState());
+        verify(loginService).consumeStateRedirect("github", "s1");
     }
 
     @Test

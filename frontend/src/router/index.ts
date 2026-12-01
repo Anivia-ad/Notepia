@@ -1,7 +1,12 @@
 import { useAuthStore } from '@/stores/auth'
-import { createRouter, createWebHistory } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type NavigationFailure,
+  type RouteLocationNormalized,
+} from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
-import { initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
+import { beginWeChatShareNavigation, initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -30,9 +35,6 @@ const router = createRouter({
       path: '/oauth/callback',
       name: 'oauthCallback',
       component: () => import('@/views/auth/OAuthCallbackView.vue'),
-      meta: {
-        publicOnly: true,
-      },
     },
     {
       path: '/admin/login',
@@ -113,9 +115,30 @@ const router = createRouter({
       component: () => import('@/views/notes/NoteListView.vue'),
     },
     {
+      path: '/ai-chat',
+      name: 'aiChatEntry',
+      component: () => import('@/views/notes/NoteToolEntryView.vue'),
+      meta: {
+        assistantTab: 'chat',
+        title: 'AI 对话研讨',
+      },
+    },
+    {
+      path: '/mindmap',
+      name: 'mindmapEntry',
+      component: () => import('@/views/notes/NoteToolEntryView.vue'),
+      meta: {
+        assistantTab: 'mindmap',
+        title: '思维导图导览',
+      },
+    },
+    {
       path: '/notes/:id',
       name: 'noteDetail',
       component: () => import('@/views/notes/NoteDetailView.vue'),
+      meta: {
+        customWeChatShare: true,
+      },
     },
     {
       path: '/note/publish',
@@ -202,10 +225,21 @@ router.beforeEach((to) => {
   }
 })
 
-router.afterEach(() => {
-  if (isWeChatBrowser()) {
+export function syncWeChatShareAfterNavigation(
+  to: RouteLocationNormalized,
+  failure?: NavigationFailure | Error | void,
+) {
+  if (failure || !isWeChatBrowser()) {
+    return
+  }
+  beginWeChatShareNavigation()
+  if (!to.meta.customWeChatShare) {
     void initWeChatShare()
   }
+}
+
+router.afterEach((to, _from, failure) => {
+  syncWeChatShareAfterNavigation(to, failure)
 })
 
 export default router

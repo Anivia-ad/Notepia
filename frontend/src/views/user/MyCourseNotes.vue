@@ -4,7 +4,9 @@
       <el-button text class="back-link" @click="goBack">返回个人中心</el-button>
       <p class="eyebrow">我的课程笔记</p>
       <h1>{{ pageTitle }}</h1>
-      <p class="summary">这里展示你在该课程下发布的全部笔记。</p>
+      <p class="summary">
+        {{ courseId ? '这里展示你在该课程下发布的全部笔记。' : '这里展示你发布的全部笔记。' }}
+      </p>
     </section>
 
     <section class="toolbar">
@@ -19,8 +21,8 @@
         <el-button v-if="courseId" plain @click="viewPublicCourseNotes">
           查看该课程全部公开笔记
         </el-button>
-        <el-button v-if="courseId" type="primary" @click="publishNote">
-          在该课程下发布笔记
+        <el-button type="primary" @click="publishNote">
+          {{ courseId ? '在该课程下发布笔记' : '发布笔记' }}
         </el-button>
       </div>
     </section>
@@ -40,7 +42,7 @@
 
     <el-empty
       v-else-if="filteredNotes.length === 0"
-      :description="notes.length > 0 ? '没有找到匹配的笔记' : '你在这门课程下还没有发布笔记'"
+      :description="emptyDescription"
       :image-size="120"
       class="empty-state"
     />
@@ -115,7 +117,14 @@ const pageTitle = computed(() => {
   if (courseId.value) {
     return `课程 #${courseId.value} · 我的笔记`
   }
-  return '我的课程笔记'
+  return '我的全部笔记'
+})
+
+const emptyDescription = computed(() => {
+  if (notes.value.length > 0) {
+    return '没有找到匹配的笔记'
+  }
+  return courseId.value ? '你在这门课程下还没有发布笔记' : '你还没有发布任何笔记'
 })
 
 const filteredNotes = computed(() => {
@@ -128,17 +137,11 @@ const filteredNotes = computed(() => {
 })
 
 async function loadNotes() {
-  if (!courseId.value) {
-    notes.value = []
-    errorMessage.value = '缺少有效的课程参数'
-    return
-  }
-
   loading.value = true
   errorMessage.value = ''
 
   try {
-    notes.value = await getUserNotes({ courseId: courseId.value })
+    notes.value = await getUserNotes(courseId.value ? { courseId: courseId.value } : undefined)
   } catch (error) {
     notes.value = []
     errorMessage.value = error instanceof Error ? error.message : '加载课程笔记失败'
@@ -168,6 +171,7 @@ function viewPublicCourseNotes() {
 
 function publishNote() {
   if (!courseId.value) {
+    void router.push('/note/publish')
     return
   }
 
