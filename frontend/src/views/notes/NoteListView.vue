@@ -3,11 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { listCourse } from '@/api/course'
 import { listNote } from '@/api/note'
+import { useMobileViewport } from '@/composables/useMobileViewport'
 import type { Course } from '@/types/course'
 import type { NoteListItem } from '@/types/note'
 
 const route = useRoute()
 const router = useRouter()
+const { isMobile } = useMobileViewport()
 
 const courses = ref<Course[]>([])
 const notes = ref<NoteListItem[]>([])
@@ -199,7 +201,8 @@ watch(
         v-model:page-size="pageSize"
         :total="total"
         :page-sizes="[5, 10, 20, 50]"
-        layout="total, sizes, prev, pager, next"
+        :pager-count="isMobile ? 5 : 7"
+        :layout="isMobile ? 'prev, pager, next' : 'total, sizes, prev, pager, next'"
         class="note-pagination tabular-nums"
         @current-change="handlePageChange"
         @size-change="handlePageSizeChange"
@@ -270,6 +273,7 @@ watch(
 .note-card {
   display: block;
   width: 100%;
+  min-width: 0;
   border: 1px solid var(--app-border);
   border-radius: var(--radius-md);
   padding: 20px;
@@ -291,6 +295,7 @@ watch(
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .note-meta {
@@ -311,11 +316,16 @@ watch(
 
 @media (max-width: 767px) {
   .note-page {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .note-header h1 {
     font-size: 26px;
+  }
+
+  .clear-course-btn,
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
   }
 
   .note-card {
@@ -323,7 +333,7 @@ watch(
   }
 
   .note-pagination {
-    justify-content: flex-start;
+    justify-content: center;
   }
 }
 </style>

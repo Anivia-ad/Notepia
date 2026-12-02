@@ -6,6 +6,14 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
+const apiProxy = {
+  '/api': {
+    target: 'http://localhost:8080', // 目标服务器地址
+    secure: false, // 如果是https接口，需要配置这个参数
+    changeOrigin: true, // 是否改变请求头中的origin字段
+  },
+}
+
 export default defineConfig({
   plugins: [vue(), vueJsx(), vueDevTools()],
   build: {
@@ -69,12 +77,12 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: true,
     open: true, // 自动在浏览器打开 http://localhost:5173
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8080', // 目标服务器地址
-        secure: false, // 如果是https接口，需要配置这个参数
-        changeOrigin: true, // 是否改变请求头中的origin字段
-      },
-    },
+    proxy: apiProxy,
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 5173,
+    allowedHosts: true,
+    proxy: apiProxy,
   },
 })

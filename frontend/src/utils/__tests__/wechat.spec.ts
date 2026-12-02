@@ -5,11 +5,15 @@ import {
   captureWeChatLandingUrl,
   initWeChatShare,
   isIosWeChatUserAgent,
+  isWeChatBrowser,
   isWeChatDebugEnabled,
   resetWeChatShareState,
   resolveWeChatSignUrl,
   sanitizeShareDescription,
+  shouldExposeAdminEntry,
+  shouldShowWeChatQuickLogin,
   stripUrlHash,
+  syncWeChatDocumentClass,
   type WeChatSdk,
 } from '../wechat'
 
@@ -124,6 +128,29 @@ describe('wechat pure helpers', () => {
 
     expect(sanitizeShareDescription('```js\nconsole.log(1)\n```', 60, '默认描述')).toBe('默认描述')
     expect(sanitizeShareDescription('', 60, '默认描述')).toBe('默认描述')
+  })
+
+  it('determines WeChat quick-login guide, admin isolation, and document H5 class correctly', () => {
+    const wechatUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) MicroMessenger/8.0.42'
+    const chromeUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0'
+
+    expect(isWeChatBrowser(wechatUa)).toBe(true)
+    expect(isWeChatBrowser(chromeUa)).toBe(false)
+
+    expect(shouldShowWeChatQuickLogin(false, true)).toBe(true)
+    expect(shouldShowWeChatQuickLogin(true, true)).toBe(false)
+    expect(shouldShowWeChatQuickLogin(false, false)).toBe(false)
+
+    expect(shouldExposeAdminEntry(true)).toBe(false)
+    expect(shouldExposeAdminEntry(false)).toBe(true)
+
+    syncWeChatDocumentClass(true)
+    expect(document.documentElement.classList.contains('is-wechat-h5')).toBe(true)
+    expect(document.documentElement.dataset.wechatH5).toBe('true')
+
+    syncWeChatDocumentClass(false)
+    expect(document.documentElement.classList.contains('is-wechat-h5')).toBe(false)
+    expect(document.documentElement.dataset.wechatH5).toBeUndefined()
   })
 })
 

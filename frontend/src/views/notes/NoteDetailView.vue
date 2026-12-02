@@ -218,7 +218,9 @@ onBeforeUnmount(() => {
     <template v-else-if="note">
       <div class="mobile-ai-bar">
         <span class="mobile-ai-hint">围绕当前笔记提问或生成思维导图</span>
-        <el-button type="primary" size="small" @click="openMobileDrawer">打开 AI 助手</el-button>
+        <el-button class="mobile-ai-trigger" type="primary" @click="openMobileDrawer">
+          打开 AI 助手
+        </el-button>
       </div>
 
       <div class="detail-grid" :class="{ 'is-dock-collapsed': !desktopDockOpen }">
@@ -396,6 +398,7 @@ onBeforeUnmount(() => {
 
 .markdown-content-mask {
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
@@ -570,7 +573,14 @@ onBeforeUnmount(() => {
 
 @media (max-width: 767px) {
   .note-detail-page {
-    padding: 20px 16px 84px;
+    padding: 16px 16px calc(88px + var(--safe-area-bottom));
+  }
+
+  .back-button,
+  .mobile-ai-trigger,
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
   }
 
   .desktop-dock-toggle {
@@ -579,9 +589,10 @@ onBeforeUnmount(() => {
 
   .mobile-ai-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
     padding: 12px 14px;
     margin-bottom: 16px;
     border: 1px solid var(--app-border);
@@ -590,6 +601,8 @@ onBeforeUnmount(() => {
   }
 
   .mobile-ai-hint {
+    flex: 1 1 180px;
+    min-width: 0;
     color: var(--app-subtle);
     font-size: 13px;
   }

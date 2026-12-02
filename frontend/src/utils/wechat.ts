@@ -67,8 +67,34 @@ export function isWeChatDebugEnabled(rawFlag: string | undefined = import.meta.e
   return typeof rawFlag === 'string' && rawFlag.trim().toLowerCase() === 'true'
 }
 
-export function isWeChatBrowser(): boolean {
+export function isWeChatBrowser(userAgent?: string): boolean {
+  if (typeof userAgent === 'string') {
+    return /MicroMessenger/i.test(userAgent)
+  }
   return typeof navigator !== 'undefined' && /MicroMessenger/i.test(navigator.userAgent)
+}
+
+export function shouldShowWeChatQuickLogin(
+  isLoggedIn: boolean,
+  inWeChat = isWeChatBrowser(),
+): boolean {
+  return inWeChat && !isLoggedIn
+}
+
+export function shouldExposeAdminEntry(inWeChat = isWeChatBrowser()): boolean {
+  return !inWeChat
+}
+
+export function syncWeChatDocumentClass(inWeChat = isWeChatBrowser()): boolean {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('is-wechat-h5', inWeChat)
+    if (inWeChat) {
+      document.documentElement.dataset.wechatH5 = 'true'
+    } else {
+      delete document.documentElement.dataset.wechatH5
+    }
+  }
+  return inWeChat
 }
 
 export function isIosWeChatUserAgent(userAgent: string): boolean {

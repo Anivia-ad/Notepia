@@ -280,20 +280,26 @@ async function handleResetPassword() {
 
 @media (max-width: 767px) {
   .reset-password-page {
-    padding: 24px 16px 48px;
+    min-height: calc(100dvh - 108px);
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .reset-password-shell {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 20px;
   }
 
   .reset-password-intro h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .reset-password-form {
-    padding: 24px 20px;
+    padding: 20px 16px;
+  }
+
+  .reset-password-form :deep(.el-input__wrapper),
+  .reset-button {
+    min-height: 44px;
   }
 
   .verification-code-group {
@@ -302,6 +308,18 @@ async function handleResetPassword() {
 
   .verification-code-group .el-button {
     width: 100%;
+    min-height: 44px;
+  }
+
+  .form-footer {
+    align-items: center;
+  }
+
+  .form-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
   }
 }
 </style>

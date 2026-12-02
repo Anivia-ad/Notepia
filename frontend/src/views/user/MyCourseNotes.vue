@@ -365,11 +365,16 @@ watch(
 
 @media (max-width: 767px) {
   .my-course-notes-page {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .page-header h1 {
     font-size: 26px;
+  }
+
+  .back-link,
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
   }
 
   .toolbar {
@@ -381,17 +386,29 @@ watch(
     width: 100%;
   }
 
+  .search-box :deep(.el-input__wrapper) {
+    min-height: var(--touch-target-min);
+  }
+
   .toolbar-actions {
     width: 100%;
     flex-direction: column;
   }
 
   .toolbar-actions :deep(.el-button) {
+    min-height: var(--touch-target-min);
     margin-left: 0;
   }
 
   .notes-grid {
     grid-template-columns: 1fr;
+  }
+
+  .note-actions :deep(.el-button) {
+    flex: 1;
+    min-width: 64px;
+    min-height: var(--touch-target-min);
+    margin-left: 0;
   }
 }
 </style>

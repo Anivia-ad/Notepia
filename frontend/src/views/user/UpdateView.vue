@@ -376,7 +376,7 @@ onMounted(() => {
 
 @media (max-width: 767px) {
   .update-view {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .update-container {
@@ -393,12 +393,20 @@ onMounted(() => {
     padding: 16px;
   }
 
+  .upload-avatar-btn,
+  .update-form :deep(.el-input__wrapper),
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
+  }
+
   .form-actions {
     flex-direction: column-reverse;
+    padding-bottom: var(--safe-area-bottom);
   }
 
   .form-actions :deep(.el-button) {
     width: 100%;
+    min-height: var(--touch-target-min);
     margin-left: 0;
   }
 }

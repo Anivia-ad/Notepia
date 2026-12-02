@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { listNote, searchNote } from '@/api/note'
+import { useMobileViewport } from '@/composables/useMobileViewport'
 import type { NoteListItem } from '@/types/note'
 import {
   buildNoteAssistantRoute,
@@ -13,6 +14,7 @@ import { formatDisplayDate } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
+const { isMobile } = useMobileViewport()
 
 const notes = ref<NoteListItem[]>([])
 const loading = ref(false)
@@ -215,7 +217,8 @@ watch(
         v-model:current-page="page"
         :page-size="pageSize"
         :total="total"
-        layout="total, prev, pager, next"
+        :pager-count="isMobile ? 5 : 7"
+        :layout="isMobile ? 'prev, pager, next' : 'total, prev, pager, next'"
         class="entry-pagination tabular-nums"
         @current-change="handlePageChange"
       />
@@ -346,6 +349,7 @@ watch(
 
 .entry-card {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -374,6 +378,7 @@ watch(
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .note-meta {
@@ -400,7 +405,7 @@ watch(
 
 @media (max-width: 767px) {
   .assistant-entry-page {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .entry-head h1 {
@@ -409,6 +414,15 @@ watch(
 
   .mode-tablist {
     width: 100%;
+    gap: 0;
+  }
+
+  .mode-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target-min);
   }
 
   .entry-toolbar {
@@ -419,6 +433,10 @@ watch(
     width: 100%;
   }
 
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
+  }
+
   .entry-card {
     flex-direction: column;
     align-items: flex-start;
@@ -426,7 +444,7 @@ watch(
   }
 
   .entry-pagination {
-    justify-content: flex-start;
+    justify-content: center;
   }
 }
 </style>

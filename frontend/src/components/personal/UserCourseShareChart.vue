@@ -47,6 +47,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import type { EChartsCoreOption } from 'echarts/core'
 import BaseChart from '@/components/BaseChart.vue'
+import { useMobileViewport } from '@/composables/useMobileViewport'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import type { NoteListItem } from '@/types/note'
 import {
@@ -61,6 +62,7 @@ const props = defineProps<{
 }>()
 
 const { isDark } = storeToRefs(useUiPreferencesStore())
+const { isMobile } = useMobileViewport()
 
 interface TooltipDataPoint {
   name: string
@@ -133,7 +135,9 @@ const courseShareChartOption = computed<EChartsCoreOption>(() => {
         return `${item.name}<br/>分享笔记：${item.value} 篇`
       },
     },
-    grid: { top: 32, left: 48, right: 24, bottom: 88 },
+    grid: isMobile.value
+      ? { top: 28, left: 36, right: 14, bottom: 72 }
+      : { top: 32, left: 48, right: 24, bottom: 88 },
     xAxis: {
       type: 'category',
       data: courseShareStats.value.map((item) => item.courseName),
@@ -176,7 +180,9 @@ const courseViewsChartOption = computed<EChartsCoreOption>(() => {
         return `${item.name}<br/>总浏览量：${item.value} 次`
       },
     },
-    grid: { top: 32, left: 48, right: 24, bottom: 88 },
+    grid: isMobile.value
+      ? { top: 28, left: 36, right: 14, bottom: 72 }
+      : { top: 32, left: 48, right: 24, bottom: 88 },
     xAxis: {
       type: 'category',
       data: courseViewStats.value.map((item) => item.courseName),
@@ -209,6 +215,9 @@ const courseViewsChartOption = computed<EChartsCoreOption>(() => {
 <style scoped>
 .detail-panel {
   grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 24px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
@@ -276,9 +285,13 @@ const courseViewsChartOption = computed<EChartsCoreOption>(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+  min-width: 0;
 }
 
 .chart-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 20px;
   background: var(--app-surface-soft);
   border: 1px solid var(--app-border-soft);

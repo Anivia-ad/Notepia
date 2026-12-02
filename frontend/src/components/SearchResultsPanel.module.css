@@ -305,6 +305,18 @@
     min-height: 44px;
     padding: 0 14px;
   }
+
+  .footer {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+
+  .pagination :global(.btn-prev),
+  .pagination :global(.btn-next),
+  .pagination :global(.el-pager li) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (pointer: coarse) {
@@ -315,8 +327,8 @@
   .pagination :global(.btn-prev),
   .pagination :global(.btn-next),
   .pagination :global(.el-pager li) {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

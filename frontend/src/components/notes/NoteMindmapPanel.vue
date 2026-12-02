@@ -102,6 +102,13 @@ async function renderMindmap(content: string) {
   }
 }
 
+function fitMindmap() {
+  if (!markmapInstance) {
+    return
+  }
+  void markmapInstance.fit()
+}
+
 function disposeMarkmap() {
   renderSeq += 1
   resizeObserver?.disconnect()
@@ -144,15 +151,18 @@ onBeforeUnmount(() => {
   <section class="note-mindmap-panel" aria-label="笔记思维导图">
     <div class="mindmap-toolbar">
       <p class="mindmap-hint">基于当前笔记内容生成结构化思维导图，可作为复习提纲使用。</p>
-      <el-button
-        type="primary"
-        size="small"
-        :loading="isLoading"
-        :disabled="!loggedIn"
-        @click="generate"
-      >
-        {{ generateButtonText }}
-      </el-button>
+      <div class="mindmap-actions">
+        <el-button v-if="hasResult" size="small" plain @click="fitMindmap">适配画布</el-button>
+        <el-button
+          type="primary"
+          size="small"
+          :loading="isLoading"
+          :disabled="!loggedIn"
+          @click="generate"
+        >
+          {{ generateButtonText }}
+        </el-button>
+      </div>
     </div>
 
     <el-alert
@@ -173,7 +183,14 @@ onBeforeUnmount(() => {
       class="mindmap-alert"
     />
 
-    <div v-if="loggedIn" class="mindmap-stage" :class="{ 'is-empty': !hasResult }">
+    <div
+      v-if="loggedIn"
+      class="mindmap-stage"
+      :class="{ 'is-empty': !hasResult }"
+      tabindex="0"
+      role="region"
+      aria-label="思维导图画布"
+    >
       <div v-if="status === 'idle'" class="mindmap-placeholder">
         点击右上角按钮，让 AI 基于当前笔记生成思维导图。
       </div>
@@ -204,12 +221,22 @@ onBeforeUnmount(() => {
 
 .mindmap-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+}
+
+.mindmap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .mindmap-hint {
+  flex: 1 1 200px;
+  min-width: 0;
   margin: 0;
   color: var(--app-muted);
   font-size: 13px;
@@ -223,6 +250,8 @@ onBeforeUnmount(() => {
 .mindmap-stage {
   position: relative;
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   min-height: 320px;
   border: 1px dashed var(--app-border);
   border-radius: var(--radius-md);
@@ -248,9 +277,11 @@ onBeforeUnmount(() => {
 }
 
 .mindmap-svg {
+  display: block;
   width: 100%;
   height: 100%;
   min-height: 320px;
+  touch-action: none;
   color: var(--app-text);
   --markmap-text-color: var(--app-text);
 }
@@ -259,5 +290,20 @@ onBeforeUnmount(() => {
 .mindmap-svg :deep(foreignObject) {
   color: var(--app-text);
   fill: var(--app-text);
+}
+
+@media (max-width: 767px) {
+  .note-mindmap-panel {
+    padding-bottom: max(8px, var(--safe-area-bottom));
+  }
+
+  .mindmap-actions :deep(.el-button) {
+    min-height: var(--touch-target-min);
+  }
+
+  .mindmap-stage,
+  .mindmap-svg {
+    min-height: 260px;
+  }
 }
 </style>

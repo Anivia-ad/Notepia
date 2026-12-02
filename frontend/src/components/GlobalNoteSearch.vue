@@ -262,6 +262,10 @@ function handleSearchFocus() {
     width: 100%;
     max-width: none;
   }
+
+  .global-search :deep(.el-input__wrapper) {
+    min-height: var(--touch-target-min);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

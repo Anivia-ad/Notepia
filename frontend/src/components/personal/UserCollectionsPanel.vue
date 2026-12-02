@@ -179,11 +179,13 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
+  overflow-wrap: break-word;
 }
 
 .collection-department {
   color: var(--app-muted);
   font-size: 13px;
+  overflow-wrap: break-word;
 }
 
 .collection-meta {
@@ -204,6 +206,10 @@ onMounted(() => {
 
   .search-box {
     width: 100%;
+  }
+
+  .search-box :deep(.el-input__wrapper) {
+    min-height: var(--touch-target-min);
   }
 
   .collections-grid {

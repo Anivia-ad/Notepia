@@ -137,6 +137,8 @@ const viewNote = (id: number) => {
 
 .navigation {
   grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
   padding: 0 20px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
@@ -191,12 +193,16 @@ const viewNote = (id: number) => {
 
 @media (max-width: 767px) {
   .personal-center {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
     gap: 16px;
   }
 
   .navigation {
-    padding: 0 14px;
+    padding: 0 12px;
+  }
+
+  .tab-container :deep(.el-tabs__nav-scroll) {
+    overflow-x: auto;
   }
 }
 </style>

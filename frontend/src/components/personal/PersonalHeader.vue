@@ -150,7 +150,8 @@ const avatarFallback = computed(() => displayName.value.slice(0, 1).toUpperCase(
   }
 
   .header-actions :deep(.el-button) {
-    flex: 1;
+    flex: 1 1 130px;
+    min-height: var(--touch-target-min);
     margin-left: 0;
   }
 }

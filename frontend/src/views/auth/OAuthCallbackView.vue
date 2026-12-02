@@ -88,4 +88,15 @@ onMounted(async () => {
   font-size: 15px;
   line-height: 1.65;
 }
+
+@media (max-width: 767px) {
+  .oauth-callback-page {
+    min-height: calc(100dvh - 108px);
+    padding: 24px 16px calc(48px + var(--safe-area-bottom));
+  }
+
+  .oauth-status {
+    padding: 24px 20px;
+  }
+}
 </style>

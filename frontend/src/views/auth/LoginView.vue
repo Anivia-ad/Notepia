@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
@@ -7,12 +7,28 @@ import { login } from '@/api/user'
 import type { LoginRequest } from '@/types/user'
 import { useAuthStore } from '@/stores/auth'
 import { isAdminUser } from '@/utils/auth'
+import {
+  buildOAuthAuthorizeUrl,
+  buildWeChatMpAuthorizeUrl,
+  extractQueryString,
+  isAdminRoutePath,
+  sanitizeOAuthRedirect,
+  sanitizePostLoginRedirect,
+} from '@/utils/oauthRedirect'
+import { isWeChatBrowser, shouldShowWeChatQuickLogin } from '@/utils/wechat'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+
+const inWeChatBrowser = computed(() => isWeChatBrowser())
+const showWeChatQuickLogin = computed(() =>
+  shouldShowWeChatQuickLogin(authStore.isLoggedIn, inWeChatBrowser.value),
+)
+const wechatAuthorizeUrl = computed(() => buildWeChatMpAuthorizeUrl(route.query.redirect))
+const githubAuthorizeUrl = computed(() => buildOAuthAuthorizeUrl('github', route.query.redirect))
 
 const form = reactive<LoginRequest>({
   username: '',
@@ -40,22 +56,32 @@ const handleLogin = async () => {
     authStore.setLoginUser(loginUser)
     ElMessage.success('登录成功')
 
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/courses'
+    const rawRedirect = extractQueryString(route.query.redirect)
 
-    if (redirect.startsWith('/admin') && !isAdminUser(loginUser)) {
+    if (inWeChatBrowser.value) {
+      await router.push(sanitizeOAuthRedirect(rawRedirect))
+      return
+    }
+
+    if (isAdminRoutePath(rawRedirect) && !isAdminUser(loginUser)) {
       ElMessage.error('当前账号无后台访问权限')
       await router.push('/courses')
       return
     }
 
-    await router.push(redirect)
+    await router.push(
+      sanitizePostLoginRedirect(rawRedirect, { allowAdmin: isAdminUser(loginUser) }),
+    )
   } finally {
     loading.value = false
   }
 }
 
 const handleOAuthLogin = (provider = 'github') => {
-  window.location.href = `/api/oauth/authorize/${encodeURIComponent(provider)}`
+  window.location.href =
+    provider === 'github'
+      ? githubAuthorizeUrl.value
+      : buildOAuthAuthorizeUrl(provider, route.query.redirect)
 }
 </script>
 
@@ -68,7 +94,29 @@ const handleOAuthLogin = (provider = 'github') => {
       </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" class="login-form" label-position="top">
-        <h2>账号登录</h2>
+        <h2>{{ showWeChatQuickLogin ? '欢迎来到 Notepia' : '账号登录' }}</h2>
+
+        <section v-if="showWeChatQuickLogin" class="wechat-quick-login" aria-label="微信快捷登录">
+          <p class="wechat-guide-text">
+            当前处于微信环境，推荐使用微信一键授权登录，授权后自动返回原页面。
+          </p>
+          <a
+            :href="wechatAuthorizeUrl"
+            class="wechat-login-button"
+            data-testid="wechat-quick-login-btn"
+          >
+            <svg class="wechat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M9.5 4C5.36 4 2 6.91 2 10.5c0 2.04 1.09 3.86 2.81 5.05L4.1 18.2l2.9-1.45c.79.22 1.63.35 2.5.35.33 0 .66-.02.98-.05A5.86 5.86 0 0 1 10 14.7c0-3.26 3.02-5.9 6.75-5.9.34 0 .68.02 1.01.07C17.02 6.07 13.6 4 9.5 4Zm-2.5 5.3a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm4.75 1.2c-3.18 0-5.75 2.15-5.75 4.8s2.57 4.8 5.75 4.8c.66 0 1.29-.1 1.88-.27l2.22 1.12-.54-2.06c1.21-.94 1.94-2.2 1.94-3.59 0-2.65-2.57-4.8-5.75-4.8Zm-1.85 4.1a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Zm3.7 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Z"
+              />
+            </svg>
+            <span>微信一键授权登录</span>
+          </a>
+          <div class="oauth-divider wechat-divider">
+            <span>或使用账号密码登录</span>
+          </div>
+        </section>
 
         <el-form-item label="账号" prop="username">
           <el-input
@@ -185,8 +233,57 @@ const handleOAuthLogin = (provider = 'github') => {
 
 .login-button {
   width: 100%;
+  min-height: 44px;
   margin-top: 8px;
   border-radius: var(--radius-md);
+}
+
+.wechat-quick-login {
+  margin-bottom: 16px;
+}
+
+.wechat-guide-text {
+  margin: 0 0 12px;
+  color: var(--app-subtle);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.wechat-login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--app-brand-fill);
+  border-radius: var(--radius-md);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.wechat-login-button:hover {
+  border-color: var(--app-brand-hover);
+  background: var(--app-brand-hover);
+  color: var(--app-on-brand);
+}
+
+.wechat-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.wechat-divider {
+  margin: 18px 0 8px;
 }
 
 .oauth-divider {
@@ -208,6 +305,7 @@ const handleOAuthLogin = (provider = 'github') => {
 
 .github-button {
   width: 100%;
+  min-height: 44px;
   border-radius: var(--radius-md);
   font-weight: 600;
 }
@@ -251,20 +349,38 @@ const handleOAuthLogin = (provider = 'github') => {
 
 @media (max-width: 767px) {
   .login-page {
-    padding: 24px 16px 48px;
+    min-height: calc(100dvh - 108px);
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .login-shell {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 20px;
   }
 
   .login-intro h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .login-form {
-    padding: 24px 20px;
+    padding: 20px 16px;
+  }
+
+  .login-form :deep(.el-input__wrapper) {
+    min-height: 44px;
+  }
+
+  .forgot-password a,
+  .form-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .form-footer {
+    align-items: center;
+    margin-top: 8px;
   }
 }
 </style>

@@ -204,8 +204,19 @@ function handleSearchQueryUpdate(value: string | undefined) {
     width: 100%;
   }
 
+  .search-box :deep(.el-input__wrapper) {
+    min-height: var(--touch-target-min);
+  }
+
   .notes-grid {
     grid-template-columns: 1fr;
+  }
+
+  .note-actions :deep(.el-button) {
+    flex: 1;
+    min-width: 64px;
+    min-height: var(--touch-target-min);
+    margin-left: 0;
   }
 }
 </style>
