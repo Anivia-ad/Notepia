@@ -4,8 +4,10 @@ import {
   createWebHistory,
   type NavigationFailure,
   type RouteLocationNormalized,
+  type RouteLocationRaw,
 } from 'vue-router'
 import PersonalCenter from '@/views/user/PersonalCenter.vue'
+import { DEFAULT_OAUTH_REDIRECT, isAdminRoutePath } from '@/utils/oauthRedirect'
 import { beginWeChatShareNavigation, initWeChatShare, isWeChatBrowser } from '@/utils/wechat'
 
 const router = createRouter({
@@ -191,38 +193,61 @@ const router = createRouter({
   ],
 })
 
-// 每次页面跳转前，先检查用户是否有权限进入目标页面。
-router.beforeEach((to) => {
-  const authStore = useAuthStore()
-  const isAdminRoute = to.path.startsWith('/admin')
+export interface NavigationAuthState {
+  isLoggedIn: boolean
+  isAdminLoggedIn: boolean
+  isWeChat: boolean
+}
+
+export function resolveNavigationRedirect(
+  to: Pick<RouteLocationNormalized, 'path' | 'fullPath' | 'meta'>,
+  state: NavigationAuthState,
+): RouteLocationRaw | undefined {
+  const isAdminRoute = isAdminRoutePath(to.path)
+
+  if (state.isWeChat && isAdminRoute) {
+    return DEFAULT_OAUTH_REDIRECT
+  }
 
   // 需要登录的页面，未登录就去登录页
-  if (to.meta.requireAuth && isAdminRoute && !authStore.isAdminLoggedIn) {
+  if (to.meta.requireAuth && isAdminRoute && !state.isAdminLoggedIn) {
     return {
       path: '/admin/login',
       query: { redirect: to.fullPath },
     }
   }
 
-  if (to.meta.requireAuth && !isAdminRoute && !authStore.isLoggedIn) {
+  if (to.meta.requireAuth && !isAdminRoute && !state.isLoggedIn) {
     return {
       path: '/login',
       query: { redirect: to.fullPath },
     }
   }
 
-  if (to.meta.adminPublicOnly && authStore.isAdminLoggedIn) {
+  if (to.meta.adminPublicOnly && state.isAdminLoggedIn) {
     return '/admin/dashboard'
   }
 
-  if (to.meta.requireAdmin && !authStore.isAdminLoggedIn) {
+  if (to.meta.requireAdmin && !state.isAdminLoggedIn) {
     return '/admin/login'
   }
 
   // 只给未登录用户看的页面，已登录就去课程页
-  if (to.meta.publicOnly && authStore.isLoggedIn) {
+  if (to.meta.publicOnly && state.isLoggedIn) {
     return '/courses'
   }
+
+  return undefined
+}
+
+// 每次页面跳转前，先检查用户是否有权限进入目标页面。
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+  return resolveNavigationRedirect(to, {
+    isLoggedIn: authStore.isLoggedIn,
+    isAdminLoggedIn: authStore.isAdminLoggedIn,
+    isWeChat: isWeChatBrowser(),
+  })
 })
 
 export function syncWeChatShareAfterNavigation(

@@ -176,7 +176,12 @@
       </div>
     </div>
 
-    <el-dialog v-model="deleteDialogVisible" title="警告：注销账号" width="500px" align-center>
+    <el-dialog
+      v-model="deleteDialogVisible"
+      title="警告：注销账号"
+      :width="isMobile ? 'calc(100vw - 32px)' : '500px'"
+      align-center
+    >
       <el-alert
         title="此操作将永久删除你的账号和所有相关数据"
         type="error"
@@ -206,11 +211,13 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Lock, Key, User, Message, Clock, WarningFilled } from '@element-plus/icons-vue'
 import { getUserProfile, deleteAccount, updateUserProfile } from '@/api/user'
 import { useVerificationCode } from '@/composables/useVerificationCode'
+import { useMobileViewport } from '@/composables/useMobileViewport'
 import type { UserProfile } from '@/types/user'
 import { useAuthStore } from '@/stores/auth'
 import { createVerificationCodeRules, type FormFieldValidator } from '@/utils/validation'
 
 const authStore = useAuthStore()
+const { isMobile } = useMobileViewport()
 
 interface PasswordForm {
   oldPassword: string
@@ -547,11 +554,14 @@ onMounted(() => {
 
 .info-value {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   color: var(--app-heading);
   font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .danger-zone {
@@ -611,7 +621,7 @@ onMounted(() => {
 
 @media (max-width: 767px) {
   .security-settings-view {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .security-container {
@@ -630,6 +640,12 @@ onMounted(() => {
     width: auto !important;
     text-align: left;
     justify-content: flex-start;
+  }
+
+  .password-form :deep(.el-input__wrapper),
+  .password-form :deep(.el-button),
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
   }
 
   .email-verification-group {
@@ -654,6 +670,7 @@ onMounted(() => {
 
   .danger-item .el-button {
     width: 100%;
+    min-height: var(--touch-target-min);
   }
 }
 </style>

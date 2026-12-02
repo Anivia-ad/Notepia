@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createComment, getNoteComments } from '@/api/comment'
 import type { CommentItem } from '@/types/comment'
 import { useAuthStore } from '@/stores/auth'
+import { buildWeChatMpAuthorizeUrl } from '@/utils/oauthRedirect'
+import { isWeChatBrowser, shouldShowWeChatQuickLogin } from '@/utils/wechat'
 
 const props = defineProps<{
   noteId: number
@@ -21,6 +23,19 @@ const submitting = ref(false)
 const commentContent = ref('')
 
 const { isLoggedIn: loggedIn, loginUser } = storeToRefs(useAuthStore())
+const showWeChatQuickLogin = computed(() =>
+  shouldShowWeChatQuickLogin(loggedIn.value, isWeChatBrowser()),
+)
+const wechatAuthorizeUrl = computed(() => buildWeChatMpAuthorizeUrl(route.fullPath))
+
+function goToLogin() {
+  void router.push({
+    path: '/login',
+    query: {
+      redirect: route.fullPath,
+    },
+  })
+}
 
 function formatTime(value?: string) {
   return value ? value.replace('T', ' ') : ''
@@ -37,7 +52,7 @@ async function loadComments() {
   errorMessage.value = ''
 
   try {
-    comments.value = await getNoteComments(props.noteId)
+    comments.value = (await getNoteComments(props.noteId)) ?? []
   } catch (error) {
     comments.value = []
     errorMessage.value = error instanceof Error ? error.message : '评论加载失败'
@@ -50,12 +65,7 @@ async function handleSubmit() {
   const content = commentContent.value.trim()
 
   if (!loggedIn.value) {
-    void router.push({
-      path: '/login',
-      query: {
-        redirect: route.fullPath,
-      },
-    })
+    goToLogin()
     return
   }
 
@@ -128,7 +138,28 @@ onMounted(() => {
       show-icon
       :closable="false"
       class="comment-login-tip"
-    />
+    >
+      <template #default>
+        <div class="comment-login-actions">
+          <a
+            v-if="showWeChatQuickLogin"
+            :href="wechatAuthorizeUrl"
+            class="wechat-inline-login-btn"
+            data-testid="comment-wechat-login-btn"
+          >
+            微信一键授权登录
+          </a>
+          <el-button
+            :type="showWeChatQuickLogin ? 'default' : 'primary'"
+            :plain="showWeChatQuickLogin"
+            class="comment-login-action-btn"
+            @click="goToLogin"
+          >
+            {{ showWeChatQuickLogin ? '账号登录' : '前往登录' }}
+          </el-button>
+        </div>
+      </template>
+    </el-alert>
 
     <el-skeleton v-if="loading" :rows="4" animated />
 
@@ -214,6 +245,42 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
+.comment-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wechat-inline-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--app-brand-fill);
+  border-radius: var(--radius-md);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.wechat-inline-login-btn:hover {
+  border-color: var(--app-brand-hover);
+  background: var(--app-brand-hover);
+  color: var(--app-on-brand);
+}
+
+.comment-login-action-btn {
+  border-radius: var(--radius-md);
+}
+
 .alert-row {
   display: flex;
   flex-wrap: wrap;
@@ -263,6 +330,17 @@ onMounted(() => {
 @media (max-width: 767px) {
   .comments-section {
     padding: 20px 16px;
+  }
+
+  .comment-editor-actions .el-button,
+  .alert-row :deep(.el-button),
+  .wechat-inline-login-btn,
+  .comment-login-action-btn {
+    min-height: var(--touch-target-min);
+  }
+
+  .comment-editor-actions .el-button {
+    width: 100%;
   }
 }
 </style>

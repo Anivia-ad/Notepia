@@ -113,8 +113,8 @@ const { toggleChineseMode, toggleTheme } = uiPreferences
 
 @media (max-width: 767px) {
   .app-floating-tools {
-    right: 16px;
-    bottom: 16px;
+    right: max(12px, var(--safe-area-right));
+    bottom: calc(16px + var(--safe-area-bottom));
     gap: 8px;
   }
 }

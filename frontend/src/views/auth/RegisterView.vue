@@ -291,20 +291,26 @@ const handleRegister = async () => {
 
 @media (max-width: 767px) {
   .register-page {
-    padding: 24px 16px 48px;
+    min-height: calc(100dvh - 108px);
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .register-shell {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 20px;
   }
 
   .register-intro h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .register-form {
-    padding: 24px 20px;
+    padding: 20px 16px;
+  }
+
+  .register-form :deep(.el-input__wrapper),
+  .register-button {
+    min-height: 44px;
   }
 
   .verification-code-group {
@@ -313,6 +319,18 @@ const handleRegister = async () => {
 
   .verification-code-group .el-button {
     width: 100%;
+    min-height: 44px;
+  }
+
+  .form-footer {
+    align-items: center;
+  }
+
+  .form-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
   }
 }
 </style>

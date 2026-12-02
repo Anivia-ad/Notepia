@@ -7,8 +7,11 @@ import NoteAiMessageList from '@/components/notes/NoteAiMessageList.vue'
 import NoteAiSessionList from '@/components/notes/NoteAiSessionList.vue'
 import NoteMindmapPanel from '@/components/notes/NoteMindmapPanel.vue'
 import { useNoteAiChat } from '@/composables/useNoteAiChat'
+import { useMobileViewport } from '@/composables/useMobileViewport'
 import { useAuthStore } from '@/stores/auth'
 import { resolveAssistantTab } from '@/utils/assistantEntry'
+import { buildWeChatMpAuthorizeUrl } from '@/utils/oauthRedirect'
+import { isWeChatBrowser, shouldShowWeChatQuickLogin } from '@/utils/wechat'
 
 const props = defineProps<{
   noteId: number
@@ -23,6 +26,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const route = useRoute()
 const activeTab = ref<'chat' | 'mindmap'>('chat')
+const { isMobile } = useMobileViewport()
 
 watch(
   () => route.query.aiTab,
@@ -36,6 +40,10 @@ watch(
 )
 
 const { isLoggedIn: loggedIn, loginUser } = storeToRefs(useAuthStore())
+const showWeChatQuickLogin = computed(() =>
+  shouldShowWeChatQuickLogin(loggedIn.value, isWeChatBrowser()),
+)
+const wechatAuthorizeUrl = computed(() => buildWeChatMpAuthorizeUrl(route.fullPath))
 
 function handleRequireLogin() {
   void router.push({
@@ -122,7 +130,25 @@ const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQu
       class="ai-panel-alert"
     >
       <template #default>
-        <el-button link type="primary" @click="handleRequireLogin">前往登录</el-button>
+        <div class="ai-login-actions">
+          <a
+            v-if="showWeChatQuickLogin"
+            :href="wechatAuthorizeUrl"
+            class="wechat-inline-login-btn"
+            data-testid="ai-wechat-login-btn"
+          >
+            微信一键授权登录
+          </a>
+          <el-button
+            :link="!showWeChatQuickLogin"
+            :plain="showWeChatQuickLogin"
+            :type="showWeChatQuickLogin ? 'default' : 'primary'"
+            class="ai-login-action-btn"
+            @click="handleRequireLogin"
+          >
+            {{ showWeChatQuickLogin ? '账号登录' : '前往登录' }}
+          </el-button>
+        </div>
       </template>
     </el-alert>
 
@@ -157,7 +183,7 @@ const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQu
             <el-input
               :model-value="draftQuestion"
               type="textarea"
-              :rows="3"
+              :rows="isMobile ? 2 : 3"
               maxlength="1000"
               show-word-limit
               resize="none"
@@ -251,6 +277,42 @@ const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQu
   margin: 12px 16px 0;
 }
 
+.ai-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wechat-inline-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--app-brand-fill);
+  border-radius: var(--radius-md);
+  background: var(--app-brand-fill);
+  color: var(--app-on-brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.wechat-inline-login-btn:hover {
+  border-color: var(--app-brand-hover);
+  background: var(--app-brand-hover);
+  color: var(--app-on-brand);
+}
+
+.ai-login-action-btn {
+  border-radius: var(--radius-md);
+}
+
 .ai-tab-alert {
   width: 100%;
   margin-top: 8px;
@@ -326,13 +388,15 @@ const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQu
     left: 0;
     right: 0;
     bottom: 0;
-    top: 14%;
+    top: max(10dvh, calc(16px + var(--safe-area-top)));
     z-index: 50;
     height: auto;
     min-height: 0;
     max-height: none;
+    padding-bottom: var(--safe-area-bottom);
     border-radius: 16px 16px 0 0;
     box-shadow: var(--app-shadow-popover);
+    overscroll-behavior: contain;
   }
 
   .desktop-collapse-btn {
@@ -341,6 +405,28 @@ const { createSession, deleteSession, selectSession, sendQuestion, updateDraftQu
 
   .mobile-close-btn {
     display: inline-flex;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+
+  .ai-window-actions :deep(.el-button),
+  .wechat-inline-login-btn,
+  .ai-login-action-btn {
+    min-height: var(--touch-target-min);
+  }
+
+  .ai-panel-tabs :deep(.el-tabs__item) {
+    height: var(--touch-target-min);
+    line-height: var(--touch-target-min);
+  }
+
+  .ai-composer {
+    padding: 10px 0 max(12px, var(--safe-area-bottom));
+  }
+
+  .ai-composer .el-button {
+    min-height: var(--touch-target-min);
+    min-width: 96px;
   }
 }
 </style>

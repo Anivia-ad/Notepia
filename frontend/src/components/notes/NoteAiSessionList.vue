@@ -107,4 +107,19 @@ function sessionTitle(session: AiChatSession) {
   grid-row: 1 / span 2;
   align-self: center;
 }
+
+@media (max-width: 767px) {
+  .ai-session-list {
+    max-height: 132px;
+  }
+
+  .ai-session-item {
+    min-height: 48px;
+  }
+
+  .ai-session-item .el-button {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+  }
+}
 </style>

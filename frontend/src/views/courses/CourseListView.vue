@@ -114,6 +114,7 @@ onMounted(() => {
 
 .course-card {
   display: flex;
+  min-width: 0;
   min-height: 112px;
   flex-direction: column;
   justify-content: space-between;
@@ -145,6 +146,7 @@ onMounted(() => {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .course-department {
@@ -152,11 +154,12 @@ onMounted(() => {
   color: var(--app-muted);
   font-size: 13px;
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 767px) {
   .course-page {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .course-header h1 {
@@ -165,6 +168,10 @@ onMounted(() => {
 
   .course-grid {
     grid-template-columns: 1fr;
+  }
+
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
   }
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, SwitchButton, Upload, User } from '@element-plus/icons-vue'
@@ -10,6 +10,12 @@ import { useChineseConversion } from '@/composables/useChineseConversion'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
+import { sanitizeOAuthRedirect } from '@/utils/oauthRedirect'
+import {
+  isWeChatBrowser,
+  shouldExposeAdminEntry,
+  syncWeChatDocumentClass,
+} from '@/utils/wechat'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,8 +24,27 @@ const { loginUser } = storeToRefs(authStore)
 const uiPreferences = useUiPreferencesStore()
 const { chineseMode } = storeToRefs(uiPreferences)
 
+const inWeChatBrowser = computed(() => isWeChatBrowser())
+const canExposeAdminEntry = computed(() => shouldExposeAdminEntry(inWeChatBrowser.value))
 const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 const isAiEntryRoute = computed(() => route.path === '/ai-chat' || route.path === '/mindmap')
+
+const AUTH_PUBLIC_PATHS = new Set(['/login', '/register', '/reset-password', '/oauth/callback'])
+const loginRouteLocation = computed(() => {
+  if (AUTH_PUBLIC_PATHS.has(route.path) || isAdminRoute.value) {
+    return '/login'
+  }
+  return {
+    path: '/login',
+    query: {
+      redirect: sanitizeOAuthRedirect(route.fullPath),
+    },
+  }
+})
+
+watchEffect(() => {
+  syncWeChatDocumentClass(inWeChatBrowser.value)
+})
 
 useChineseConversion(chineseMode)
 
@@ -71,7 +96,11 @@ async function handleUserCommand(command: string) {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div
+    class="app-shell"
+    :class="{ 'is-wechat-h5': inWeChatBrowser }"
+    :data-admin-entry-allowed="canExposeAdminEntry ? 'true' : 'false'"
+  >
     <header v-if="!isAdminRoute" class="app-header">
       <RouterLink class="brand" to="/courses">Notepia</RouterLink>
 
@@ -122,7 +151,7 @@ async function handleUserCommand(command: string) {
           </template>
         </el-dropdown>
 
-        <RouterLink v-else class="login-link" to="/login">登录</RouterLink>
+        <RouterLink v-else class="login-link" :to="loginRouteLocation">登录</RouterLink>
       </div>
     </header>
 
@@ -276,22 +305,36 @@ nav a.router-link-active {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    column-gap: 12px;
-    row-gap: 10px;
-    padding: 12px 16px;
+    column-gap: 8px;
+    row-gap: 8px;
+    padding: max(10px, var(--safe-area-top)) max(16px, var(--safe-area-right)) 10px
+      max(16px, var(--safe-area-left));
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target-min);
+    font-size: 18px;
   }
 
   .header-right {
     justify-content: flex-end;
-    gap: 10px;
+    gap: 4px;
     min-width: 0;
   }
 
   nav {
-    gap: 10px;
+    gap: 2px;
   }
 
   nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    padding: 0 6px;
     font-size: 14px;
   }
 
@@ -300,12 +343,16 @@ nav a.router-link-active {
     grid-row: 2;
   }
 
-  .username {
+  .username,
+  .dropdown-arrow {
     display: none;
   }
 
   .user-profile {
-    padding: 2px;
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    padding: 0 4px;
+    justify-content: center;
   }
 
   .publish-link span {
@@ -313,9 +360,27 @@ nav a.router-link-active {
   }
 
   .publish-link {
-    width: 36px;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
     padding: 0;
     justify-content: center;
+  }
+
+  .login-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  .header-right {
+    flex-wrap: wrap;
   }
 }
 </style>

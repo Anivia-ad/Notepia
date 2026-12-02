@@ -198,4 +198,12 @@ watch(
   background: var(--app-danger-soft);
   color: var(--app-danger);
 }
+
+@media (max-width: 767px) {
+  .ai-message-list {
+    min-height: 120px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 </style>

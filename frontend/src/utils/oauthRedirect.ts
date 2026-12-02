@@ -41,7 +41,7 @@ function containsTraversalSegment(path: string): boolean {
   return path.split('/').some((segment) => segment === '.' || segment === '..')
 }
 
-function isAdminPath(path: string): boolean {
+export function isAdminRoutePath(path: string): boolean {
   const lower = path.toLowerCase()
   return lower === '/admin' || lower.startsWith('/admin/')
 }
@@ -54,14 +54,22 @@ function decodeSafely(path: string): string | null {
   }
 }
 
-export function sanitizeOAuthRedirect(rawRedirect: unknown): string {
+export interface SanitizePostLoginRedirectOptions {
+  allowAdmin?: boolean
+}
+
+export function sanitizePostLoginRedirect(
+  rawRedirect: unknown,
+  options: SanitizePostLoginRedirectOptions = {},
+): string {
+  const allowAdmin = options.allowAdmin === true
   const candidate = extractQueryString(rawRedirect)
   if (!candidate || !isSafeEncodedForm(candidate)) {
     return DEFAULT_OAUTH_REDIRECT
   }
 
   const pathOnly = stripQueryAndHash(candidate)
-  if (containsTraversalSegment(pathOnly) || isAdminPath(pathOnly)) {
+  if (containsTraversalSegment(pathOnly) || (!allowAdmin && isAdminRoutePath(pathOnly))) {
     return DEFAULT_OAUTH_REDIRECT
   }
 
@@ -70,10 +78,23 @@ export function sanitizeOAuthRedirect(rawRedirect: unknown): string {
     decodedPath === null ||
     !isSafeEncodedForm(decodedPath) ||
     containsTraversalSegment(decodedPath) ||
-    isAdminPath(decodedPath)
+    (!allowAdmin && isAdminRoutePath(decodedPath))
   ) {
     return DEFAULT_OAUTH_REDIRECT
   }
 
   return candidate
+}
+
+export function sanitizeOAuthRedirect(rawRedirect: unknown): string {
+  return sanitizePostLoginRedirect(rawRedirect, { allowAdmin: false })
+}
+
+export function buildOAuthAuthorizeUrl(provider: string, rawRedirect?: unknown): string {
+  const safeRedirect = sanitizeOAuthRedirect(rawRedirect)
+  return `/api/oauth/authorize/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(safeRedirect)}`
+}
+
+export function buildWeChatMpAuthorizeUrl(rawRedirect?: unknown): string {
+  return buildOAuthAuthorizeUrl('wechat_mp', rawRedirect)
 }

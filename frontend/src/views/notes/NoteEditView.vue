@@ -11,11 +11,16 @@ import { getNoteEditDetail, updateNote } from '@/api/note'
 import type { Course } from '@/types/course'
 import type { NoteDetail, NoteUpdateRequest } from '@/types/note'
 import { useAuthStore } from '@/stores/auth'
+import {
+  MOBILE_MD_EDITOR_TOOLBARS_EXCLUDE,
+  useMobileViewport,
+} from '@/composables/useMobileViewport'
 import { useUiPreferencesStore } from '@/stores/uiPreferences'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const { isMobile } = useMobileViewport()
 const { markdownTheme, markdownPreviewTheme, markdownCodeTheme } =
   storeToRefs(useUiPreferencesStore())
 
@@ -228,7 +233,8 @@ onMounted(() => {
           :theme="markdownTheme"
           :preview-theme="markdownPreviewTheme"
           :code-theme="markdownCodeTheme"
-          :toolbars-exclude="['github']"
+          :preview="!isMobile"
+          :toolbars-exclude="isMobile ? MOBILE_MD_EDITOR_TOOLBARS_EXCLUDE : ['github']"
           placeholder="# 修改你的课堂笔记"
         />
       </el-form-item>
@@ -315,7 +321,7 @@ onMounted(() => {
 
 @media (max-width: 767px) {
   .edit-page {
-    padding: 20px 16px 48px;
+    padding: 20px 16px calc(48px + var(--safe-area-bottom));
   }
 
   .edit-header h1 {
@@ -324,6 +330,16 @@ onMounted(() => {
 
   .edit-form {
     padding: 16px;
+  }
+
+  .edit-form :deep(.el-form-item__content) {
+    min-width: 0;
+  }
+
+  .edit-form :deep(.el-input__wrapper),
+  .edit-form :deep(.el-select__wrapper),
+  .alert-row :deep(.el-button) {
+    min-height: var(--touch-target-min);
   }
 
   .form-grid {
@@ -336,10 +352,12 @@ onMounted(() => {
 
   .form-actions {
     flex-direction: column-reverse;
+    padding-bottom: var(--safe-area-bottom);
   }
 
   .form-actions .el-button {
     width: 100%;
+    min-height: var(--touch-target-min);
     margin-left: 0;
   }
 }
