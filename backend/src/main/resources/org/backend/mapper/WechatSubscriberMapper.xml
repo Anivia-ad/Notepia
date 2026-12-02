@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.backend.mapper.WechatSubscriberMapper">
+
+    <select id="selectByOpenid" resultType="org.backend.entity.WechatSubscriber">
+        select id,
+               openid,
+               subscribed,
+               subscribe_time,
+               unsubscribe_time,
+               last_scene,
+               create_time,
+               update_time
+        from wechat_subscriber
+        where openid = #{openid}
+    </select>
+
+    <insert id="upsertSubscribe"
+            parameterType="org.backend.entity.WechatSubscriber"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        insert into wechat_subscriber (
+            openid,
+            subscribed,
+            subscribe_time,
+            unsubscribe_time,
+            last_scene,
+            create_time,
+            update_time
+        )
+        values (
+            #{openid},
+            #{subscribed},
+            #{subscribeTime},
+            #{unsubscribeTime},
+            #{lastScene},
+            #{createTime},
+            #{updateTime}
+        )
+        on duplicate key update
+            subscribed = values(subscribed),
+            subscribe_time = values(subscribe_time),
+            last_scene = values(last_scene),
+            update_time = values(update_time)
+    </insert>
+
+    <insert id="upsertUnsubscribe">
+        insert into wechat_subscriber (
+            openid,
+            subscribed,
+            subscribe_time,
+            unsubscribe_time,
+            last_scene,
+            create_time,
+            update_time
+        )
+        values (
+            #{openid},
+            0,
+            null,
+            #{unsubscribeTime},
+            null,
+            #{now},
+            #{now}
+        )
+        on duplicate key update
+            subscribed = 0,
+            unsubscribe_time = values(unsubscribe_time),
+            update_time = values(update_time)
+    </insert>
+</mapper>

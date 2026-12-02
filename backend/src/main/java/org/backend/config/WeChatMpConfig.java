@@ -7,6 +7,9 @@ import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 import org.backend.properties.WeChatMpProperties;
 import org.backend.service.wechat.MenuClickHandler;
+import org.backend.service.wechat.SubscribeHandler;
+import org.backend.service.wechat.TextMessageHandler;
+import org.backend.service.wechat.UnsubscribeHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -37,14 +40,37 @@ public class WeChatMpConfig {
     }
 
     @Bean
-    public WxMpMessageRouter messageRouter(WxMpService wxMpService, MenuClickHandler
-            menuClickHandler) {
+    public WxMpMessageRouter messageRouter(WxMpService wxMpService,
+                                           MenuClickHandler menuClickHandler,
+                                           SubscribeHandler subscribeHandler,
+                                           UnsubscribeHandler unsubscribeHandler,
+                                           TextMessageHandler textMessageHandler) {
         WxMpMessageRouter router = new WxMpMessageRouter(wxMpService);
+        // 统一由 WeChatServiceImpl 基于 Redis 执行短期幂等防重，避免 WxJava 默认内存去重器（仅按 fromUser+createTime）误伤同秒事件
+        router.setMessageDuplicateChecker(messageId -> false);
+
         router.rule()
                 .async(false)
                 .msgType(WxConsts.XmlMsgType.EVENT)
                 .event(WxConsts.EventType.CLICK)
                 .handler(menuClickHandler)
+                .end();
+        router.rule()
+                .async(false)
+                .msgType(WxConsts.XmlMsgType.EVENT)
+                .event(WxConsts.EventType.SUBSCRIBE)
+                .handler(subscribeHandler)
+                .end();
+        router.rule()
+                .async(false)
+                .msgType(WxConsts.XmlMsgType.EVENT)
+                .event(WxConsts.EventType.UNSUBSCRIBE)
+                .handler(unsubscribeHandler)
+                .end();
+        router.rule()
+                .async(false)
+                .msgType(WxConsts.XmlMsgType.TEXT)
+                .handler(textMessageHandler)
                 .end();
         return router;
     }

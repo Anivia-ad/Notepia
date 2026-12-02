@@ -9,8 +9,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,5 +92,46 @@ class WeChatControllerTest {
                         .param("echostr", echostr))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string("Invalid signature"));
+    }
+
+    @Test
+    @DisplayName("POST /wechat 透传报文与验签参数并返回被动 XML 响应")
+    void testHandleMessagePostWechat() throws Exception {
+        String requestXml = "<xml><MsgType><![CDATA[text]]></MsgType></xml>";
+        String responseXml = "<xml><Content><![CDATA[ok]]></Content></xml>";
+
+        when(weChatService.routeMessage(requestXml, "sig", "1700000000", "nonce1", "aes", "msgSig"))
+                .thenReturn(responseXml);
+
+        mockMvc.perform(post("/wechat")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .content(requestXml)
+                        .param("signature", "sig")
+                        .param("timestamp", "1700000000")
+                        .param("nonce", "nonce1")
+                        .param("encrypt_type", "aes")
+                        .param("msg_signature", "msgSig"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(responseXml));
+
+        verify(weChatService).routeMessage(requestXml, "sig", "1700000000", "nonce1", "aes", "msgSig");
+    }
+
+    @Test
+    @DisplayName("POST /api/wechat 当服务返回 null 时兜底返回 success")
+    void testHandleMessagePostApiWechatNullFallback() throws Exception {
+        String requestXml = "<xml><MsgType><![CDATA[event]]></MsgType></xml>";
+
+        when(weChatService.routeMessage(requestXml, "sig", "1700000000", "nonce1", null, null))
+                .thenReturn(null);
+
+        mockMvc.perform(post("/api/wechat")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .content(requestXml)
+                        .param("signature", "sig")
+                        .param("timestamp", "1700000000")
+                        .param("nonce", "nonce1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
     }
 }
