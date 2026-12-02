@@ -60,3 +60,7 @@ replay_pid*.log
 /tools/
 /uploads/
 /backend/uploads/
+
+# Root docker/env templates kept local only
+/.dockerignore
+/.env.example
