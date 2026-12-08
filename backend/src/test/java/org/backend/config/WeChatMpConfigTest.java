@@ -124,7 +124,7 @@ class WeChatMpConfigTest {
         clickMsg.setFromUser("u_click");
         clickMsg.setToUser("gh_official");
         WxMpXmlOutTextMessage clickOut = assertInstanceOf(WxMpXmlOutTextMessage.class, router.route(clickMsg));
-        assertTrue(clickOut.getContent().contains("NotePia"));
+        assertEquals("卢嘉亮\n郑泽森\n陈炜明", clickOut.getContent());
 
         WxMpXmlMessage textMsg = new WxMpXmlMessage();
         textMsg.setMsgType(WxConsts.XmlMsgType.TEXT);

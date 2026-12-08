@@ -21,7 +21,7 @@ class MenuClickHandlerTest {
     private final WxMpService wxMpService = mock(WxMpService.class);
 
     @Test
-    @DisplayName("保留的扫码登录与关于反馈 CLICK 事件返回对应文本回复并交换收发双方")
+    @DisplayName("保留的扫码登录与关于 CLICK 事件返回对应文本回复并交换收发双方")
     void activeMenuKeysReturnExpectedReplies() {
         WxMpXmlOutTextMessage qrReply = invokeClick(WeChatMenuConstant.MENU_QR_LOGIN);
         assertEquals("gh_official", qrReply.getFromUserName());
@@ -29,7 +29,9 @@ class MenuClickHandlerTest {
         assertTrue(qrReply.getContent().contains("二维码"));
 
         WxMpXmlOutTextMessage aboutReply = invokeClick(WeChatMenuConstant.MENU_ABOUT);
-        assertTrue(aboutReply.getContent().contains("NotePia"));
+        assertEquals("gh_official", aboutReply.getFromUserName());
+        assertEquals("user_openid", aboutReply.getToUserName());
+        assertEquals("卢嘉亮\n郑泽森\n陈炜明", aboutReply.getContent());
     }
 
     @Test

@@ -13,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -44,6 +45,8 @@ class SubscribeHandlerTest {
         assertTrue(textOut.getContent().contains("发现笔记"));
         assertTrue(textOut.getContent().contains("帮助"));
         assertTrue(textOut.getContent().contains("搜"));
+        assertTrue(textOut.getContent().contains("扫码登录 / 关于"));
+        assertFalse(textOut.getContent().contains("关于反馈"));
 
         ArgumentCaptor<WechatSubscriber> captor = ArgumentCaptor.forClass(WechatSubscriber.class);
         verify(subscriberMapper).upsertSubscribe(captor.capture());

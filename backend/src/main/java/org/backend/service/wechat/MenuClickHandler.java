@@ -15,6 +15,7 @@ import java.util.Map;
 @Component
 public class MenuClickHandler implements WxMpMessageHandler {
     private static final Logger log = LoggerFactory.getLogger(MenuClickHandler.class);
+    private static final String ABOUT_MEMBERS_TEXT = "卢嘉亮\n郑泽森\n陈炜明";
 
     @Override
     public WxMpXmlOutMessage handle(WxMpXmlMessage wxMessage,
@@ -37,7 +38,7 @@ public class MenuClickHandler implements WxMpMessageHandler {
             return "如需在网页端登录，请在电脑端打开登录弹窗，并使用微信扫描屏幕上的二维码。";
         }
         if (WeChatMenuConstant.MENU_ABOUT.equals(eventKey)) {
-            return "NotePia 校园笔记分享与 AI 助学平台\n当前版本：v1.0.0-demo\n感谢你的关注与支持！";
+            return ABOUT_MEMBERS_TEXT;
         }
         return "功能建设中，敬请期待！";
     }

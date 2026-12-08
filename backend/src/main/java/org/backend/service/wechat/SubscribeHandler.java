@@ -33,7 +33,7 @@ public class SubscribeHandler implements WxMpMessageHandler {
             你可以通过底部菜单快速使用：
             - 「发现笔记」：热门精选 / 课程分类 / Markdown 创作
             - 「AI 助学」：对话研讨 / 思维导图
-            - 「我的服务」：快捷登录 / 我的笔记 / 扫码登录 / 关于反馈
+            - 「我的服务」：快捷登录 / 我的笔记 / 扫码登录 / 关于
 
             也可以直接向我发送指令：
             - 回复「帮助」查看全部功能与操作说明

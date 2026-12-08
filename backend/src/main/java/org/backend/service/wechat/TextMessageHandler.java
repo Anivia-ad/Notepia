@@ -36,7 +36,7 @@ public class TextMessageHandler implements WxMpMessageHandler {
             2. 点击底部菜单：
                - 发现笔记：热门精选 / 课程分类 / Markdown 创作
                - AI 助学：对话研讨 / 思维导图
-               - 我的服务：快捷登录 / 我的笔记 / 扫码登录 / 关于反馈
+               - 我的服务：快捷登录 / 我的笔记 / 扫码登录 / 关于
             3. 发送「帮助」可随时再次查看本说明。""";
 
     private static final String FALLBACK_TEXT = """

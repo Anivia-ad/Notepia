@@ -66,7 +66,7 @@ class WeChatMenuServiceImplTest {
         assertViewButton(serviceButtons.get(0), "快捷登录", "https://api.example.com/api/oauth/authorize/wechat_mp");
         assertViewButton(serviceButtons.get(1), "我的笔记", "https://h5.example.com/user/my-notes");
         assertClickButton(serviceButtons.get(2), "扫码登录", WeChatMenuConstant.MENU_QR_LOGIN);
-        assertClickButton(serviceButtons.get(3), "关于反馈", WeChatMenuConstant.MENU_ABOUT);
+        assertClickButton(serviceButtons.get(3), "关于", WeChatMenuConstant.MENU_ABOUT);
 
         List<WxMenuButton> allSubButtons = topButtons.stream()
                 .flatMap(col -> col.getSubButtons().stream())

@@ -53,6 +53,8 @@ class TextMessageHandlerTest {
         assertTrue(reply.getContent().contains("AI 助学"));
         assertTrue(reply.getContent().contains("我的服务"));
         assertTrue(reply.getContent().contains("搜 关键词"));
+        assertTrue(reply.getContent().contains("扫码登录 / 关于"));
+        assertFalse(reply.getContent().contains("关于反馈"));
         verify(noteService, never()).search(any());
         verify(noteService, never()).detail(any());
     }

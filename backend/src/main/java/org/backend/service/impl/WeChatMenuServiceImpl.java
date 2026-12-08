@@ -49,7 +49,7 @@ public class WeChatMenuServiceImpl implements WeChatMenuService {
                         viewButton("快捷登录", backendBaseUrl + "/api/oauth/authorize/" + WeChatMpLoginStrategy.PROVIDER),
                         viewButton("我的笔记", baseUrl + "/user/my-notes"),
                         clickButton("扫码登录", WeChatMenuConstant.MENU_QR_LOGIN),
-                        clickButton("关于反馈", WeChatMenuConstant.MENU_ABOUT)
+                        clickButton("关于", WeChatMenuConstant.MENU_ABOUT)
                 ))
         ));
 
