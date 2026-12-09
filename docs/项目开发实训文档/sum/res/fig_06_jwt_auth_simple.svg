@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 734" width="1100" height="734" role="img" aria-labelledby="simple-title simple-desc">
+  <title id="simple-title">Notepia JWT 鉴权简易时序图</title>
+  <desc id="simple-desc">展示 Notepia 三端统一签发 JWT、双端令牌隔离以及请求拦截校验与上下文清理的简易主干时序。</desc>
+
+  <defs>
+    <style>
+      .font-sans {
+        font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Segoe UI', sans-serif;
+      }
+      .title-main { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .title-sub { font-size: 13px; font-weight: 400; fill: #475569; }
+      .actor-title { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .actor-sub { font-size: 11.5px; font-weight: 400; fill: #e2e8f0; }
+      .actor-title-sm { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .phase-title { font-size: 14px; font-weight: 700; }
+      .msg-main { font-size: 13.2px; font-weight: 600; fill: #1e293b; }
+      .branch-label { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .legend-text { font-size: 12px; font-weight: 500; fill: #475569; }
+
+      .halo-p1 { paint-order: stroke; stroke: #f0f7ff; stroke-width: 5px; stroke-linejoin: round; }
+      .halo-p2 { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+      .halo-ok { paint-order: stroke; stroke: #f0fdf4; stroke-width: 5px; stroke-linejoin: round; }
+      .halo-err { paint-order: stroke; stroke: #fef2f2; stroke-width: 5px; stroke-linejoin: round; }
+    </style>
+
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />
+    </filter>
+
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#2f6f73" />
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#475569" />
+    </marker>
+    <marker id="arrow-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#047857" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#dc2626" />
+    </marker>
+  </defs>
+
+  <!-- 外层背景与卡片底板 -->
+  <rect x="0" y="0" width="1100" height="734" fill="#eef2f6" />
+  <rect x="16" y="16" width="1068" height="702" rx="16" fill="#f5f7f9" stroke="#d8e1e8" stroke-width="1.5" />
+
+  <!-- 主副标题 -->
+  <text x="550" y="58" text-anchor="middle" class="font-sans title-main">Notepia JWT 鉴权简易时序图</text>
+  <text x="550" y="82" text-anchor="middle" class="font-sans title-sub">三端统一签发 · 双端令牌隔离 · 请求拦截校验与上下文自动清理</text>
+
+  <!-- 3 条生命线竖虚线 -->
+  <g stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="6,5">
+    <line x1="180" y1="160" x2="180" y2="646" />
+    <line x1="550" y1="160" x2="550" y2="646" />
+    <line x1="920" y1="160" x2="920" y2="646" />
+  </g>
+
+  <!-- 顶部参与者卡片 -->
+  <g filter="url(#card-shadow)">
+    <rect x="65" y="104" width="230" height="56" rx="10" fill="#2f6f73" />
+    <text x="180" y="128" text-anchor="middle" class="font-sans actor-title">客户端</text>
+    <text x="180" y="148" text-anchor="middle" class="font-sans actor-sub">Web · H5 · 小程序</text>
+
+    <rect x="435" y="104" width="230" height="56" rx="10" fill="#1e293b" />
+    <text x="550" y="128" text-anchor="middle" class="font-sans actor-title">后端鉴权层</text>
+    <text x="550" y="148" text-anchor="middle" class="font-sans actor-sub">登录入口 · JWT 拦截器</text>
+
+    <rect x="805" y="104" width="230" height="56" rx="10" fill="#047857" />
+    <text x="920" y="128" text-anchor="middle" class="font-sans actor-title">业务与数据库</text>
+    <text x="920" y="148" text-anchor="middle" class="font-sans actor-sub">Service · MySQL / Redis</text>
+  </g>
+
+  <!-- ==================== 阶段一：登录签发 JWT ==================== -->
+  <rect x="40" y="178" width="1020" height="178" rx="12" fill="#f0f7ff" fill-opacity="0.75" stroke="#bfdbfe" stroke-width="1.5" />
+  <text x="58" y="202" class="font-sans phase-title" fill="#1d4ed8">阶段一：登录认证与签发 JWT</text>
+
+  <rect x="544" y="220" width="12" height="124" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.2" />
+  <rect x="914" y="260" width="12" height="48" rx="3" fill="#d1fae5" stroke="#047857" stroke-width="1.2" />
+
+  <!-- Step 1: C1 -> C2 -->
+  <line x1="180" y1="232" x2="540" y2="232" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="360" y="221" text-anchor="middle" class="font-sans msg-main halo-p1">1. 发起登录（账密 / 微信 / GitHub / 管理端）</text>
+
+  <!-- Step 2: C2 -> C3 -->
+  <line x1="556" y1="268" x2="910" y2="268" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="733" y="257" text-anchor="middle" class="font-sans msg-main halo-p1">2. 校验身份并查询用户与角色</text>
+
+  <!-- Step 3: C3 -> C2 -->
+  <line x1="914" y1="302" x2="560" y2="302" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="737" y="291" text-anchor="middle" class="font-sans msg-main halo-p1">3. 返回用户信息（userId / role）</text>
+
+  <!-- Step 4: C2 -> C1 -->
+  <line x1="544" y1="338" x2="184" y2="338" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="364" y="327" text-anchor="middle" class="font-sans msg-main halo-p1">4. 签发双端隔离 JWT，客户端本地保存</text>
+
+  <!-- ==================== 阶段二：携 Token 请求与鉴权 ==================== -->
+  <rect x="40" y="372" width="1020" height="258" rx="12" fill="#ffffff" fill-opacity="0.9" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="58" y="396" class="font-sans phase-title" fill="#0f172a">阶段二：携带 Token 访问接口与统一鉴权</text>
+
+  <!-- C2 分段激活条，避免 Step 7a 跨越激活条 -->
+  <rect x="544" y="414" width="12" height="84" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.2" />
+  <rect x="544" y="564" width="12" height="40" rx="3" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2" />
+
+  <!-- Step 5: C1 -> C2 -->
+  <line x1="180" y1="426" x2="540" y2="426" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="360" y="415" text-anchor="middle" class="font-sans msg-main halo-p2">5. 请求受保护接口（携带 Bearer JWT）</text>
+
+  <!-- 二分支框：通过 (顶部圆角、底部直角) -->
+  <path d="M 66 446 H 1034 Q 1042 446 1042 454 V 540 H 58 V 454 Q 58 446 66 446 Z" fill="#f0fdf4" fill-opacity="0.88" stroke="#86efac" stroke-width="1.4" />
+  <path d="M 64 446 H 276 V 464 Q 276 470 270 470 H 58 V 452 Q 58 446 64 446 Z" fill="#047857" />
+  <text x="70" y="462" class="font-sans branch-label">[通过] 验签有效且权限匹配</text>
+
+  <rect x="914" y="484" width="12" height="48" rx="3" fill="#d1fae5" stroke="#047857" stroke-width="1.2" />
+
+  <!-- Step 6a: C2 -> C3 -->
+  <line x1="556" y1="492" x2="910" y2="492" stroke="#047857" stroke-width="2" marker-end="url(#arrow-ok)" />
+  <text x="733" y="481" text-anchor="middle" class="font-sans msg-main halo-ok">6a. 写入用户上下文并放行业务执行</text>
+
+  <!-- Step 7a: C3 -> C1 -->
+  <line x1="914" y1="526" x2="184" y2="526" stroke="#047857" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-ok)" />
+  <text x="549" y="515" text-anchor="middle" class="font-sans msg-main halo-ok">7a. 返回业务结果（请求结束后自动清理上下文）</text>
+
+  <!-- 二分支框：拒绝 (顶部直角、底部圆角) -->
+  <path d="M 58 540 H 1042 V 608 Q 1042 616 1034 616 H 66 Q 58 616 58 608 Z" fill="#fef2f2" fill-opacity="0.9" stroke="#fca5a5" stroke-width="1.4" />
+  <path d="M 58 540 H 336 V 558 Q 336 564 330 564 H 58 V 540 Z" fill="#dc2626" />
+  <text x="70" y="556" class="font-sans branch-label">[拒绝] 缺失 / 过期 / 验签失败 / 越权</text>
+
+  <!-- Step 6b: C2 -> C1 -->
+  <line x1="544" y1="598" x2="184" y2="598" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-err)" />
+  <text x="364" y="586" text-anchor="middle" class="font-sans msg-main halo-err">6b. 拦截返回 401（重登）或 403（无权限）</text>
+
+  <!-- ==================== 底部镜像参与者卡片 ==================== -->
+  <g filter="url(#card-shadow)">
+    <rect x="65" y="646" width="230" height="42" rx="8" fill="#2f6f73" />
+    <text x="180" y="672" text-anchor="middle" class="font-sans actor-title-sm">客户端</text>
+
+    <rect x="435" y="646" width="230" height="42" rx="8" fill="#1e293b" />
+    <text x="550" y="672" text-anchor="middle" class="font-sans actor-title-sm">后端鉴权层</text>
+
+    <rect x="805" y="646" width="230" height="42" rx="8" fill="#047857" />
+    <text x="920" y="672" text-anchor="middle" class="font-sans actor-title-sm">业务与数据库</text>
+  </g>
+
+  <!-- ==================== 底部图例 ==================== -->
+  <g transform="translate(0, 708)">
+    <line x1="254" y1="-4" x2="296" y2="-4" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+    <text x="306" y="0" class="font-sans legend-text">请求 / 调用</text>
+
+    <line x1="406" y1="-4" x2="448" y2="-4" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+    <text x="458" y="0" class="font-sans legend-text">响应 / 拦截</text>
+
+    <text x="562" y="0" class="font-sans legend-text">用户端与管理端使用独立密钥隔离</text>
+  </g>
+</svg>

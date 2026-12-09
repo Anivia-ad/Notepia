@@ -56,7 +56,14 @@ replay_pid*.log
 /.metrics/
 /skills-lock.json
 
-/docs/
+/docs/*
+!/docs/项目开发实训文档/
+/docs/项目开发实训文档/sum/提交/Notepia-dev.zip
+/docs/项目开发实训文档/sum/提交/期末提交模板-*
+/docs/项目开发实训文档/sum/提交/小组个人贡献评分表.xlsx
+/docs/项目开发实训文档/sum/提交/码头牛批_项目总结报告.pdf
+/docs/项目开发实训文档/sum/期末提交模板-*
+/docs/项目开发实训文档/sum/课程总结报告模板.docx
 /tools/
 /uploads/
 /backend/uploads/

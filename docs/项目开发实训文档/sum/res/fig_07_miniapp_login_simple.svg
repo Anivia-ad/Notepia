@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 694" width="1200" height="694" role="img" aria-labelledby="miniapp-title miniapp-desc">
+  <title id="miniapp-title">Notepia 微信小程序一键登录简易时序图</title>
+  <desc id="miniapp-desc">展示微信小程序调用 wx.login 换取 code，提交至后端 /api/oauth/miniapp/login，校验 code2Session 并映射本地账号签发统一 JWT 的简易流程。</desc>
+
+  <defs>
+    <style>
+      .font-sans {
+        font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Segoe UI', sans-serif;
+      }
+      .font-mono {
+        font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace;
+      }
+      .title-main { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .title-sub { font-size: 13px; font-weight: 400; fill: #475569; }
+      .actor-title { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .actor-sub { font-size: 11.5px; font-weight: 400; fill: #e2e8f0; }
+      .actor-title-sm { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .phase-title { font-size: 14px; font-weight: 700; }
+      .msg-main { font-size: 13px; font-weight: 600; fill: #1e293b; }
+      .msg-sub { font-size: 11.5px; font-weight: 400; fill: #475569; }
+      .legend-text { font-size: 12px; font-weight: 500; fill: #475569; }
+
+      .halo-p1 { paint-order: stroke; stroke: #f0f7ff; stroke-width: 5px; stroke-linejoin: round; }
+      .halo-p2 { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+    </style>
+
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />
+    </filter>
+
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#2f6f73" />
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#475569" />
+    </marker>
+  </defs>
+
+  <!-- 外层背景与底板卡片 -->
+  <rect x="0" y="0" width="1200" height="694" fill="#eef2f6" />
+  <rect x="16" y="16" width="1168" height="662" rx="16" fill="#f5f7f9" stroke="#d8e1e8" stroke-width="1.5" />
+
+  <!-- 主副标题 -->
+  <text x="600" y="56" text-anchor="middle" class="font-sans title-main">Notepia 微信小程序一键登录简易时序图</text>
+  <text x="600" y="80" text-anchor="middle" class="font-sans title-sub">wx.login 换取临时 code · 服务端 code2Session 校验 · 映射本地账号并签发统一 JWT</text>
+
+  <!-- 4 条生命线竖虚线 -->
+  <g stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="6,5">
+    <line x1="174" y1="158" x2="174" y2="604" />
+    <line x1="458" y1="158" x2="458" y2="604" />
+    <line x1="742" y1="158" x2="742" y2="604" />
+    <line x1="1026" y1="158" x2="1026" y2="604" />
+  </g>
+
+  <!-- 顶部参与者卡片 -->
+  <g filter="url(#card-shadow)">
+    <rect x="62" y="102" width="224" height="56" rx="10" fill="#2f6f73" />
+    <text x="174" y="126" text-anchor="middle" class="font-sans actor-title">微信小程序</text>
+    <text x="174" y="146" text-anchor="middle" class="font-sans actor-sub">uni-app 客户端</text>
+
+    <rect x="346" y="102" width="224" height="56" rx="10" fill="#16a34a" />
+    <text x="458" y="126" text-anchor="middle" class="font-sans actor-title">微信官方服务</text>
+    <text x="458" y="146" text-anchor="middle" class="font-sans actor-sub">wx.login · code2Session</text>
+
+    <rect x="630" y="102" width="224" height="56" rx="10" fill="#1e293b" />
+    <text x="742" y="126" text-anchor="middle" class="font-sans actor-title">Java 后端</text>
+    <text x="742" y="146" text-anchor="middle" class="font-mono actor-sub">/api/oauth/miniapp/login</text>
+
+    <rect x="914" y="102" width="224" height="56" rx="10" fill="#b45309" />
+    <text x="1026" y="126" text-anchor="middle" class="font-sans actor-title">MySQL 数据库</text>
+    <text x="1026" y="146" text-anchor="middle" class="font-sans actor-sub">user · user_oauth_account</text>
+  </g>
+
+  <!-- ==================== 阶段一：获取临时 code 并换取 OpenID ==================== -->
+  <rect x="40" y="176" width="1120" height="214" rx="12" fill="#f0f7ff" fill-opacity="0.75" stroke="#bfdbfe" stroke-width="1.5" />
+  <text x="58" y="200" class="font-sans phase-title" fill="#1d4ed8">阶段一：获取临时 code 并换取 OpenID</text>
+
+  <!-- C2 分段激活条，避免 Step 3 跨越激活条 -->
+  <rect x="452" y="224" width="12" height="50" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+  <rect x="452" y="332" width="12" height="46" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+  <rect x="736" y="298" width="12" height="84" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.2" />
+
+  <!-- Step 1: C1 -> C2 -->
+  <line x1="174" y1="232" x2="448" y2="232" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="311" y="221" text-anchor="middle" class="font-sans msg-main halo-p1">1. 调用 wx.login() 获取凭证</text>
+
+  <!-- Step 2: C2 -> C1 -->
+  <line x1="452" y1="266" x2="178" y2="266" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="315" y="255" text-anchor="middle" class="font-sans msg-main halo-p1">2. 返回一次性临时 code</text>
+
+  <!-- Step 3: C1 -> C3 -->
+  <line x1="174" y1="306" x2="732" y2="306" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="453" y="295" text-anchor="middle" class="font-mono msg-main halo-p1">3. POST /api/oauth/miniapp/login { code }</text>
+
+  <!-- Step 4: C3 -> C2 -->
+  <line x1="736" y1="340" x2="468" y2="340" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="602" y="329" text-anchor="middle" class="font-sans msg-main halo-p1">4. 请求 code2Session 校验</text>
+
+  <!-- Step 5: C2 -> C3 -->
+  <line x1="464" y1="372" x2="732" y2="372" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="598" y="361" text-anchor="middle" class="font-sans msg-main halo-p1">5. 返回 openid（不存 session_key）</text>
+
+  <!-- ==================== 阶段二：映射本地账号并签发 JWT ==================== -->
+  <rect x="40" y="406" width="1120" height="180" rx="12" fill="#ffffff" fill-opacity="0.9" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="58" y="430" class="font-sans phase-title" fill="#0f172a">阶段二：映射本地账号并签发 JWT</text>
+
+  <rect x="736" y="454" width="12" height="104" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.2" />
+  <rect x="1020" y="456" width="12" height="52" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2" />
+
+  <!-- Step 6: C3 -> C4 -->
+  <line x1="748" y1="464" x2="1016" y2="464" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+  <text x="882" y="453" text-anchor="middle" class="font-sans msg-main halo-p2">6. 按 openid 查库（首次自动建号）</text>
+
+  <!-- Step 7: C4 -> C3 -->
+  <line x1="1020" y1="500" x2="752" y2="500" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="886" y="489" text-anchor="middle" class="font-sans msg-main halo-p2">7. 返回本地用户（role = 0）</text>
+
+  <!-- Step 8: C3 -> C1 -->
+  <line x1="736" y1="548" x2="178" y2="548" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+  <text x="457" y="536" text-anchor="middle" class="font-sans msg-main halo-p2">8. 签发用户端 JWT 并返回 LoginResponse（本地持久化登录态）</text>
+  <text x="457" y="566" text-anchor="middle" class="font-sans msg-sub halo-p2">后续请求自动携带 Authorization: Bearer &lt;JWT&gt;，与 Web / H5 共享同一套后端接口</text>
+
+  <!-- ==================== 底部镜像参与者卡片 ==================== -->
+  <g filter="url(#card-shadow)">
+    <rect x="62" y="604" width="224" height="42" rx="8" fill="#2f6f73" />
+    <text x="174" y="630" text-anchor="middle" class="font-sans actor-title-sm">微信小程序</text>
+
+    <rect x="346" y="604" width="224" height="42" rx="8" fill="#16a34a" />
+    <text x="458" y="630" text-anchor="middle" class="font-sans actor-title-sm">微信官方服务</text>
+
+    <rect x="630" y="604" width="224" height="42" rx="8" fill="#1e293b" />
+    <text x="742" y="630" text-anchor="middle" class="font-sans actor-title-sm">Java 后端</text>
+
+    <rect x="914" y="604" width="224" height="42" rx="8" fill="#b45309" />
+    <text x="1026" y="630" text-anchor="middle" class="font-sans actor-title-sm">MySQL 数据库</text>
+  </g>
+
+  <!-- ==================== 底部图例 ==================== -->
+  <g transform="translate(0, 666)">
+    <line x1="212" y1="-4" x2="254" y2="-4" stroke="#2f6f73" stroke-width="2" marker-end="url(#arrow-solid)" />
+    <text x="264" y="0" class="font-sans legend-text">请求 / 调用</text>
+
+    <line x1="364" y1="-4" x2="406" y2="-4" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dashed)" />
+    <text x="416" y="0" class="font-sans legend-text">响应返回</text>
+
+    <text x="518" y="0" class="font-sans legend-text">安全边界：session_key 即用即弃，第三方建号固定 role = 0</text>
+  </g>
+</svg>
