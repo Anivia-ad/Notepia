@@ -1,8 +1,12 @@
 package org.backend.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import org.backend.exception.BusinessException;
+import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
+import org.backend.vo.CommentItemVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
 import org.backend.vo.PageResult;
@@ -12,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static org.backend.constant.MessageConstant.NOTE_NOT_FOUND;
+
 /**
  * 内部业务辅助 Bean，不是对外服务接口
  */
@@ -20,6 +26,9 @@ public class NoteCacheService {
 
     @Autowired
     private NoteMapper noteMapper;
+
+    @Autowired
+    private CommentMapper commentMapper;
 
     /**
      * 使用规范化后的筛选和分页参数查询笔记列表。
@@ -61,5 +70,18 @@ public class NoteCacheService {
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
+    }
+
+    /**
+     * 按笔记 ID 查询评论列表并写入 note:comments 缓存。
+     * 由 CommentServiceImpl 在完成参数校验与布隆过滤器拦截后调用，避免非法/不存在 noteId 穿透到 Redis 与 MySQL。
+     */
+    @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
+    public List<CommentItemVO> listCommentsByNoteId(Integer noteId) {
+        Integer noteAuthorId = noteMapper.selectUserIdById(noteId);
+        if (ObjectUtil.isNull(noteAuthorId)) {
+            throw new BusinessException(NOTE_NOT_FOUND);
+        }
+        return commentMapper.selectByNoteId(noteId);
     }
 }

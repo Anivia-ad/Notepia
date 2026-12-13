@@ -11,6 +11,7 @@ import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.CommentService;
 import org.backend.service.ContentComplianceService;
+import org.backend.service.NoteBloomFilterService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.AdminCommentItemVO;
 import org.backend.vo.CommentItemVO;
@@ -44,10 +45,23 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private ContentComplianceService contentComplianceService;
 
+    @Autowired(required = false)
+    private NoteBloomFilterService noteBloomFilterService;
+
+    @Autowired(required = false)
+    private NoteCacheService noteCacheService;
+
     @Override
-    @Cacheable(cacheNames = "note:comments", key = "'noteId:' + #noteId")
     public List<CommentItemVO> listByNoteId(Integer noteId) {
         validatePositiveId(noteId, NOTE_NOT_FOUND);
+
+        if (noteBloomFilterService != null && !noteBloomFilterService.mightContain(noteId)) {
+            throw new BusinessException(NOTE_NOT_FOUND);
+        }
+
+        if (noteCacheService != null) {
+            return noteCacheService.listCommentsByNoteId(noteId);
+        }
 
         Integer noteAuthorId = noteMapper.selectUserIdById(noteId);
         if (ObjectUtil.isNull(noteAuthorId)) {

@@ -2,6 +2,7 @@ package org.backend.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.backend.entity.Note;
 import org.backend.vo.CourseCollectionVO;
 import org.backend.vo.NoteDetailVO;
@@ -42,4 +43,10 @@ public interface NoteMapper {
      * 获取用户按课程分组的笔记合集统计
      */
     List<CourseCollectionVO> getCollectionsByUserId(Integer userId);
+
+    /**
+     * 查询所有存量笔记 ID，用于启动时预热布隆过滤器
+     */
+    @Select("SELECT id FROM note ORDER BY id ASC")
+    List<Integer> selectAllIds();
 }

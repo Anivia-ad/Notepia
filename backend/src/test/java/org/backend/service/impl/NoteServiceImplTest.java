@@ -5,6 +5,7 @@ import org.backend.dto.NotePageQueryParam;
 import org.backend.dto.NoteSearchQueryParam;
 import org.backend.dto.NoteUpdateRequest;
 import org.backend.entity.CurrentUser;
+import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.AiChatMessageMapper;
 import org.backend.mapper.AiChatSessionMapper;
@@ -12,6 +13,7 @@ import org.backend.mapper.CommentMapper;
 import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.ContentComplianceService;
+import org.backend.service.NoteBloomFilterService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
@@ -27,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -53,6 +56,7 @@ class NoteServiceImplTest {
     private final NoteCacheService noteCacheService = mock(NoteCacheService.class);
     private final ContentComplianceService contentComplianceService =
             mock(ContentComplianceService.class);
+    private final NoteBloomFilterService noteBloomFilterService = mock(NoteBloomFilterService.class);
 
     private NoteServiceImpl noteService;
 
@@ -66,6 +70,7 @@ class NoteServiceImplTest {
         ReflectionTestUtils.setField(noteService, "aiChatSessionMapper", aiChatSessionMapper);
         ReflectionTestUtils.setField(noteService, "noteCacheService", noteCacheService);
         ReflectionTestUtils.setField(noteService, "contentComplianceService", contentComplianceService);
+        ReflectionTestUtils.setField(noteService, "noteBloomFilterService", noteBloomFilterService);
         UserContextHolder.clear();
     }
 
@@ -139,6 +144,23 @@ class NoteServiceImplTest {
         verify(contentComplianceService).validate("安全标题");
         verify(contentComplianceService).validate("敏感正文");
         verify(noteMapper, never()).insert(any());
+        verify(noteBloomFilterService, never()).add(any());
+    }
+
+    @Test
+    void createShouldAddGeneratedNoteIdToBloomFilter() {
+        UserContextHolder.set(new CurrentUser(7, 0));
+        when(courseMapper.countById(1)).thenReturn(1);
+        doAnswer(invocation -> {
+            Note note = invocation.getArgument(0);
+            note.setId(88);
+            return 1;
+        }).when(noteMapper).insert(any(Note.class));
+
+        var response = noteService.create(createRequest("有效标题", "有效正文"));
+
+        assertEquals(88, response.getId());
+        verify(noteBloomFilterService).add(88);
     }
 
     @Test
