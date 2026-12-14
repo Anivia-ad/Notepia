@@ -10,6 +10,7 @@ import org.backend.entity.Note;
 import org.backend.exception.BusinessException;
 import org.backend.mapper.*;
 import org.backend.service.ContentComplianceService;
+import org.backend.service.NoteBloomFilterService;
 import org.backend.service.NoteService;
 import org.backend.utils.UserContextHolder;
 import org.backend.vo.*;
@@ -52,6 +53,9 @@ public class NoteServiceImpl implements NoteService {
 
     @Autowired
     private ContentComplianceService contentComplianceService;
+
+    @Autowired(required = false)
+    private NoteBloomFilterService noteBloomFilterService;
 
     @Override
     public PageResult<NoteListItemVO> list(NotePageQueryParam queryParam) {
@@ -138,8 +142,12 @@ public class NoteServiceImpl implements NoteService {
                 .build();
 
         int affectedRows = noteMapper.insert(note);
+
         if (affectedRows == 0 || note.getId() == null) {
             throw new BusinessException(NOTE_CREATE_FAILED);
+        }
+        if (noteBloomFilterService != null) {
+            noteBloomFilterService.add(note.getId());
         }
 
         return new NoteCreateResponse(note.getId());

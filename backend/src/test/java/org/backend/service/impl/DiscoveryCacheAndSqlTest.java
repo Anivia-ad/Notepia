@@ -21,13 +21,16 @@ import org.backend.mapper.CourseMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.mapper.UserMapper;
 import org.backend.service.AdminCourseService;
+import org.backend.service.CommentService;
 import org.backend.service.ContentComplianceService;
 import org.backend.service.CourseService;
 import org.backend.service.EmailVerificationService;
+import org.backend.service.NoteBloomFilterService;
 import org.backend.service.NoteService;
 import org.backend.service.UserService;
 import org.backend.utils.JwtUtils;
 import org.backend.utils.UserContextHolder;
+import org.backend.vo.CommentItemVO;
 import org.backend.vo.CourseListItemVO;
 import org.backend.vo.NoteListItemVO;
 import org.backend.vo.NoteSearchItemVO;
@@ -55,12 +58,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -153,9 +158,34 @@ class DiscoveryCacheAndSqlTest {
         }
 
         @Bean
-        NoteCacheService noteCacheService(NoteMapper noteMapper) {
+        NoteBloomFilterService noteBloomFilterService() {
+            return mock(NoteBloomFilterService.class);
+        }
+
+        @Bean
+        NoteCacheService noteCacheService(NoteMapper noteMapper, CommentMapper commentMapper) {
             NoteCacheService impl = new NoteCacheService();
             ReflectionTestUtils.setField(impl, "noteMapper", noteMapper);
+            ReflectionTestUtils.setField(impl, "commentMapper", commentMapper);
+            return impl;
+        }
+
+        @Bean
+        CommentService commentService(
+                CommentMapper commentMapper,
+                NoteMapper noteMapper,
+                CacheManager cacheManager,
+                ContentComplianceService contentComplianceService,
+                NoteBloomFilterService noteBloomFilterService,
+                NoteCacheService noteCacheService
+        ) {
+            CommentServiceImpl impl = new CommentServiceImpl();
+            ReflectionTestUtils.setField(impl, "commentMapper", commentMapper);
+            ReflectionTestUtils.setField(impl, "noteMapper", noteMapper);
+            ReflectionTestUtils.setField(impl, "cacheManager", cacheManager);
+            ReflectionTestUtils.setField(impl, "contentComplianceService", contentComplianceService);
+            ReflectionTestUtils.setField(impl, "noteBloomFilterService", noteBloomFilterService);
+            ReflectionTestUtils.setField(impl, "noteCacheService", noteCacheService);
             return impl;
         }
 
@@ -476,5 +506,39 @@ class DiscoveryCacheAndSqlTest {
         assertTrue(searchSql.contains("( n.title like concat('%', ?, '%') escape '\\\\'"));
         assertTrue(searchSql.contains("order by n.view_count desc, n.create_time desc, n.id desc"));
         assertEquals(5, searchBoundSql.getParameterMappings().size());
+    }
+
+    @Test
+    void commentListUsesBloomFilterGateAndCachesViaNoteCacheService() {
+        CacheManager cacheManager = context.getBean(CacheManager.class);
+        NoteMapper noteMapper = context.getBean(NoteMapper.class);
+        CommentMapper commentMapper = context.getBean(CommentMapper.class);
+        NoteBloomFilterService bloomFilterService = context.getBean(NoteBloomFilterService.class);
+        CommentService commentService = context.getBean(CommentService.class);
+
+        when(bloomFilterService.mightContain(999_999)).thenReturn(false);
+        assertThrows(org.backend.exception.BusinessException.class,
+                () -> commentService.listByNoteId(999_999));
+        verify(noteMapper, never()).selectUserIdById(999_999);
+        verify(commentMapper, never()).selectByNoteId(999_999);
+
+        CommentItemVO comment = new CommentItemVO();
+        comment.setId(7);
+        comment.setNoteId(54);
+        when(bloomFilterService.mightContain(54)).thenReturn(true);
+        when(noteMapper.selectUserIdById(54)).thenReturn(2);
+        when(commentMapper.selectByNoteId(54)).thenReturn(List.of(comment));
+
+        List<CommentItemVO> first = commentService.listByNoteId(54);
+        List<CommentItemVO> second = commentService.listByNoteId(54);
+
+        assertEquals(1, first.size());
+        assertEquals(1, second.size());
+        verify(noteMapper, times(1)).selectUserIdById(54);
+        verify(commentMapper, times(1)).selectByNoteId(54);
+
+        Cache commentsCache = cacheManager.getCache("note:comments");
+        assertNotNull(commentsCache);
+        assertNotNull(commentsCache.get("noteId:54"));
     }
 }

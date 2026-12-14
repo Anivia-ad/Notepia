@@ -6,6 +6,7 @@ import org.backend.exception.BusinessException;
 import org.backend.mapper.CommentMapper;
 import org.backend.mapper.NoteMapper;
 import org.backend.service.ContentComplianceService;
+import org.backend.service.NoteBloomFilterService;
 import org.backend.vo.CommentItemVO;
 import org.backend.utils.UserContextHolder;
 import org.junit.jupiter.api.AfterEach;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -41,6 +44,8 @@ class CommentServiceImplTest {
     private final CacheManager cacheManager = mock(CacheManager.class);
     private final ContentComplianceService contentComplianceService =
             mock(ContentComplianceService.class);
+    private final NoteBloomFilterService noteBloomFilterService = mock(NoteBloomFilterService.class);
+    private final NoteCacheService noteCacheService = mock(NoteCacheService.class);
 
     private CommentServiceImpl commentService;
 
@@ -51,6 +56,8 @@ class CommentServiceImplTest {
         ReflectionTestUtils.setField(commentService, "noteMapper", noteMapper);
         ReflectionTestUtils.setField(commentService, "cacheManager", cacheManager);
         ReflectionTestUtils.setField(commentService, "contentComplianceService", contentComplianceService);
+        ReflectionTestUtils.setField(commentService, "noteBloomFilterService", noteBloomFilterService);
+        ReflectionTestUtils.setField(commentService, "noteCacheService", noteCacheService);
         UserContextHolder.clear();
     }
 
@@ -127,6 +134,43 @@ class CommentServiceImplTest {
         assertEquals(11, result.getId());
         verify(contentComplianceService).validate("安全评论");
         verify(commentMapper).insert(any());
+    }
+
+    @Test
+    void listByNoteIdShouldRejectInvalidIdBeforeBloomAndCache() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> commentService.listByNoteId(0));
+        assertEquals("笔记不存在", ex.getMessage());
+        verify(noteBloomFilterService, never()).mightContain(any());
+        verify(noteCacheService, never()).listCommentsByNoteId(any());
+    }
+
+    @Test
+    void listByNoteIdShouldBlockWhenBloomFilterReturnsFalse() {
+        when(noteBloomFilterService.mightContain(999_999)).thenReturn(false);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> commentService.listByNoteId(999_999));
+        assertEquals("笔记不存在", ex.getMessage());
+        verify(noteBloomFilterService).mightContain(999_999);
+        verify(noteCacheService, never()).listCommentsByNoteId(any());
+        verify(noteMapper, never()).selectUserIdById(any());
+        verify(commentMapper, never()).selectByNoteId(any());
+    }
+
+    @Test
+    void listByNoteIdShouldDelegateToCacheServiceWhenBloomFilterPasses() {
+        CommentItemVO item = new CommentItemVO();
+        item.setId(5);
+        when(noteBloomFilterService.mightContain(1)).thenReturn(true);
+        when(noteCacheService.listCommentsByNoteId(1)).thenReturn(List.of(item));
+
+        List<CommentItemVO> result = commentService.listByNoteId(1);
+
+        assertEquals(1, result.size());
+        assertEquals(5, result.get(0).getId());
+        verify(noteBloomFilterService).mightContain(1);
+        verify(noteCacheService).listCommentsByNoteId(1);
     }
 
     private CommentCreateRequest buildRequest(Integer noteId, String content) {

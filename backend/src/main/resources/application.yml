@@ -114,6 +114,12 @@ notepia:
       client-id: ${GITHUB_CLIENT_ID:}
       client-secret: ${GITHUB_CLIENT_SECRET:}
       redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/oauth/callback/github}
+  bloom:
+    note:
+      enabled: ${NOTE_BLOOM_ENABLED:true}
+      expected-insertions: ${NOTE_BLOOM_EXPECTED_INSERTIONS:100000}
+      false-positive-rate: ${NOTE_BLOOM_FPP:0.01}
+      rebuild-cron: ${NOTE_BLOOM_REBUILD_CRON:0 0 4 * * ?}
 
   wechat:
     mp:
