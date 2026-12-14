@@ -27,4 +27,9 @@ public class NoteBloomFilterProperties {
     @DecimalMin("0.0001")
     @DecimalMax("0.5")
     private double falsePositiveRate = 0.01D;
+
+    /**
+     * 定时重建 Cron 表达式（默认每天凌晨 04:00，设为 "-" 可关闭定时重建）
+     */
+    private String rebuildCron = "0 0 4 * * ?";
 }

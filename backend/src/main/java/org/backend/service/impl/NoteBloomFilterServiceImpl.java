@@ -9,6 +9,7 @@ import org.backend.mapper.NoteMapper;
 import org.backend.service.NoteBloomFilterService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,8 +24,8 @@ public class NoteBloomFilterServiceImpl implements NoteBloomFilterService, Appli
 
     private final NoteMapper noteMapper;
     private final NoteBloomFilterProperties properties;
-    private volatile BloomFilter<Integer> bloomFilter;
-    private volatile boolean initialized = false;
+    private BloomFilter<Integer> bloomFilter;
+    private boolean initialized = false;
 
 
     @Override
@@ -40,8 +41,20 @@ public class NoteBloomFilterServiceImpl implements NoteBloomFilterService, Appli
         }
     }
 
+    @Scheduled(cron = "${notepia.bloom.note.rebuild-cron:0 0 4 * * ?}")
+    public void scheduledRebuild() {
+        if (!properties.isEnabled()) {
+            return;
+        }
+        try {
+            rebuild();
+        } catch (Exception e) {
+            log.warn("定时重建 NoteID 布隆过滤器失败，继续沿用当前过滤器状态", e);
+        }
+    }
+
     @Override
-    public void add(Integer noteId) {
+    public synchronized void add(Integer noteId) {
         if (!properties.isEnabled() || noteId == null || noteId < 1) {
             return;
         }
@@ -52,7 +65,7 @@ public class NoteBloomFilterServiceImpl implements NoteBloomFilterService, Appli
     }
 
     @Override
-    public boolean mightContain(Integer noteId) {
+    public synchronized boolean mightContain(Integer noteId) {
         if (!properties.isEnabled()) {
             return true;
         }

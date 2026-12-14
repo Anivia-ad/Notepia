@@ -11,6 +11,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class NoteBloomFilterServiceImplTest {
@@ -77,5 +79,51 @@ class NoteBloomFilterServiceImplTest {
     void shouldAlwaysAllowWhenDisabled() {
         properties.setEnabled(false);
         assertTrue(bloomFilterService.mightContain(999_999));
+    }
+
+    @Test
+    void scheduledRebuildShouldSkipWhenDisabled() {
+        properties.setEnabled(false);
+        bloomFilterService.scheduledRebuild();
+        verify(noteMapper, never()).selectAllIds();
+    }
+
+    @Test
+    void scheduledRebuildShouldCleanDeletedNoteIds() {
+        when(noteMapper.selectAllIds()).thenReturn(List.of(1, 2, 36));
+        bloomFilterService.rebuild();
+        assertTrue(bloomFilterService.mightContain(36));
+
+        when(noteMapper.selectAllIds()).thenReturn(List.of(1, 2));
+        bloomFilterService.scheduledRebuild();
+
+        assertTrue(bloomFilterService.mightContain(1));
+        assertFalse(bloomFilterService.mightContain(36));
+    }
+
+    @Test
+    void scheduledRebuildShouldKeepPreviousFilterWhenDatabaseFails() {
+        when(noteMapper.selectAllIds()).thenReturn(List.of(1, 2));
+        bloomFilterService.rebuild();
+
+        when(noteMapper.selectAllIds()).thenThrow(new RuntimeException("DB timeout"));
+        bloomFilterService.scheduledRebuild();
+
+        assertTrue(bloomFilterService.mightContain(1));
+        assertFalse(bloomFilterService.mightContain(999_999));
+    }
+
+    @Test
+    void scheduledRebuildShouldRecoverAfterStartupFailure() throws Exception {
+        when(noteMapper.selectAllIds())
+                .thenThrow(new RuntimeException("DB down"))
+                .thenReturn(List.of(1, 2));
+        bloomFilterService.run(new DefaultApplicationArguments());
+        assertTrue(bloomFilterService.mightContain(999_999));
+
+        bloomFilterService.scheduledRebuild();
+
+        assertTrue(bloomFilterService.mightContain(1));
+        assertFalse(bloomFilterService.mightContain(999_999));
     }
 }
